@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini API Tool Retrieval を一望する — ツールの説明書を必要なときだけ取り出す三番手</title>
+<meta name="description" content="Google が2026年11月19日に Gemini API にプレビューとして入れた Tool Retrieval を、図5点・表2点・コード例4点で整理した記事。ツールの一覧に tool_search を入れ、後回しにするツールに defer_loading: true を付けると、リクエストには名前と短い説明だけが載り(ツールあたり約26トークン)、モデルが検索したツールのスキーマだけを読み込む。MCP サーバー単位でも後回しにでき、検索・読み込み・呼び出しは interaction.steps に残る。別料金はないが、読み込んだスキーマは会話の終わりまで入力として課金され、外せない。ツール100個のうち3個を使うリクエストを、説明書の平均400トークンという仮定で計算すると40,000トークン対3,800トークン(約90%減)になるが、検索の費用と検索の失敗を含まない概算である。安定したツールが20個未満なら静的ロード、Interactions API(v1beta)と Gemini 3.6 以降に限るという条件を表にした。Anthropic(2025年11月、ツール定義85%以上減、Opus 4 で選択精度49%→74%)と OpenAI(2026年3月、全体トークン47%減)が同じ defer_loading フラグで先に出し、Google は削減の数値を公開しておらず、独立の試験(ツール4,027個で56〜64%)は検索精度がまだ課題であることを示す。遅延ロードではツールの名前と説明がそのまま検索品質になる点、スキルの段階的な開示と同じ原理である点を押さえた。Google の一次資料を直接開けなかったため、複数の解説が一致する範囲だけを移し、食い違う箇所はノートに記した">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Gemini API Tool Retrieval を一望する — ツールの説明書を必要なときだけ取り出す三番手">
+<meta property="og:description" content="Google が2026年11月19日に Gemini API にプレビューとして入れた Tool Retrieval を、図5点・表2点・コード例4点で整理した記事。ツールの一覧に tool_search を入れ、後回しにするツールに defer_loading: true を付けると、リクエストには名前と短い説明だけが載り(ツールあたり約26トークン)、モデルが検索したツールのスキーマだけを読み込む。MCP サーバー単位でも後回しにでき、検索・読み込み・呼び出しは interaction.steps に残る。別料金はないが、読み込んだスキーマは会話の終わりまで入力として課金され、外せない。ツール100個のうち3個を使うリクエストを、説明書の平均400トークンという仮定で計算すると40,000トークン対3,800トークン(約90%減)になるが、検索の費用と検索の失敗を含まない概算である。安定したツールが20個未満なら静的ロード、Interactions API(v1beta)と Gemini 3.6 以降に限るという条件を表にした。Anthropic(2025年11月、ツール定義85%以上減、Opus 4 で選択精度49%→74%)と OpenAI(2026年3月、全体トークン47%減)が同じ defer_loading フラグで先に出し、Google は削減の数値を公開しておらず、独立の試験(ツール4,027個で56〜64%)は検索精度がまだ課題であることを示す。遅延ロードではツールの名前と説明がそのまま検索品質になる点、スキルの段階的な開示と同じ原理である点を押さえた。Google の一次資料を直接開けなかったため、複数の解説が一致する範囲だけを移し、食い違う箇所はノートに記した">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/news-20261119-gemini-tool-retrieval/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gemini API Tool Retrieval を一望する — ツールの説明書を必要なときだけ取り出す三番手">
+<meta name="twitter:description" content="Google が2026年11月19日に Gemini API にプレビューとして入れた Tool Retrieval を、図5点・表2点・コード例4点で整理した記事。ツールの一覧に tool_search を入れ、後回しにするツールに defer_loading: true を付けると、リクエストには名前と短い説明だけが載り(ツールあたり約26トークン)、モデルが検索したツールのスキーマだけを読み込む。MCP サーバー単位でも後回しにでき、検索・読み込み・呼び出しは interaction.steps に残る。別料金はないが、読み込んだスキーマは会話の終わりまで入力として課金され、外せない。ツール100個のうち3個を使うリクエストを、説明書の平均400トークンという仮定で計算すると40,000トークン対3,800トークン(約90%減)になるが、検索の費用と検索の失敗を含まない概算である。安定したツールが20個未満なら静的ロード、Interactions API(v1beta)と Gemini 3.6 以降に限るという条件を表にした。Anthropic(2025年11月、ツール定義85%以上減、Opus 4 で選択精度49%→74%)と OpenAI(2026年3月、全体トークン47%減)が同じ defer_loading フラグで先に出し、Google は削減の数値を公開しておらず、独立の試験(ツール4,027個で56〜64%)は検索精度がまだ課題であることを示す。遅延ロードではツールの名前と説明がそのまま検索品質になる点、スキルの段階的な開示と同じ原理である点を押さえた。Google の一次資料を直接開けなかったため、複数の解説が一致する範囲だけを移し、食い違う箇所はノートに記した">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Gemini API Tool Retrieval を一望する — ツールの説明書を必要なときだけ取り出す三番手",
+ "description": "Google が2026年11月19日に Gemini API にプレビューとして入れた Tool Retrieval を、図5点・表2点・コード例4点で整理した記事。ツールの一覧に tool_search を入れ、後回しにするツールに defer_loading: true を付けると、リクエストには名前と短い説明だけが載り(ツールあたり約26トークン)、モデルが検索したツールのスキーマだけを読み込む。MCP サーバー単位でも後回しにでき、検索・読み込み・呼び出しは interaction.steps に残る。別料金はないが、読み込んだスキーマは会話の終わりまで入力として課金され、外せない。ツール100個のうち3個を使うリクエストを、説明書の平均400トークンという仮定で計算すると40,000トークン対3,800トークン(約90%減)になるが、検索の費用と検索の失敗を含まない概算である。安定したツールが20個未満なら静的ロード、Interactions API(v1beta)と Gemini 3.6 以降に限るという条件を表にした。Anthropic(2025年11月、ツール定義85%以上減、Opus 4 で選択精度49%→74%)と OpenAI(2026年3月、全体トークン47%減)が同じ defer_loading フラグで先に出し、Google は削減の数値を公開しておらず、独立の試験(ツール4,027個で56〜64%)は検索精度がまだ課題であることを示す。遅延ロードではツールの名前と説明がそのまま検索品質になる点、スキルの段階的な開示と同じ原理である点を押さえた。Google の一次資料を直接開けなかったため、複数の解説が一致する範囲だけを移し、食い違う箇所はノートに記した",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/news-20261119-gemini-tool-retrieval/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!news-20261119-gemini-tool-retrieval",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-29T13:28:32+09:00",
+ "dateModified": "2026-11-29T13:28:32+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!news-20261119-gemini-tool-retrieval">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/news-20261119-gemini-tool-retrieval/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/news-20261119-gemini-tool-retrieval/" hreflang="en">English</a>
+</p>
+<article>
+<h2>Gemini API Tool Retrieval を一望する — ツールの説明書を必要なときだけ取り出す三番手</h2>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li>Google は2026年11月19日、Gemini API に <strong>Tool Retrieval</strong> をプレビューとして追加した。エージェントにつないだツールが数百個あっても、リクエストのたびに説明書を全部載せることはしない。モデルが必要なツールを見つけたときに、そのツールの説明書だけを読み込む。</li>
+    <li>使い方は二行で済む。ツール一覧に <code>tool_search</code> を入れ、後回しにするツールに <code>defer_loading: true</code> を付ける。リモート MCP サーバーに付ければ、そのサーバーのツールがすべて後回しになる。追加料金はなく、読み込んだ説明書はその会話が終わるまで入力トークンとして課金される。</li>
+    <li>同じ方式を Anthropic が2025年11月に、OpenAI が2026年3月に先に出している。三社がフラグ名までそろえたことで、<strong>「ツールは全部載せておかず、探して使う」</strong>が事実上の標準になった。Google は先行した二社と違い、削減の数値を公表していない。</li>
+</ul>
+
+<p>エージェントがツールを使うには、まずツールが何であるかを知らなければならない。そのためリクエストを送るたびに、ツールごとの名前、説明、受け取る値の形式を書いた<strong>スキーマ</strong>(ツールの説明書)を一緒に送る。ツールが五つなら問題はない。社内システムをいくつもつないで150個になると事情が変わる。「返金して」の一言を処理するために、毎回150個の説明書を読ませることになるからだ。その文字数の分だけ費用がかかり、応答が遅くなり、似たツールの間でモデルが迷う。</p>
+<p>食堂にたとえるとこうなる。客が来るたびに料理人にレシピ本を最初から全部読ませてから注文を受けるのが、これまでのやり方だった。Tool Retrieval はまず品書きだけを見せ、注文が入った料理のレシピだけを開く。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 262" role="img" aria-label="ツールの説明書を載せる二つの方式。静的ロードではリクエストごとにツール150個の説明書すべてがコンテキストに入り、そのうち一つか二つだけが使われる。Tool Retrieval ではツールの名前と短い説明だけが入り、モデルが検索したあと、実際に使うツール二つの説明書だけを読み込む">
+    <text class="d-label" x="360" y="24" text-anchor="middle">同じリクエスト、コンテキストに載るもの</text>
+    <rect class="d-box soft" x="16" y="42" width="330" height="178" rx="12"/>
+    <text class="d-label" x="181" y="66" text-anchor="middle">静的ロード — すべて載せる</text>
+    <rect class="d-node dim" x="36" y="82" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="100" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="118" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="136" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="154" width="290" height="14" rx="2"/>
+    <rect class="d-node" x="36" y="172" width="290" height="14" rx="2"/>
+    <text class="d-sub" x="181" y="206" text-anchor="middle">説明書150個すべて · 使うのは一つか二つ</text>
+    <rect class="d-box soft" x="374" y="42" width="330" height="178" rx="12"/>
+    <text class="d-label" x="539" y="66" text-anchor="middle">Tool Retrieval — 探して載せる</text>
+    <rect class="d-node dim" x="394" y="82" width="290" height="5" rx="2"/>
+    <rect class="d-node dim" x="394" y="91" width="290" height="5" rx="2"/>
+    <rect class="d-node dim" x="394" y="100" width="290" height="5" rx="2"/>
+    <text class="d-sub" x="539" y="124" text-anchor="middle">名前と短い説明だけ (1個あたり約26トークン)</text>
+    <rect class="d-node" x="394" y="140" width="290" height="14" rx="2"/>
+    <rect class="d-node" x="394" y="158" width="290" height="14" rx="2"/>
+    <text class="d-sub" x="539" y="206" text-anchor="middle">検索で見つけたツール二つの説明書だけ</text>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">棒1本は説明書のまとまりを表す概念図で、実際の比率ではない</text>
+</svg>
+</div>
+
+<h3>どう動くのか</h3>
+<p>流れは一回のリクエストの中で完結する。開発者が途中で手を入れる場面はない。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="Tool Retrieval の五つの段階。第一に、リクエストには後回しにしたツールの名前と短い説明だけが載る。第二に、モデルが必要なツールを検索する。第三に、API がそのツールのスキーマ全体を読み込む。第四に、モデルが関数を呼び出す。第五に、読み込んだスキーマは会話が終わるまでコンテキストに残る。検索、ロード、呼び出しはすべて interaction.steps に記録される">
+    <text class="d-label" x="360" y="24" text-anchor="middle">一回のリクエストの中で起きること</text>
+    <rect class="d-box" x="12" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="76" y="72" text-anchor="middle">① 軽く始まる</text>
+    <text class="d-sub" x="76" y="92" text-anchor="middle">名前と短い</text>
+    <text class="d-sub" x="76" y="107" text-anchor="middle">説明だけ載る</text>
+    <line class="d-edge" x1="140" y1="83" x2="150" y2="83"/><polygon class="d-arrow" points="148,79 156,83 148,87"/>
+    <rect class="d-box accent" x="156" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="220" y="72" text-anchor="middle">② モデルが検索</text>
+    <text class="d-sub" x="220" y="92" text-anchor="middle">tool_search で</text>
+    <text class="d-sub" x="220" y="107" text-anchor="middle">必要なツールを探す</text>
+    <line class="d-edge" x1="284" y1="83" x2="294" y2="83"/><polygon class="d-arrow" points="292,79 300,83 292,87"/>
+    <rect class="d-box accent" x="300" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="364" y="72" text-anchor="middle">③ スキーマ読込</text>
+    <text class="d-sub" x="364" y="92" text-anchor="middle">見つけたツールの</text>
+    <text class="d-sub" x="364" y="107" text-anchor="middle">説明書全体</text>
+    <line class="d-edge" x1="428" y1="83" x2="438" y2="83"/><polygon class="d-arrow" points="436,79 444,83 436,87"/>
+    <rect class="d-box" x="444" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="508" y="72" text-anchor="middle">④ 関数呼び出し</text>
+    <text class="d-sub" x="508" y="92" text-anchor="middle">いつもと同じ</text>
+    <text class="d-sub" x="508" y="107" text-anchor="middle">ツール呼び出し</text>
+    <line class="d-edge" x1="572" y1="83" x2="582" y2="83"/><polygon class="d-arrow" points="580,79 588,83 580,87"/>
+    <rect class="d-box soft" x="588" y="46" width="120" height="74" rx="10"/>
+    <text class="d-label sm" x="648" y="72" text-anchor="middle">⑤ 残り続ける</text>
+    <text class="d-sub" x="648" y="92" text-anchor="middle">会話の終わりまで</text>
+    <text class="d-sub" x="648" y="107" text-anchor="middle">入力として課金</text>
+    <line class="d-edge dash" x1="156" y1="140" x2="572" y2="140"/>
+    <text class="d-sub" x="364" y="160" text-anchor="middle">②〜④は interaction.steps に順に記録される</text>
+    <text class="d-sub" x="364" y="178" text-anchor="middle">tool_search_call → tool_search_result → function_call</text>
+    <text class="d-sub" x="360" y="202" text-anchor="middle">一度読み込んだスキーマは外せない</text>
+</svg>
+</div>
+
+<p>基本はサーバー側の検索だ。索引を作ったり立ち上げたりする必要はなく、Gemini が自分で探す。自前のツール保管庫や埋め込み索引をすでに持っているチームは、クライアント側の検索を選べる。その場合は <code>tool_search</code> を <code>"execution": "client"</code> で宣言し、検索を自分で処理する。検索のたびに往復が一回増える。</p>
+
+<h3>例で見る</h3>
+<p>以下のコードは、公開直後の複数の解説が共通して伝えたフィールド名を使って、このウィキが組んだ例だ。Google の公式サンプルをそのまま写したものではないので、実際に使うときは公式ドキュメントの表記を確かめる必要がある。公式サンプルも返金ツールを後回しにする内容だと伝えられている。</p>
+<pre><code># 例 1: 関数ツールを後回しにする (説明用の再構成)
+interaction = client.interactions.create(
+    model="gemini-4-hydrogen",
+    input="注文 A-1042 を返金して",
+    tools=[
+        {"type": "tool_search"},                 # ① 検索ツールを入れる
+        {
+            "type": "function",
+            "name": "issue_refund",
+            "description": "注文番号で返金を処理する",
+            "parameters": { ... },               # 長くて詳しいスキーマ
+            "defer_loading": True,               # ② 必要なときだけ読み込む
+        },
+        {
+            "type": "function",
+            "name": "get_order_status",
+            "description": "注文の現在の状態を照会する",
+            "parameters": { ... },               # ほぼ毎回使うツールは後回しにしない
+        },
+    ],
+)
+
+for step in interaction.steps:                   # 何を探して呼んだかを確認
+    print(step.type)
+# tool_search_call → tool_search_result → function_call</code></pre>
+<pre><code># 例 2: MCP サーバーを丸ごと後回しにする (説明用の再構成)
+tools=[
+    {"type": "tool_search"},
+    {
+        "type": "mcp_server",
+        "name": "crm",
+        "url": "https://mcp.example.com/crm",
+        "defer_loading": True,     # このサーバーが出すツールすべてが、必要なときに読み込まれる
+    },
+]</code></pre>
+<pre><code># 例 3: 検索を自分で処理する (説明用の再構成)
+tools=[
+    {"type": "tool_search", "execution": "client", "parameters": { ... }},
+    ...
+]
+# モデルが検索を求めると、自分のコードが社内の索引から探して結果を返す。
+# 検索のたびに往復が一回増える。</code></pre>
+<p>覚えておくことは三つある。一つのリクエストに入れる <code>tool_search</code> は一つだけだ。サーバー側の検索とクライアント側の検索は、一つのリクエストで混ぜられない。<code>tool_search</code> なしで <code>defer_loading</code> だけを使うと 400 エラーになる。後の二つは二次的な解説で確認した内容だ。</p>
+
+<h3>どれだけ節約できるか:公表された数字とこのウィキの計算</h3>
+<p>Google は発表文に削減の数値を載せなかった。公表された数字は一つしかない。初期の試験で、後回しにしたツール一つが占める量は<strong>約26トークン</strong>だったというものだ。ツール100個を後回しにすると、リクエストごとに約2,600トークンかかる。</p>
+<p>この数字を使えば概算ができる。ツールの説明書一つが平均400トークンだと<strong>仮定</strong>しよう。この値はこのウィキが計算のために決めたもので、Google の数値ではない。実際のスキーマは数十トークンのものから数千トークンのものまで幅がある。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 226" role="img" aria-label="ツール100個をつなぎ、そのうち三つを使うリクエストの入力トークンの概算。説明書の平均を400トークンと仮定すると、静的ロードは40,000トークン、Tool Retrieval は後回しにしたツール100個の2,600トークンと読み込んだ三つの1,200トークンを足して3,800トークンで、約90%少ない">
+    <text class="d-label" x="360" y="24" text-anchor="middle">概算 — ツール100個のうち3個を使うリクエスト (説明書は平均400トークンと仮定)</text>
+    <text class="d-label sm" x="20" y="72" text-anchor="start">静的ロード</text>
+    <rect class="d-node dim" x="150" y="58" width="440" height="20" rx="3"/>
+    <text class="d-label sm" x="600" y="73" text-anchor="start">40,000トークン</text>
+    <text class="d-sub" x="150" y="96" text-anchor="start">100個 × 400</text>
+    <text class="d-label sm" x="20" y="136" text-anchor="start">Tool Retrieval</text>
+    <rect class="d-node b" x="150" y="122" width="29" height="20" rx="3"/>
+    <rect class="d-node" x="179" y="122" width="13" height="20" rx="3"/>
+    <text class="d-label sm" x="204" y="137" text-anchor="start">3,800トークン</text>
+    <text class="d-sub" x="150" y="160" text-anchor="start">後回しの100個 × 26 = 2,600  +  読み込んだ3個 × 400 = 1,200</text>
+    <text class="d-sub" x="360" y="190" text-anchor="middle">約90%少ない。検索ステップのコストは含めていない</text>
+    <text class="d-sub" x="360" y="210" text-anchor="middle">26トークンは Google の文書を引用した報道の値、400トークンはこのウィキの仮定</text>
+</svg>
+</div>
+
+<p>会話が長くなると差はさらに開く。静的ロードはターンごとに40,000トークンを載せ直し、Tool Retrieval は読み込んだものだけを載せ続ける。ただし、この計算には入っていないものがある。</p>
+<ul>
+    <li><strong>検索そのもののコスト。</strong> ある解説は、サーバー側の検索は入力料金で課金される追加のモデル呼び出しで、<code>total_tool_use_tokens</code> に計上されると伝えた。別の解説は追加料金がないとだけ書いている。二つは矛盾しない。機能の利用料はないが、検索に使ったトークンの分は払うという意味に読める。とはいえ公式の料金表で確かめるべき点だ。</li>
+    <li><strong>読み込んだスキーマは外せない。</strong> 会話の途中でツールを次々に切り替えて使うと、読み込んだ説明書が積み上がり、結局は静的ロードに近づく。</li>
+    <li><strong>検索が外れることがある。</strong> モデルが正しいツールを見つけられなければ、トークンを節約した意味がない。この点は下の比較でもう一度取り上げる。</li>
+</ul>
+
+<h3>いつ使い、いつ使わないか</h3>
+<div class="tbl-wrap cmp">
+<table>
+    <thead><tr><th>状況</th><th>推奨</th><th>理由</th></tr></thead>
+    <tbody>
+        <tr><td>安定したツールが20個未満</td><td>静的ロード</td><td>Google の案内として伝えられた目安。節約できる量が少なく、検索ステップが増えるだけだ</td></tr>
+        <tr><td>ツールが数十〜数百個で、リクエストごとに一部だけ使う</td><td>Tool Retrieval</td><td>使わない説明書のほうが、使う説明書よりはるかに多い</td></tr>
+        <tr><td>MCP サーバーを複数つなぐ</td><td>サーバー単位で <code>defer_loading</code></td><td>一つのサーバーが数十個のツールを出すことはよくある</td></tr>
+        <tr><td>ほぼ毎回使う中核のツール</td><td>後回しにしない</td><td>どうせ読み込むなら、検索一回が無駄になる</td></tr>
+        <tr><td>社内のツール索引がすでにある</td><td>クライアント側の検索</td><td>検索の品質を自分で管理できる。往復が一回増える</td></tr>
+    </tbody>
+</table>
+</div>
+<p>条件も確かめておきたい。</p>
+<ul>
+    <li><strong>プレビューである。</strong> 正式リリースの前に API の形が変わりうると、ドキュメントが明記していると伝えられる。</li>
+    <li><strong>Interactions API でしか使えない。</strong> <code>v1beta</code> バージョンが必要で、<code>generateContent</code> では動かない。Interactions API は、複数ターンの会話とツール呼び出しの状態をサーバーが管理してくれる Gemini の新しい呼び出し方式だ。</li>
+    <li><strong>Gemini 3.6 以上で使える。</strong> Gemini 4 系列はすべて含まれる。</li>
+    <li><strong>リモート MCP サーバーと併用できる。</strong></li>
+</ul>
+
+<h3>三社が同じ答えにたどり着いた</h3>
+<p>Tool Retrieval は新しい発想ではない。同じ問題に三社が1年のうちに同じ答えを出し、フラグ名まで同じだ。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 150" role="img" aria-label="ツールの遅延ロードが三社に広がった順番。2025年11月に Anthropic が Tool Search Tool を、2026年3月に OpenAI が GPT-5.4 とともに tool search を、2026年11月に Google が Tool Retrieval のプレビューを出した。三社とも defer_loading フラグを使う">
+    <text class="d-label" x="360" y="24" text-anchor="middle">同じフラグ、三度のリリース</text>
+    <line class="d-edge" x1="60" y1="72" x2="660" y2="72"/>
+    <circle class="d-node" cx="120" cy="72" r="7"/>
+    <circle class="d-node b" cx="320" cy="72" r="7"/>
+    <circle class="d-node d" cx="600" cy="72" r="7"/>
+    <text class="d-label sm" x="120" y="54" text-anchor="middle">2025年11月</text>
+    <text class="d-label sm" x="320" y="54" text-anchor="middle">2026年3月</text>
+    <text class="d-label sm" x="600" y="54" text-anchor="middle">2026年11月</text>
+    <text class="d-sub" x="120" y="98" text-anchor="middle">Anthropic</text>
+    <text class="d-sub" x="120" y="114" text-anchor="middle">Tool Search Tool</text>
+    <text class="d-sub" x="320" y="98" text-anchor="middle">OpenAI</text>
+    <text class="d-sub" x="320" y="114" text-anchor="middle">tool search (GPT-5.4)</text>
+    <text class="d-sub" x="600" y="98" text-anchor="middle">Google</text>
+    <text class="d-sub" x="600" y="114" text-anchor="middle">Tool Retrieval (プレビュー)</text>
+    <text class="d-sub" x="360" y="140" text-anchor="middle">三社とも defer_loading: true でツールを後回しにする</text>
+</svg>
+</div>
+
+<div class="tbl-wrap cmp">
+<table>
+    <thead><tr><th></th><th>Anthropic</th><th>OpenAI</th><th>Google</th></tr></thead>
+    <tbody>
+        <tr><td><strong>名前</strong></td><td>Tool Search Tool</td><td>tool search</td><td>Tool Retrieval</td></tr>
+        <tr><td><strong>リリース</strong></td><td>2025年11月</td><td>2026年3月 (GPT-5.4)</td><td>2026年11月19日</td></tr>
+        <tr><td><strong>状態</strong></td><td>正式</td><td>正式</td><td>プレビュー</td></tr>
+        <tr><td><strong>検索方式</strong></td><td>正規表現と BM25 の二種類。自前の実装も可能</td><td>ツールを名前空間にまとめて探す</td><td>サーバー側が基本、クライアント側は選択</td></tr>
+        <tr><td><strong>MCP サーバー単位の遅延</strong></td><td>可能</td><td>可能</td><td>可能</td></tr>
+        <tr><td><strong>後回しにできるツール数</strong></td><td>最大10,000個</td><td>非公表</td><td>非公表</td></tr>
+        <tr><td><strong>公表した削減の数値</strong></td><td>ツール定義のトークンが85%以上減少</td><td>全体のトークンが47%減少、正確度は同じ</td><td>なし</td></tr>
+        <tr><td><strong>公表した正確度の変化</strong></td><td>ツール選択の正確度が Opus 4 で49%→74%、Opus 4.5 で79.5%→88.1%</td><td>正確度を維持</td><td>なし</td></tr>
+    </tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 196" role="img" aria-label="三社が公表したトークン削減の数値。Anthropic はツール定義のトークンが85%以上減少、OpenAI は全体のトークンが47%減少、Google は数値を公表していない。測定の対象と条件が違うため、互いに直接比べることはできない">
+    <text class="d-label" x="360" y="24" text-anchor="middle">各社が自ら明かした削減幅</text>
+    <text class="d-label sm" x="20" y="66" text-anchor="start">Anthropic</text>
+    <rect class="d-node dim" x="130" y="52" width="400" height="18" rx="3"/>
+    <rect class="d-node" x="130" y="52" width="340" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="66" text-anchor="start">85%以上 (ツール定義)</text>
+    <text class="d-label sm" x="20" y="106" text-anchor="start">OpenAI</text>
+    <rect class="d-node dim" x="130" y="92" width="400" height="18" rx="3"/>
+    <rect class="d-node b" x="130" y="92" width="188" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="106" text-anchor="start">47% (全体トークン)</text>
+    <text class="d-label sm" x="20" y="146" text-anchor="start">Google</text>
+    <rect class="d-node ring" x="130" y="132" width="400" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="146" text-anchor="start">非公表</text>
+    <text class="d-sub" x="360" y="180" text-anchor="middle">測る対象が違う。前者はツール定義が占めるトークン、後者は課題全体のトークンなので並べて比べられない</text>
+</svg>
+</div>
+
+<p>Anthropic の数値は、GitHub・Slack・Sentry・Grafana・Splunk の五つのサーバーをつないだ構成でツール定義が約55,000トークンを占めるという事例に基づく。OpenAI の47%は、MCP サーバー36個にまたがる課題250件(Scale の MCP Atlas)で測った値だ。二つの数字は測っているものが違う。</p>
+<p>社外の測定はそこまで楽観的ではない。ある開発ツール企業が Anthropic の検索をツール4,027個と課題25件で試したところ、正しいツールを見つけて課題を終えた割合は正規表現方式で56%、BM25 方式で64%だった。その企業は、実際に行動するエージェントに使うには60%前後の検索正確度ではまだ足りないと結論づけた。トークンを節約することと正しいツールを見つけることは別の問題で、後者はツールが数千個に増えると今も難しい。</p>
+
+<h3>ツール一覧が管理の対象になる</h3>
+<p>遅延ロードでモデルが最初に目にするのは、ツールの名前と短い説明だけだ。この二つが検索語に引っかかって初めて、説明書が読み込まれる。だから<strong>名前と説明をどう書くかが、そのまま検索の品質</strong>になる。以前は説明が雑でも、スキーマが丸ごとコンテキストにあったのでモデルが文脈から察してくれた。今は、ユーザーが使いそうな言葉が説明になければ、そのツールは存在しないのと同じだ。</p>
+<pre><code># 検索に引っかからない説明
+name: "proc_rf_v2"
+description: "RF 処理"
+
+# 検索に引っかかる説明
+name: "issue_refund"
+description: "注文番号で返金を処理する。決済の取り消し、一部返金、返金理由の記録に使う。"</code></pre>
+<p>Claude Code のドキュメントも同じ助言をしている。ツール検索が有効なとき、後回しにしたツールの説明は冒頭の部分だけが検索の対象になるので、Claude が探しそうな単語を前に置くようにという。サーバー全体を紹介する文章(サーバーの指示)には、どんな種類の仕事を扱うのか、いつこのサーバーのツールを探すべきかを書くよう勧めている。</p>
+
+<h3>このウィキの読み方</h3>
+<p>この方式の原理は、このウィキがスキルで何度も扱ってきた<strong>段階的開示</strong>だ。<a href="/p/ja/skl-context/">構造と動作</a>で見たように、スキルは名前と説明だけをコンテキストに置き、本文は必要なときに読む。Tool Retrieval は同じ順序をツールのスキーマに当てはめた。2026年11月24日に出た <a href="/p/ja/skl-mcp-skills/">MCP サーバーが配るスキル</a>も、先に一覧を受け取り、本文は読み込むときに取ってくるよう規約で定めた。一か月のうちに、ツール、スキル、スキルの補助ファイルのすべてが「必要なときに取ってくる」にそろった。</p>
+<p>このウィキを書く Claude Code のセッションも同じ方式で動いている。セッションが始まる時点では、つながった MCP サーバーのツールは名前しか載っておらず、使う瞬間に検索してスキーマを読み込む。この記事を書いている間も、GitHub ツールのスキーマは PR を作る段になってようやく読み込んだ。そうしていなければ、メール、カレンダー、デザインツールの説明書百数十個が、文書作業の間ずっとコンテキストを占めていたはずだ。</p>
+<p>このウィキが扱った <a href="/p/ja/news-20261015-gemini-4-argon/">Gemini 4 Argon</a> の記事は、Google がモデルの側で先行した場面だった。今回は逆だ。開発者向けツールでは、Google は1年遅れで、プレビューとして、数値なしで到着した。ただ、後から来た側がフラグ名までそろえたことは、使う人にとって得になる。三社の API を行き来するエージェントフレームワークは、同じツール一覧をほぼそのまま渡せるようになった。</p>
+
+<h3>事実確認ノート</h3>
+<p class="scn-sub"><strong>この記事は Google の一次資料を直接読めないまま書いた。</strong> この記事を書いた環境のネットワークポリシーのため、Google のブログ(<a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-tool-retrieval/" target="_blank" rel="noopener">Gemini API tool retrieval for efficient agent scaling</a>)と Gemini API のドキュメントが開けず、公開直後の複数の解説と報道を検索要約で突き合わせ、互いに一致する範囲だけを移した。公開日(2026年11月19日)、プレビューの表記、Interactions API 限定、<code>tool_search</code> と <code>defer_loading</code>、MCP サーバー単位の遅延、Gemini 3.6 以上、追加料金なしと読み込んだスキーマの課金、<code>interaction.steps</code> の記録、20個未満なら静的ロードという推奨は、<a href="https://www.marktechpost.com/2026/11/22/google-gemini-api-tool-retrieval/" target="_blank" rel="noopener">MarkTechPost</a>・<a href="https://www.i-scoop.eu/gemini-tool-retrieval/" target="_blank" rel="noopener">i-SCOOP</a>・<a href="https://gcn.com/google-adds-tool-retrieval-let-agents/23414/" target="_blank" rel="noopener">GCN</a>・<a href="https://thebackroomtech.com/google-previews-tool-retrieval-in-the-gemini-api-to-reduce-tool-related-token-usage/" target="_blank" rel="noopener">The Backroom Tech</a> など二つ以上の解説が同じ内容を伝えた。ツール1個あたり約26トークンは、Google の文書を引用したとする <a href="https://ppc.land/google-shrinks-idle-tools-in-gemini-agents-to-about-26-tokens-each/" target="_blank" rel="noopener">PPC Land</a> の報道の値だ。<strong>出典が一つしかないもの、食い違うものは次のとおりだ。</strong> <code>v1beta</code> が必要なことと <code>generateContent</code> が非対応であること、一つのリクエストに <code>tool_search</code> は一つ、二つの検索方式を混用できないこと、<code>defer_loading</code> を単独で使うと 400 エラーになること、読み込んだスキーマを外せないことは、二次的な解説でしか確認していない。検索が追加のモデル呼び出しとして課金されるという解説と、追加料金がないという解説の両方があるため、本文には二つとも書いた。公開日を11月24日とした表も一か所にあったが、多数が伝えた11月19日に従った。一部の記事に出回っている「150個のツールで92%削減」という計算は Google の数値ではなく第三者の例なので載せていない。コード例三つ、400トークンの仮定に基づく概算、ツールの説明の例は、このウィキが作ったものだ。Anthropic 側の数値(約55,000トークン、85%以上、3〜5個のロード、30〜50個を超えると選択の正確度が低下、正規表現・BM25 方式)は公式ドキュメント <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">Tool search tool</a> を直接読み、Claude Code の説明の長さとサーバーの指示に関する助言は <a href="https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search" target="_blank" rel="noopener">Scale with MCP tool search</a> を直接読んだ。最大10,000個と Opus 4・4.5 の正確度の数値、OpenAI の47%と MCP Atlas の条件(<a href="https://openai.com/index/introducing-gpt-5-4/" target="_blank" rel="noopener">Introducing GPT-5.4</a>)、独立した試験の4,027個・56%・64%(<a href="https://www.arcade.dev/blog/anthropic-tool-search-4000-tools-test/" target="_blank" rel="noopener">Arcade</a>)は検索要約で確認したもので、原文を直接開くことはできなかった。その試験は Anthropic の検索を対象にしたもので、Gemini の検索正確度を測った独立の測定はまだ見つかっていない。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · News &amp; Articles · 2026 &middot; <span class="pr-k">作成日</span> 2026-11-29 &middot; <span class="pr-k">更新日</span> 2026-11-29</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/skl-context/">スキルの構造と動作原理</a></li><li><a href="/p/ja/news-20260904-model-doors/">モデルに扉がついた — 誰が使うのか、どう呼ぶのか</a></li><li><a href="/p/ja/news-20261015-gemini-4-argon/">Gemini 4 Argon を一望する — 先に開いた扉、半額の導入価格、作り話の少ないモデル</a></li><li><a href="/p/ja/news-20261030-ai-training-optout/">AI 学習の拒否を robots.txt の一行で — 4社が受け入れた共有トークンとこのウィキの選択</a></li></ul>
+</nav>
+</body>
+</html>

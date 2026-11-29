@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자</title>
+<meta name="description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자">
+<meta property="og:description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다">
+<meta property="og:url" content="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자">
+<meta name="twitter:description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자",
+ "description": "Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다",
+ "inLanguage": "ko",
+ "url": "https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!news-20261119-gemini-tool-retrieval",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-29T13:28:32+09:00",
+ "dateModified": "2026-11-29T13:28:32+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!news-20261119-gemini-tool-retrieval">이 페이지는 정적 스냅샷입니다 — 위키에서 열기 &#8599;</a>
+  &middot; <a href="/p/en/news-20261119-gemini-tool-retrieval/" hreflang="en">English</a>
+  &middot; <a href="/p/ja/news-20261119-gemini-tool-retrieval/" hreflang="ja">日本語</a>
+</p>
+<article>
+<h2>Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자</h2>
+
+<h3>세 줄 요약</h3>
+<ul>
+    <li>Google이 2026년 11월 19일 Gemini API에 <strong>Tool Retrieval</strong>을 프리뷰로 넣었다. 에이전트에 연결한 도구가 수백 개여도 매 요청에 설명서 전체를 싣지 않고, 모델이 필요한 도구를 찾았을 때 그 도구의 설명서만 불러온다.</li>
+    <li>쓰는 법은 두 줄이다. 도구 목록에 <code>tool_search</code>를 넣고, 미뤄 둘 도구에 <code>defer_loading: true</code>를 붙인다. 원격 MCP 서버에 붙이면 그 서버의 도구가 전부 미뤄진다. 별도 요금은 없고, 불러온 설명서는 그 대화가 끝날 때까지 입력 토큰으로 과금된다.</li>
+    <li>같은 방식을 Anthropic이 2025년 11월에, OpenAI가 2026년 3월에 먼저 냈다. 세 회사가 같은 플래그 이름까지 쓰게 되면서 <strong>"도구는 다 실어 두지 않고 찾아 쓴다"</strong>가 사실상 표준이 됐다. Google은 앞선 두 회사와 달리 절감 수치를 공개하지 않았다.</li>
+</ul>
+
+<p>에이전트가 도구를 쓰려면 먼저 도구가 무엇인지 알아야 한다. 그래서 요청을 보낼 때마다 도구마다 이름, 설명, 받는 값의 형식을 적은 <strong>스키마</strong>(도구 설명서)를 함께 보낸다. 도구가 다섯 개일 때는 문제가 없다. 사내 시스템을 여럿 연결해 150개가 되면 사정이 달라진다. "환불해 줘" 한마디를 처리하려고 매번 150개의 설명서를 읽히는 셈이다. 그 글자 수만큼 돈이 나가고, 답이 느려지고, 비슷한 도구 사이에서 모델이 헷갈린다.</p>
+<p>식당에 비유하면 이렇다. 손님이 올 때마다 요리사에게 조리법 책 전체를 처음부터 읽히고 주문을 받는 방식이 지금까지였다. Tool Retrieval은 차림표만 먼저 보여 주고, 주문이 들어온 요리의 조리법만 펼친다.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 262" role="img" aria-label="도구 설명서를 싣는 두 방식. 정적 적재에서는 요청마다 도구 150개의 설명서 전부가 컨텍스트에 들어가고 그중 한두 개만 쓰인다. Tool Retrieval에서는 도구의 이름과 짧은 설명만 들어가고, 모델이 검색한 뒤 실제로 쓸 도구 두 개의 설명서만 불러온다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">같은 요청, 컨텍스트에 실리는 것</text>
+    <rect class="d-box soft" x="16" y="42" width="330" height="178" rx="12"/>
+    <text class="d-label" x="181" y="66" text-anchor="middle">정적 적재 — 전부 싣는다</text>
+    <rect class="d-node dim" x="36" y="82" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="100" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="118" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="136" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="154" width="290" height="14" rx="2"/>
+    <rect class="d-node" x="36" y="172" width="290" height="14" rx="2"/>
+    <text class="d-sub" x="181" y="206" text-anchor="middle">설명서 150개 전부 · 쓰는 것은 한두 개</text>
+    <rect class="d-box soft" x="374" y="42" width="330" height="178" rx="12"/>
+    <text class="d-label" x="539" y="66" text-anchor="middle">Tool Retrieval — 찾아서 싣는다</text>
+    <rect class="d-node dim" x="394" y="82" width="290" height="5" rx="2"/>
+    <rect class="d-node dim" x="394" y="91" width="290" height="5" rx="2"/>
+    <rect class="d-node dim" x="394" y="100" width="290" height="5" rx="2"/>
+    <text class="d-sub" x="539" y="124" text-anchor="middle">이름과 짧은 설명만 (도구당 약 26토큰)</text>
+    <rect class="d-node" x="394" y="140" width="290" height="14" rx="2"/>
+    <rect class="d-node" x="394" y="158" width="290" height="14" rx="2"/>
+    <text class="d-sub" x="539" y="206" text-anchor="middle">검색으로 찾은 도구 두 개의 설명서만</text>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">막대 한 줄은 설명서 묶음을 뜻하는 개념도이며 실제 비율이 아니다</text>
+</svg>
+</div>
+
+<h3>어떻게 동작하나</h3>
+<p>흐름은 한 번의 요청 안에서 끝난다. 개발자가 중간에 끼어들 일이 없다.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="Tool Retrieval의 다섯 단계. 첫째, 요청에는 미뤄 둔 도구의 이름과 짧은 설명만 실린다. 둘째, 모델이 필요한 도구를 검색한다. 셋째, API가 그 도구의 전체 스키마를 불러온다. 넷째, 모델이 함수를 호출한다. 다섯째, 불러온 스키마는 대화가 끝날 때까지 컨텍스트에 남는다. 검색, 적재, 호출은 모두 interaction.steps에 기록된다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">한 번의 요청 안에서 일어나는 일</text>
+    <rect class="d-box" x="12" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="76" y="72" text-anchor="middle">① 가볍게 시작</text>
+    <text class="d-sub" x="76" y="92" text-anchor="middle">이름과 짧은</text>
+    <text class="d-sub" x="76" y="107" text-anchor="middle">설명만 실림</text>
+    <line class="d-edge" x1="140" y1="83" x2="150" y2="83"/><polygon class="d-arrow" points="148,79 156,83 148,87"/>
+    <rect class="d-box accent" x="156" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="220" y="72" text-anchor="middle">② 모델이 검색</text>
+    <text class="d-sub" x="220" y="92" text-anchor="middle">tool_search로</text>
+    <text class="d-sub" x="220" y="107" text-anchor="middle">필요한 도구 찾기</text>
+    <line class="d-edge" x1="284" y1="83" x2="294" y2="83"/><polygon class="d-arrow" points="292,79 300,83 292,87"/>
+    <rect class="d-box accent" x="300" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="364" y="72" text-anchor="middle">③ 스키마 적재</text>
+    <text class="d-sub" x="364" y="92" text-anchor="middle">찾은 도구의</text>
+    <text class="d-sub" x="364" y="107" text-anchor="middle">설명서 전체</text>
+    <line class="d-edge" x1="428" y1="83" x2="438" y2="83"/><polygon class="d-arrow" points="436,79 444,83 436,87"/>
+    <rect class="d-box" x="444" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="508" y="72" text-anchor="middle">④ 함수 호출</text>
+    <text class="d-sub" x="508" y="92" text-anchor="middle">평소와 같은</text>
+    <text class="d-sub" x="508" y="107" text-anchor="middle">도구 호출</text>
+    <line class="d-edge" x1="572" y1="83" x2="582" y2="83"/><polygon class="d-arrow" points="580,79 588,83 580,87"/>
+    <rect class="d-box soft" x="588" y="46" width="120" height="74" rx="10"/>
+    <text class="d-label sm" x="648" y="72" text-anchor="middle">⑤ 남아 있음</text>
+    <text class="d-sub" x="648" y="92" text-anchor="middle">대화 끝까지</text>
+    <text class="d-sub" x="648" y="107" text-anchor="middle">입력으로 과금</text>
+    <line class="d-edge dash" x1="156" y1="140" x2="572" y2="140"/>
+    <text class="d-sub" x="364" y="160" text-anchor="middle">②~④는 interaction.steps에 순서대로 기록된다</text>
+    <text class="d-sub" x="364" y="178" text-anchor="middle">tool_search_call → tool_search_result → function_call</text>
+    <text class="d-sub" x="360" y="202" text-anchor="middle">한 번 불러온 스키마는 내릴 수 없다</text>
+</svg>
+</div>
+
+<p>기본은 서버 쪽 검색이다. 색인을 만들거나 띄울 필요가 없고 Gemini가 직접 찾는다. 자체 도구 저장소나 임베딩 색인이 이미 있는 팀은 클라이언트 쪽 검색을 고를 수 있다. 이때는 <code>tool_search</code>를 <code>"execution": "client"</code>로 선언하고 검색을 직접 처리한다. 검색마다 왕복이 한 번 늘어난다.</p>
+
+<h3>예제로 보기</h3>
+<p>아래 코드는 출시 직후의 여러 해설이 공통으로 전한 필드 이름으로 이 위키가 짠 예시다. Google의 공식 예제를 그대로 옮긴 것이 아니므로 실제로 쓸 때는 공식 문서의 표기를 확인해야 한다. 공식 예제도 환불 도구를 미뤄 두는 내용으로 알려져 있다.</p>
+<pre><code># 예시 1: 함수 도구 미뤄 두기 (설명용 재구성)
+interaction = client.interactions.create(
+    model="gemini-4-hydrogen",
+    input="주문 A-1042 환불해 줘",
+    tools=[
+        {"type": "tool_search"},                 # ① 검색 도구를 넣는다
+        {
+            "type": "function",
+            "name": "issue_refund",
+            "description": "주문 번호로 환불을 처리한다",
+            "parameters": { ... },               # 길고 자세한 스키마
+            "defer_loading": True,               # ② 필요할 때만 불러온다
+        },
+        {
+            "type": "function",
+            "name": "get_order_status",
+            "description": "주문의 현재 상태를 조회한다",
+            "parameters": { ... },               # 거의 매번 쓰는 도구는 미루지 않는다
+        },
+    ],
+)
+
+for step in interaction.steps:                   # 무엇을 찾고 불렀는지 확인
+    print(step.type)
+# tool_search_call → tool_search_result → function_call</code></pre>
+<pre><code># 예시 2: MCP 서버 통째로 미뤄 두기 (설명용 재구성)
+tools=[
+    {"type": "tool_search"},
+    {
+        "type": "mcp_server",
+        "name": "crm",
+        "url": "https://mcp.example.com/crm",
+        "defer_loading": True,     # 이 서버가 내놓는 도구 전부가 필요할 때 불러와진다
+    },
+]</code></pre>
+<pre><code># 예시 3: 검색을 직접 처리하기 (설명용 재구성)
+tools=[
+    {"type": "tool_search", "execution": "client", "parameters": { ... }},
+    ...
+]
+# 모델이 검색을 요청하면 내 코드가 사내 색인에서 찾아 결과를 돌려준다.
+# 검색마다 왕복이 한 번 늘어난다.</code></pre>
+<p>세 가지를 기억하면 된다. 한 요청에 <code>tool_search</code>는 하나만 넣는다. 서버 쪽 검색과 클라이언트 쪽 검색은 한 요청에서 섞지 못한다. <code>tool_search</code> 없이 <code>defer_loading</code>만 쓰면 400 오류가 난다. 뒤의 두 가지는 2차 해설에서 확인한 내용이다.</p>
+
+<h3>얼마나 아끼나: 공개된 숫자와 이 위키의 셈</h3>
+<p>Google은 발표문에 절감 수치를 싣지 않았다. 공개된 숫자는 하나다. 초기 시험에서 미뤄 둔 도구 하나가 차지하는 양이 <strong>약 26토큰</strong>이라는 것이다. 도구 100개를 미뤄 두면 요청마다 약 2,600토큰이 든다.</p>
+<p>이 숫자로 어림셈을 해 볼 수 있다. 도구 설명서 하나가 평균 400토큰이라고 <strong>가정</strong>하자. 이 값은 이 위키가 계산을 위해 정한 것이고 Google의 수치가 아니다. 실제 스키마는 수십 토큰짜리부터 수천 토큰짜리까지 다양하다.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 226" role="img" aria-label="도구 100개를 연결하고 그중 세 개를 쓰는 요청의 입력 토큰 어림셈. 설명서 평균을 400토큰으로 가정하면 정적 적재는 40,000토큰, Tool Retrieval은 미뤄 둔 도구 100개의 2,600토큰과 불러온 세 개의 1,200토큰을 더해 3,800토큰으로 약 90% 적다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">어림셈 — 도구 100개 중 3개를 쓰는 요청 (설명서 평균 400토큰 가정)</text>
+    <text class="d-label sm" x="20" y="72" text-anchor="start">정적 적재</text>
+    <rect class="d-node dim" x="150" y="58" width="440" height="20" rx="3"/>
+    <text class="d-label sm" x="600" y="73" text-anchor="start">40,000토큰</text>
+    <text class="d-sub" x="150" y="96" text-anchor="start">100개 × 400</text>
+    <text class="d-label sm" x="20" y="136" text-anchor="start">Tool Retrieval</text>
+    <rect class="d-node b" x="150" y="122" width="29" height="20" rx="3"/>
+    <rect class="d-node" x="179" y="122" width="13" height="20" rx="3"/>
+    <text class="d-label sm" x="204" y="137" text-anchor="start">3,800토큰</text>
+    <text class="d-sub" x="150" y="160" text-anchor="start">미뤄 둔 100개 × 26 = 2,600  +  불러온 3개 × 400 = 1,200</text>
+    <text class="d-sub" x="360" y="190" text-anchor="middle">약 90% 적다. 검색 단계의 비용은 넣지 않았다</text>
+    <text class="d-sub" x="360" y="210" text-anchor="middle">26토큰은 Google 문서를 인용한 보도의 값, 400토큰은 이 위키의 가정</text>
+</svg>
+</div>
+
+<p>대화가 길어지면 차이는 더 벌어진다. 정적 적재는 턴마다 40,000토큰을 다시 싣고, Tool Retrieval은 불러온 것만 계속 싣는다. 다만 이 셈에는 빠진 것이 있다.</p>
+<ul>
+    <li><strong>검색 자체의 비용.</strong> 한 해설은 서버 쪽 검색이 입력 요금으로 과금되는 추가 모델 호출이며 <code>total_tool_use_tokens</code>에 잡힌다고 전했다. 다른 해설은 별도 요금이 없다고만 적었다. 두 말이 모순은 아니다. 기능 사용료는 없지만 검색에 쓰인 토큰은 낸다는 뜻으로 읽힌다. 다만 공식 가격표로 확인할 대목이다.</li>
+    <li><strong>불러온 스키마는 내릴 수 없다.</strong> 대화 중에 도구를 많이 바꿔 쓰면 불러온 설명서가 쌓여 결국 정적 적재에 가까워진다.</li>
+    <li><strong>검색이 틀릴 수 있다.</strong> 모델이 맞는 도구를 못 찾으면 토큰을 아낀 의미가 없다. 이 부분은 아래 비교에서 다시 본다.</li>
+</ul>
+
+<h3>언제 쓰고 언제 쓰지 말까</h3>
+<div class="tbl-wrap cmp">
+<table>
+    <thead><tr><th>상황</th><th>권장</th><th>이유</th></tr></thead>
+    <tbody>
+        <tr><td>안정된 도구가 20개 미만</td><td>정적 적재</td><td>Google의 안내로 전해진 기준. 아낄 양이 적고 검색 단계만 늘어난다</td></tr>
+        <tr><td>도구가 수십~수백 개, 요청마다 일부만 사용</td><td>Tool Retrieval</td><td>쓰지 않는 설명서가 쓰는 설명서보다 훨씬 많다</td></tr>
+        <tr><td>MCP 서버 여러 개를 연결</td><td>서버 단위로 <code>defer_loading</code></td><td>서버 하나가 수십 개의 도구를 내놓는 경우가 흔하다</td></tr>
+        <tr><td>거의 매번 쓰는 핵심 도구</td><td>미루지 않는다</td><td>어차피 불러올 것이면 검색 한 번이 낭비다</td></tr>
+        <tr><td>사내 도구 색인이 이미 있다</td><td>클라이언트 쪽 검색</td><td>검색 품질을 직접 통제한다. 왕복이 한 번 늘어난다</td></tr>
+    </tbody>
+</table>
+</div>
+<p>조건도 확인해야 한다.</p>
+<ul>
+    <li><strong>프리뷰다.</strong> 정식 출시 전에 API 모양이 바뀔 수 있다고 문서가 밝힌 것으로 전해진다.</li>
+    <li><strong>Interactions API에서만 된다.</strong> <code>v1beta</code> 버전이 필요하고 <code>generateContent</code>에서는 되지 않는다. Interactions API는 여러 턴의 대화와 도구 호출 상태를 서버가 관리해 주는 Gemini의 새 호출 방식이다.</li>
+    <li><strong>Gemini 3.6 이상에서 된다.</strong> Gemini 4 계열은 전부 포함된다.</li>
+    <li><strong>원격 MCP 서버와 함께 쓸 수 있다.</strong></li>
+</ul>
+
+<h3>세 회사가 같은 답에 도착했다</h3>
+<p>Tool Retrieval은 새 발상이 아니다. 같은 문제에 세 회사가 1년 사이에 같은 답을 냈고, 플래그 이름까지 같다.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 150" role="img" aria-label="도구 지연 적재가 세 회사에 퍼진 순서. 2025년 11월 Anthropic이 Tool Search Tool을, 2026년 3월 OpenAI가 GPT-5.4와 함께 tool search를, 2026년 11월 Google이 Tool Retrieval 프리뷰를 냈다. 세 곳 모두 defer_loading 플래그를 쓴다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">같은 플래그, 세 번의 출시</text>
+    <line class="d-edge" x1="60" y1="72" x2="660" y2="72"/>
+    <circle class="d-node" cx="120" cy="72" r="7"/>
+    <circle class="d-node b" cx="320" cy="72" r="7"/>
+    <circle class="d-node d" cx="600" cy="72" r="7"/>
+    <text class="d-label sm" x="120" y="54" text-anchor="middle">2025년 11월</text>
+    <text class="d-label sm" x="320" y="54" text-anchor="middle">2026년 3월</text>
+    <text class="d-label sm" x="600" y="54" text-anchor="middle">2026년 11월</text>
+    <text class="d-sub" x="120" y="98" text-anchor="middle">Anthropic</text>
+    <text class="d-sub" x="120" y="114" text-anchor="middle">Tool Search Tool</text>
+    <text class="d-sub" x="320" y="98" text-anchor="middle">OpenAI</text>
+    <text class="d-sub" x="320" y="114" text-anchor="middle">tool search (GPT-5.4)</text>
+    <text class="d-sub" x="600" y="98" text-anchor="middle">Google</text>
+    <text class="d-sub" x="600" y="114" text-anchor="middle">Tool Retrieval (프리뷰)</text>
+    <text class="d-sub" x="360" y="140" text-anchor="middle">세 곳 모두 defer_loading: true로 도구를 미뤄 둔다</text>
+</svg>
+</div>
+
+<div class="tbl-wrap cmp">
+<table>
+    <thead><tr><th></th><th>Anthropic</th><th>OpenAI</th><th>Google</th></tr></thead>
+    <tbody>
+        <tr><td><strong>이름</strong></td><td>Tool Search Tool</td><td>tool search</td><td>Tool Retrieval</td></tr>
+        <tr><td><strong>출시</strong></td><td>2025년 11월</td><td>2026년 3월 (GPT-5.4)</td><td>2026년 11월 19일</td></tr>
+        <tr><td><strong>상태</strong></td><td>정식</td><td>정식</td><td>프리뷰</td></tr>
+        <tr><td><strong>검색 방식</strong></td><td>정규식, BM25 두 가지. 직접 구현도 가능</td><td>도구를 네임스페이스로 묶어 찾는다</td><td>서버 쪽 기본, 클라이언트 쪽 선택</td></tr>
+        <tr><td><strong>MCP 서버 단위 지연</strong></td><td>가능</td><td>가능</td><td>가능</td></tr>
+        <tr><td><strong>미뤄 둘 수 있는 도구 수</strong></td><td>최대 10,000개</td><td>비공개</td><td>비공개</td></tr>
+        <tr><td><strong>공개한 절감 수치</strong></td><td>도구 정의 토큰 85% 이상 감소</td><td>전체 토큰 47% 감소, 정확도 동일</td><td>없음</td></tr>
+        <tr><td><strong>공개한 정확도 변화</strong></td><td>도구 선택 정확도 Opus 4에서 49%→74%, Opus 4.5에서 79.5%→88.1%</td><td>정확도 유지</td><td>없음</td></tr>
+    </tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 196" role="img" aria-label="세 회사가 공개한 토큰 절감 수치. Anthropic은 도구 정의 토큰 85% 이상 감소, OpenAI는 전체 토큰 47% 감소, Google은 수치를 공개하지 않았다. 측정 대상과 조건이 달라 서로 직접 비교할 수 없다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">회사가 스스로 밝힌 절감 폭</text>
+    <text class="d-label sm" x="20" y="66" text-anchor="start">Anthropic</text>
+    <rect class="d-node dim" x="130" y="52" width="400" height="18" rx="3"/>
+    <rect class="d-node" x="130" y="52" width="340" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="66" text-anchor="start">85% 이상 (도구 정의)</text>
+    <text class="d-label sm" x="20" y="106" text-anchor="start">OpenAI</text>
+    <rect class="d-node dim" x="130" y="92" width="400" height="18" rx="3"/>
+    <rect class="d-node b" x="130" y="92" width="188" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="106" text-anchor="start">47% (전체 토큰)</text>
+    <text class="d-label sm" x="20" y="146" text-anchor="start">Google</text>
+    <rect class="d-node ring" x="130" y="132" width="400" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="146" text-anchor="start">공개하지 않음</text>
+    <text class="d-sub" x="360" y="180" text-anchor="middle">재는 대상이 다르다. 앞의 것은 도구 정의가 차지하는 토큰, 뒤의 것은 과제 전체의 토큰이라 나란히 비교할 수 없다</text>
+</svg>
+</div>
+
+<p>Anthropic의 수치는 GitHub·Slack·Sentry·Grafana·Splunk 다섯 서버를 연결한 구성에서 도구 정의가 약 55,000토큰을 차지한다는 사례에서 나온다. OpenAI의 47%는 MCP 서버 36개에 걸친 과제 250개(Scale의 MCP Atlas)에서 잰 값이다. 두 숫자는 재는 것이 다르다.</p>
+<p>회사 밖의 측정은 덜 낙관적이다. 한 개발 도구 회사가 Anthropic의 검색을 도구 4,027개와 과제 25개로 시험한 결과, 맞는 도구를 찾아 과제를 끝낸 비율은 정규식 방식 56%, BM25 방식 64%였다. 그 회사는 실제 행동을 하는 에이전트에 쓰기에는 60% 안팎의 검색 정확도가 아직 부족하다고 결론지었다. 토큰을 아끼는 것과 맞는 도구를 찾는 것은 별개의 문제이고, 뒤쪽은 도구가 수천 개로 늘면 여전히 어렵다.</p>
+
+<h3>도구 목록이 관리 대상이 된다</h3>
+<p>지연 적재에서 모델이 처음 보는 것은 도구의 이름과 짧은 설명뿐이다. 그 두 가지가 검색어에 걸려야 설명서가 불려 온다. 그래서 <strong>이름과 설명을 어떻게 쓰느냐가 곧 검색 품질</strong>이 된다. 예전에는 설명이 엉성해도 스키마가 통째로 컨텍스트에 있으니 모델이 맥락으로 알아챘다. 이제는 설명에 사용자가 쓸 법한 말이 없으면 그 도구는 없는 것과 같다.</p>
+<pre><code># 검색에 걸리지 않는 설명
+name: "proc_rf_v2"
+description: "RF 처리"
+
+# 검색에 걸리는 설명
+name: "issue_refund"
+description: "주문 번호로 환불을 처리한다. 결제 취소, 부분 환불, 환불 사유 기록에 쓴다."</code></pre>
+<p>Claude Code의 문서도 같은 조언을 한다. 도구 검색이 켜져 있으면 미뤄 둔 도구의 설명은 앞부분만 검색 대상이 되므로, Claude가 찾을 법한 단어를 앞에 두라는 것이다. 서버 전체를 소개하는 글(서버 지침)에는 어떤 종류의 일을 다루는지, 언제 이 서버의 도구를 찾아야 하는지를 적으라고 한다.</p>
+
+<h3>이 위키가 읽는 법</h3>
+<p>이 방식의 원리는 이 위키가 스킬에서 여러 번 다룬 <strong>점진적 공개</strong>다. <a href="/p/skl-context/">구조와 동작</a>에서 본 것처럼 스킬은 이름과 설명만 컨텍스트에 올려 두고 본문은 필요할 때 읽는다. Tool Retrieval은 같은 순서를 도구 스키마에 적용했다. 2026년 11월 24일에 나온 <a href="/p/skl-mcp-skills/">MCP 서버가 주는 스킬</a>도 목록을 먼저 받고 본문은 불러올 때 가져오도록 규약에 못 박았다. 한 달 사이에 도구, 스킬, 스킬의 보조 파일이 모두 "필요할 때 가져온다"로 정리됐다.</p>
+<p>이 위키를 쓰는 Claude Code 세션도 같은 방식으로 돈다. 세션이 시작될 때 연결된 MCP 서버의 도구는 이름만 올라와 있고, 쓰려는 순간에 검색해서 스키마를 불러온다. 이 기사를 쓰는 동안에도 GitHub 도구의 스키마는 PR을 만들 때에야 불러왔다. 그렇게 하지 않았다면 메일, 캘린더, 디자인 도구의 설명서 백수십 개가 문서 작업 내내 컨텍스트를 차지했을 것이다.</p>
+<p>이 위키가 다룬 <a href="/p/news-20261015-gemini-4-argon/">Gemini 4 Argon</a> 기사는 Google이 모델 쪽에서 앞서 나간 장면이었다. 이번에는 반대다. 개발자 도구에서 Google은 1년 늦게, 프리뷰로, 수치 없이 도착했다. 다만 늦게 온 쪽이 플래그 이름까지 맞췄다는 점은 쓰는 사람에게 이득이다. 세 회사의 API를 오가는 에이전트 프레임워크는 같은 도구 목록을 거의 그대로 넘길 수 있게 됐다.</p>
+
+<h3>사실검증 노트</h3>
+<p class="scn-sub"><strong>이 기사는 Google의 1차 자료를 직접 읽지 못하고 썼다.</strong> 이 글을 쓴 환경의 네트워크 정책으로 Google 블로그(<a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-tool-retrieval/" target="_blank" rel="noopener">Gemini API tool retrieval for efficient agent scaling</a>)와 Gemini API 문서가 열리지 않아, 출시 직후의 여러 해설과 보도를 검색 요약으로 대조해 서로 일치하는 범위만 옮겼다. 출시일(2026년 11월 19일), 프리뷰 표기, Interactions API 한정, <code>tool_search</code>와 <code>defer_loading</code>, MCP 서버 단위 지연, Gemini 3.6 이상, 별도 요금 없음과 불러온 스키마의 과금, <code>interaction.steps</code>의 기록, 20개 미만 정적 적재 권고는 <a href="https://www.marktechpost.com/2026/11/22/google-gemini-api-tool-retrieval/" target="_blank" rel="noopener">MarkTechPost</a>·<a href="https://www.i-scoop.eu/gemini-tool-retrieval/" target="_blank" rel="noopener">i-SCOOP</a>·<a href="https://gcn.com/google-adds-tool-retrieval-let-agents/23414/" target="_blank" rel="noopener">GCN</a>·<a href="https://thebackroomtech.com/google-previews-tool-retrieval-in-the-gemini-api-to-reduce-tool-related-token-usage/" target="_blank" rel="noopener">The Backroom Tech</a> 등 둘 이상의 해설이 같은 내용을 전했다. 도구당 약 26토큰은 Google 문서를 인용했다는 <a href="https://ppc.land/google-shrinks-idle-tools-in-gemini-agents-to-about-26-tokens-each/" target="_blank" rel="noopener">PPC Land</a> 보도의 값이다. <strong>출처가 하나뿐이거나 엇갈린 것은 다음과 같다.</strong> <code>v1beta</code> 필요와 <code>generateContent</code> 미지원, 한 요청에 <code>tool_search</code> 하나, 두 검색 방식 혼용 불가, <code>defer_loading</code> 단독 사용 시 400 오류, 불러온 스키마를 내릴 수 없다는 점은 2차 해설에서만 확인했다. 검색이 추가 모델 호출로 과금된다는 해설과 별도 요금이 없다는 해설이 함께 있어 본문에 둘 다 적었다. 출시일을 11월 24일로 적은 표도 한 곳에 있었으나 다수가 전한 11월 19일을 따랐다. 일부 글에 도는 "150개 도구에서 92% 절감" 계산은 Google의 수치가 아니라 제3자의 예시라 싣지 않았다. 코드 예시 세 개와 400토큰 가정에 기댄 어림셈, 도구 설명 예시는 이 위키가 만든 것이다. Anthropic 쪽 수치(약 55,000토큰, 85% 이상, 3~5개 적재, 30~50개를 넘으면 선택 정확도 저하, 정규식·BM25 방식)는 공식 문서 <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">Tool search tool</a>을 직접 읽었고, Claude Code의 설명 길이와 서버 지침 조언은 <a href="https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search" target="_blank" rel="noopener">Scale with MCP tool search</a>를 직접 읽었다. 최대 10,000개와 Opus 4·4.5의 정확도 수치, OpenAI의 47%와 MCP Atlas 조건(<a href="https://openai.com/index/introducing-gpt-5-4/" target="_blank" rel="noopener">Introducing GPT-5.4</a>), 독립 시험의 4,027개·56%·64%(<a href="https://www.arcade.dev/blog/anthropic-tool-search-4000-tools-test/" target="_blank" rel="noopener">Arcade</a>)는 검색 요약으로 확인했으며 원문을 직접 열지는 못했다. 그 시험은 Anthropic의 검색을 대상으로 한 것이고 Gemini의 검색 정확도를 잰 독립 측정은 아직 찾지 못했다.</p>
+</article>
+<p class="pr-meta"><span class="pr-k">분류</span> AI · News &amp; Articles · 2026 &middot; <span class="pr-k">생성일자</span> 2026-11-29 &middot; <span class="pr-k">수정일자</span> 2026-11-29</p>
+
+<nav class="pr-rel"><h2>연관 문서</h2>
+<ul><li><a href="/p/skl-context/">스킬의 구조와 동작 원리</a></li><li><a href="/p/news-20260904-model-doors/">모델에 문이 달렸다 — 누가 쓰는가와, 어떻게 부르는가</a></li><li><a href="/p/news-20261015-gemini-4-argon/">Gemini 4 Argon 한눈에 — 먼저 열린 문, 반값 입문가, 덜 지어내는 모델</a></li><li><a href="/p/news-20261030-ai-training-optout/">AI 학습 거부를 robots.txt 한 줄로 — 4개사가 받아들인 공유 토큰과 이 위키의 선택</a></li></ul>
+</nav>
+</body>
+</html>

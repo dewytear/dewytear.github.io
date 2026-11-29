@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed</title>
+<meta name="description" content="An article on Tool Retrieval, which Google added to the Gemini API in preview on November 19, 2026, with five diagrams, two tables and four code examples. Add tool_search to the tools list and set defer_loading: true on the tools to hold back; the request then carries only names and short descriptions (about 26 tokens per tool) and loads the schema of a tool only when the model searches for it. Whole MCP servers can be deferred, and the search, load and call appear in interaction.steps. There is no separate charge, but a loaded schema is billed as input for the rest of the conversation and cannot be unloaded. For a request that uses 3 of 100 tools, assuming 400 tokens per schema, the arithmetic is 40,000 tokens against 3,800 (about 90% less), an estimate that leaves out search cost and search misses. A table gives the conditions: static loading for fewer than 20 stable tools, Interactions API (v1beta) only, Gemini 3.6 or later. Anthropic (November 2025, over 85% fewer tool-definition tokens, tool selection accuracy from 49% to 74% on Opus 4) and OpenAI (March 2026, 47% fewer total tokens) shipped the same defer_loading flag first, Google published no savings figure, and an independent test (56 to 64% across 4,027 tools) shows search accuracy is still an open problem. The article notes that with deferred loading a tool&#x27;s name and description become its search quality, and that the principle is the same progressive disclosure as skills. Google&#x27;s primary sources could not be opened directly, so only what several write-ups agree on is carried over, and the conflicting points are listed in the note">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/news-20261119-gemini-tool-retrieval/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed">
+<meta property="og:description" content="An article on Tool Retrieval, which Google added to the Gemini API in preview on November 19, 2026, with five diagrams, two tables and four code examples. Add tool_search to the tools list and set defer_loading: true on the tools to hold back; the request then carries only names and short descriptions (about 26 tokens per tool) and loads the schema of a tool only when the model searches for it. Whole MCP servers can be deferred, and the search, load and call appear in interaction.steps. There is no separate charge, but a loaded schema is billed as input for the rest of the conversation and cannot be unloaded. For a request that uses 3 of 100 tools, assuming 400 tokens per schema, the arithmetic is 40,000 tokens against 3,800 (about 90% less), an estimate that leaves out search cost and search misses. A table gives the conditions: static loading for fewer than 20 stable tools, Interactions API (v1beta) only, Gemini 3.6 or later. Anthropic (November 2025, over 85% fewer tool-definition tokens, tool selection accuracy from 49% to 74% on Opus 4) and OpenAI (March 2026, 47% fewer total tokens) shipped the same defer_loading flag first, Google published no savings figure, and an independent test (56 to 64% across 4,027 tools) shows search accuracy is still an open problem. The article notes that with deferred loading a tool&#x27;s name and description become its search quality, and that the principle is the same progressive disclosure as skills. Google&#x27;s primary sources could not be opened directly, so only what several write-ups agree on is carried over, and the conflicting points are listed in the note">
+<meta property="og:url" content="https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed">
+<meta name="twitter:description" content="An article on Tool Retrieval, which Google added to the Gemini API in preview on November 19, 2026, with five diagrams, two tables and four code examples. Add tool_search to the tools list and set defer_loading: true on the tools to hold back; the request then carries only names and short descriptions (about 26 tokens per tool) and loads the schema of a tool only when the model searches for it. Whole MCP servers can be deferred, and the search, load and call appear in interaction.steps. There is no separate charge, but a loaded schema is billed as input for the rest of the conversation and cannot be unloaded. For a request that uses 3 of 100 tools, assuming 400 tokens per schema, the arithmetic is 40,000 tokens against 3,800 (about 90% less), an estimate that leaves out search cost and search misses. A table gives the conditions: static loading for fewer than 20 stable tools, Interactions API (v1beta) only, Gemini 3.6 or later. Anthropic (November 2025, over 85% fewer tool-definition tokens, tool selection accuracy from 49% to 74% on Opus 4) and OpenAI (March 2026, 47% fewer total tokens) shipped the same defer_loading flag first, Google published no savings figure, and an independent test (56 to 64% across 4,027 tools) shows search accuracy is still an open problem. The article notes that with deferred loading a tool&#x27;s name and description become its search quality, and that the principle is the same progressive disclosure as skills. Google&#x27;s primary sources could not be opened directly, so only what several write-ups agree on is carried over, and the conflicting points are listed in the note">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed",
+ "description": "An article on Tool Retrieval, which Google added to the Gemini API in preview on November 19, 2026, with five diagrams, two tables and four code examples. Add tool_search to the tools list and set defer_loading: true on the tools to hold back; the request then carries only names and short descriptions (about 26 tokens per tool) and loads the schema of a tool only when the model searches for it. Whole MCP servers can be deferred, and the search, load and call appear in interaction.steps. There is no separate charge, but a loaded schema is billed as input for the rest of the conversation and cannot be unloaded. For a request that uses 3 of 100 tools, assuming 400 tokens per schema, the arithmetic is 40,000 tokens against 3,800 (about 90% less), an estimate that leaves out search cost and search misses. A table gives the conditions: static loading for fewer than 20 stable tools, Interactions API (v1beta) only, Gemini 3.6 or later. Anthropic (November 2025, over 85% fewer tool-definition tokens, tool selection accuracy from 49% to 74% on Opus 4) and OpenAI (March 2026, 47% fewer total tokens) shipped the same defer_loading flag first, Google published no savings figure, and an independent test (56 to 64% across 4,027 tools) shows search accuracy is still an open problem. The article notes that with deferred loading a tool's name and description become its search quality, and that the principle is the same progressive disclosure as skills. Google's primary sources could not be opened directly, so only what several write-ups agree on is carried over, and the conflicting points are listed in the note",
+ "inLanguage": "en",
+ "url": "https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!news-20261119-gemini-tool-retrieval",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-29T13:28:32+09:00",
+ "dateModified": "2026-11-29T13:28:32+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!news-20261119-gemini-tool-retrieval">This is a static snapshot — open it in the wiki &#8599;</a>
+  &middot; <a href="/p/news-20261119-gemini-tool-retrieval/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/ja/news-20261119-gemini-tool-retrieval/" hreflang="ja">日本語</a>
+</p>
+<article>
+<h2>Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed</h2>
+
+<h3>Three-line summary</h3>
+<ul>
+    <li>On November 19, 2026, Google added <strong>Tool Retrieval</strong> to the Gemini API as a preview. Even when an agent has hundreds of tools connected, the full set of schemas is no longer sent with every request. When the model finds a tool it needs, only that tool's schema is loaded.</li>
+    <li>Using it takes two lines. Add <code>tool_search</code> to the tool list and put <code>defer_loading: true</code> on the tools you want to defer. Put it on a remote MCP server and every tool from that server is deferred. There is no separate fee, and a loaded schema is billed as input tokens until the conversation ends.</li>
+    <li>Anthropic shipped the same approach in November 2025 and OpenAI in March 2026. With all three companies now using even the same flag name, <strong>"tools are searched for and used, not all loaded up front"</strong> has become the de facto standard. Unlike the two earlier companies, Google did not publish savings figures.</li>
+</ul>
+
+<p>Before an agent can use a tool, it has to know what the tool is. So every request carries a <strong>schema</strong> for each tool (the tool's manual), which lists its name, its description and the format of the values it accepts. With five tools this is not a problem. Connect several internal systems and reach 150 tools, and things change. To handle a single "refund this," the model is made to read 150 schemas every time. You pay for that much text, the answer gets slower, and the model gets confused between similar tools.</p>
+<p>A restaurant comparison helps. Until now, every time a customer arrived, the cook was made to read the whole recipe book from the start before taking the order. Tool Retrieval shows the menu first and opens only the recipe for the dish that was ordered.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 262" role="img" aria-label="Two ways to load tool schemas. With static loading, the schemas of all 150 tools go into the context on every request and only one or two of them are used. With Tool Retrieval, only the names and short descriptions of the tools go in, and after the model searches, only the schemas of the two tools it will actually use are loaded">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Same request, what lands in context</text>
+    <rect class="d-box soft" x="16" y="42" width="330" height="178" rx="12"/>
+    <text class="d-label" x="181" y="66" text-anchor="middle">Static loading — load everything</text>
+    <rect class="d-node dim" x="36" y="82" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="100" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="118" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="136" width="290" height="14" rx="2"/>
+    <rect class="d-node dim" x="36" y="154" width="290" height="14" rx="2"/>
+    <rect class="d-node" x="36" y="172" width="290" height="14" rx="2"/>
+    <text class="d-sub" x="181" y="206" text-anchor="middle">All 150 schemas · only one or two used</text>
+    <rect class="d-box soft" x="374" y="42" width="330" height="178" rx="12"/>
+    <text class="d-label" x="539" y="66" text-anchor="middle">Tool Retrieval — load what is found</text>
+    <rect class="d-node dim" x="394" y="82" width="290" height="5" rx="2"/>
+    <rect class="d-node dim" x="394" y="91" width="290" height="5" rx="2"/>
+    <rect class="d-node dim" x="394" y="100" width="290" height="5" rx="2"/>
+    <text class="d-sub" x="539" y="124" text-anchor="middle">Names and short descriptions (about 26 tokens per tool)</text>
+    <rect class="d-node" x="394" y="140" width="290" height="14" rx="2"/>
+    <rect class="d-node" x="394" y="158" width="290" height="14" rx="2"/>
+    <text class="d-sub" x="539" y="206" text-anchor="middle">Only the schemas of the two tools found by search</text>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">Each bar stands for a bundle of schemas; this is a concept sketch, not to scale</text>
+</svg>
+</div>
+
+<h3>How it works</h3>
+<p>The whole flow finishes inside a single request. The developer does not have to step in along the way.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="The five steps of Tool Retrieval. First, the request carries only the names and short descriptions of the deferred tools. Second, the model searches for the tools it needs. Third, the API loads the full schema of those tools. Fourth, the model calls the function. Fifth, the loaded schema stays in the context until the conversation ends. The search, the load and the call are all recorded in interaction.steps">
+    <text class="d-label" x="360" y="24" text-anchor="middle">What happens inside a single request</text>
+    <rect class="d-box" x="12" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="76" y="72" text-anchor="middle">① Start light</text>
+    <text class="d-sub" x="76" y="92" text-anchor="middle">names and short</text>
+    <text class="d-sub" x="76" y="107" text-anchor="middle">descriptions only</text>
+    <line class="d-edge" x1="140" y1="83" x2="150" y2="83"/><polygon class="d-arrow" points="148,79 156,83 148,87"/>
+    <rect class="d-box accent" x="156" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="220" y="72" text-anchor="middle">② Model searches</text>
+    <text class="d-sub" x="220" y="92" text-anchor="middle">tool_search finds</text>
+    <text class="d-sub" x="220" y="107" text-anchor="middle">the needed tools</text>
+    <line class="d-edge" x1="284" y1="83" x2="294" y2="83"/><polygon class="d-arrow" points="292,79 300,83 292,87"/>
+    <rect class="d-box accent" x="300" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="364" y="72" text-anchor="middle">③ Schema loaded</text>
+    <text class="d-sub" x="364" y="92" text-anchor="middle">full schema of</text>
+    <text class="d-sub" x="364" y="107" text-anchor="middle">the tools found</text>
+    <line class="d-edge" x1="428" y1="83" x2="438" y2="83"/><polygon class="d-arrow" points="436,79 444,83 436,87"/>
+    <rect class="d-box" x="444" y="46" width="128" height="74" rx="10"/>
+    <text class="d-label sm" x="508" y="72" text-anchor="middle">④ Function call</text>
+    <text class="d-sub" x="508" y="92" text-anchor="middle">an ordinary</text>
+    <text class="d-sub" x="508" y="107" text-anchor="middle">tool call</text>
+    <line class="d-edge" x1="572" y1="83" x2="582" y2="83"/><polygon class="d-arrow" points="580,79 588,83 580,87"/>
+    <rect class="d-box soft" x="588" y="46" width="120" height="74" rx="10"/>
+    <text class="d-label sm" x="648" y="72" text-anchor="middle">⑤ Stays loaded</text>
+    <text class="d-sub" x="648" y="92" text-anchor="middle">until the chat ends</text>
+    <text class="d-sub" x="648" y="107" text-anchor="middle">billed as input</text>
+    <line class="d-edge dash" x1="156" y1="140" x2="572" y2="140"/>
+    <text class="d-sub" x="364" y="160" text-anchor="middle">Steps ② to ④ are recorded in order in interaction.steps</text>
+    <text class="d-sub" x="364" y="178" text-anchor="middle">tool_search_call → tool_search_result → function_call</text>
+    <text class="d-sub" x="360" y="202" text-anchor="middle">A schema cannot be unloaded once it is loaded</text>
+</svg>
+</div>
+
+<p>Server-side search is the default. There is no index to build or host, and Gemini does the searching itself. Teams that already have their own tool store or embedding index can choose client-side search. In that case you declare <code>tool_search</code> with <code>"execution": "client"</code> and handle the search yourself. Each search adds one round trip.</p>
+
+<h3>Seeing it in examples</h3>
+<p>The code below is an example this wiki put together from the field names that several explainers published right after launch all reported. It is not copied from Google's official examples, so check the notation in the official documentation before real use. The official example is also reported to defer a refund tool.</p>
+<pre><code># Example 1: deferring function tools (reconstructed for illustration)
+interaction = client.interactions.create(
+    model="gemini-4-hydrogen",
+    input="Refund order A-1042",
+    tools=[
+        {"type": "tool_search"},                 # ① add the search tool
+        {
+            "type": "function",
+            "name": "issue_refund",
+            "description": "Processes a refund by order number",
+            "parameters": { ... },               # a long, detailed schema
+            "defer_loading": True,               # ② loaded only when needed
+        },
+        {
+            "type": "function",
+            "name": "get_order_status",
+            "description": "Looks up the current status of an order",
+            "parameters": { ... },               # a tool used almost every time is not deferred
+        },
+    ],
+)
+
+for step in interaction.steps:                   # check what was searched and loaded
+    print(step.type)
+# tool_search_call → tool_search_result → function_call</code></pre>
+<pre><code># Example 2: deferring a whole MCP server (reconstructed for illustration)
+tools=[
+    {"type": "tool_search"},
+    {
+        "type": "mcp_server",
+        "name": "crm",
+        "url": "https://mcp.example.com/crm",
+        "defer_loading": True,     # every tool this server exposes is loaded when needed
+    },
+]</code></pre>
+<pre><code># Example 3: handling the search yourself (reconstructed for illustration)
+tools=[
+    {"type": "tool_search", "execution": "client", "parameters": { ... }},
+    ...
+]
+# When the model asks for a search, my code looks in the internal index and returns the results.
+# Each search adds one round trip.</code></pre>
+<p>There are three things to remember. A request takes only one <code>tool_search</code>. Server-side and client-side search cannot be mixed in one request. Using <code>defer_loading</code> without <code>tool_search</code> returns a 400 error. The last two were confirmed in secondary explainers.</p>
+
+<h3>How much it saves: the published number and this wiki's arithmetic</h3>
+<p>Google did not include savings figures in its announcement. One number is public. In early testing, a deferred tool took up <strong>about 26 tokens</strong>. Deferring 100 tools costs about 2,600 tokens per request.</p>
+<p>That number allows a rough estimate. <strong>Assume</strong> that one tool schema averages 400 tokens. This value was set by this wiki for the calculation and is not a Google figure. Real schemas range from a few dozen tokens to several thousand.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 226" role="img" aria-label="A rough estimate of input tokens for a request that has 100 tools connected and uses three of them. Assuming an average schema of 400 tokens, static loading takes 40,000 tokens. Tool Retrieval takes 2,600 tokens for the 100 deferred tools plus 1,200 tokens for the three loaded ones, 3,800 tokens in total, which is about 90% less">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Rough estimate — a request using 3 of 100 tools (assuming 400 tokens per schema)</text>
+    <text class="d-label sm" x="20" y="72" text-anchor="start">Static loading</text>
+    <rect class="d-node dim" x="150" y="58" width="440" height="20" rx="3"/>
+    <text class="d-label sm" x="600" y="73" text-anchor="start">40,000 tokens</text>
+    <text class="d-sub" x="150" y="96" text-anchor="start">100 × 400</text>
+    <text class="d-label sm" x="20" y="136" text-anchor="start">Tool Retrieval</text>
+    <rect class="d-node b" x="150" y="122" width="29" height="20" rx="3"/>
+    <rect class="d-node" x="179" y="122" width="13" height="20" rx="3"/>
+    <text class="d-label sm" x="204" y="137" text-anchor="start">3,800 tokens</text>
+    <text class="d-sub" x="150" y="160" text-anchor="start">100 deferred × 26 = 2,600  +  3 loaded × 400 = 1,200</text>
+    <text class="d-sub" x="360" y="190" text-anchor="middle">About 90% less. The cost of the search step is not included</text>
+    <text class="d-sub" x="360" y="210" text-anchor="middle">26 tokens is from a report citing Google's docs; 400 tokens is this wiki's assumption</text>
+</svg>
+</div>
+
+<p>The gap widens as the conversation gets longer. Static loading sends 40,000 tokens again on every turn, while Tool Retrieval keeps sending only what was loaded. This arithmetic leaves some things out, though.</p>
+<ul>
+    <li><strong>The cost of the search itself.</strong> One explainer reported that server-side search is an additional model call billed at the input rate and counted in <code>total_tool_use_tokens</code>. Another said only that there is no separate fee. The two statements do not contradict each other. They read as meaning that the feature has no usage fee but the tokens spent on search are paid for. This still needs to be confirmed against the official price list.</li>
+    <li><strong>A loaded schema cannot be unloaded.</strong> If a conversation switches between many tools, the loaded schemas pile up and it ends up close to static loading.</li>
+    <li><strong>The search can be wrong.</strong> If the model fails to find the right tool, the tokens saved mean nothing. The comparison below comes back to this.</li>
+</ul>
+
+<h3>When to use it and when not to</h3>
+<div class="tbl-wrap cmp">
+<table>
+    <thead><tr><th>Situation</th><th>Recommendation</th><th>Reason</th></tr></thead>
+    <tbody>
+        <tr><td>Fewer than 20 stable tools</td><td>Static loading</td><td>A threshold reported as Google's guidance. There is little to save and it only adds a search step</td></tr>
+        <tr><td>Dozens to hundreds of tools, only some used per request</td><td>Tool Retrieval</td><td>Unused schemas far outnumber the ones in use</td></tr>
+        <tr><td>Several MCP servers connected</td><td><code>defer_loading</code> per server</td><td>A single server often exposes dozens of tools</td></tr>
+        <tr><td>Core tools used almost every time</td><td>Do not defer</td><td>If it will be loaded anyway, the one search is wasted</td></tr>
+        <tr><td>An internal tool index already exists</td><td>Client-side search</td><td>You control search quality yourself. It adds one round trip</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The conditions need checking too.</p>
+<ul>
+    <li><strong>It is a preview.</strong> The documentation is reported to say that the shape of the API may change before general availability.</li>
+    <li><strong>It works only in the Interactions API.</strong> It requires the <code>v1beta</code> version and does not work with <code>generateContent</code>. The Interactions API is Gemini's new way of calling the model, in which the server manages multi-turn conversations and tool call state.</li>
+    <li><strong>It works on Gemini 3.6 and later.</strong> The whole Gemini 4 family is included.</li>
+    <li><strong>It can be used together with remote MCP servers.</strong></li>
+</ul>
+
+<h3>Three companies arrived at the same answer</h3>
+<p>Tool Retrieval is not a new idea. Three companies gave the same answer to the same problem within a year, down to the same flag name.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 150" role="img" aria-label="The order in which deferred tool loading spread across three companies. Anthropic released the Tool Search Tool in November 2025, OpenAI released tool search with GPT-5.4 in March 2026, and Google released the Tool Retrieval preview in November 2026. All three use the defer_loading flag">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Same flag, three launches</text>
+    <line class="d-edge" x1="60" y1="72" x2="660" y2="72"/>
+    <circle class="d-node" cx="120" cy="72" r="7"/>
+    <circle class="d-node b" cx="320" cy="72" r="7"/>
+    <circle class="d-node d" cx="600" cy="72" r="7"/>
+    <text class="d-label sm" x="120" y="54" text-anchor="middle">Nov 2025</text>
+    <text class="d-label sm" x="320" y="54" text-anchor="middle">Mar 2026</text>
+    <text class="d-label sm" x="600" y="54" text-anchor="middle">Nov 2026</text>
+    <text class="d-sub" x="120" y="98" text-anchor="middle">Anthropic</text>
+    <text class="d-sub" x="120" y="114" text-anchor="middle">Tool Search Tool</text>
+    <text class="d-sub" x="320" y="98" text-anchor="middle">OpenAI</text>
+    <text class="d-sub" x="320" y="114" text-anchor="middle">tool search (GPT-5.4)</text>
+    <text class="d-sub" x="600" y="98" text-anchor="middle">Google</text>
+    <text class="d-sub" x="600" y="114" text-anchor="middle">Tool Retrieval (preview)</text>
+    <text class="d-sub" x="360" y="140" text-anchor="middle">All three defer tools with defer_loading: true</text>
+</svg>
+</div>
+
+<div class="tbl-wrap cmp">
+<table>
+    <thead><tr><th></th><th>Anthropic</th><th>OpenAI</th><th>Google</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Name</strong></td><td>Tool Search Tool</td><td>tool search</td><td>Tool Retrieval</td></tr>
+        <tr><td><strong>Launch</strong></td><td>November 2025</td><td>March 2026 (GPT-5.4)</td><td>November 19, 2026</td></tr>
+        <tr><td><strong>Status</strong></td><td>Generally available</td><td>Generally available</td><td>Preview</td></tr>
+        <tr><td><strong>Search method</strong></td><td>Two kinds, regex and BM25. A custom implementation is also possible</td><td>Groups tools into namespaces and searches them</td><td>Server-side by default, client-side optional</td></tr>
+        <tr><td><strong>Deferral per MCP server</strong></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td><strong>Number of tools that can be deferred</strong></td><td>Up to 10,000</td><td>Not disclosed</td><td>Not disclosed</td></tr>
+        <tr><td><strong>Published savings figure</strong></td><td>Tool definition tokens down by 85% or more</td><td>Total tokens down 47%, accuracy unchanged</td><td>None</td></tr>
+        <tr><td><strong>Published accuracy change</strong></td><td>Tool selection accuracy 49%→74% on Opus 4 and 79.5%→88.1% on Opus 4.5</td><td>Accuracy maintained</td><td>None</td></tr>
+    </tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 196" role="img" aria-label="Token savings figures published by the three companies. Anthropic reports tool definition tokens down by 85% or more, OpenAI reports total tokens down 47%, and Google has not published a figure. What was measured and under what conditions differ, so the figures cannot be compared directly">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Savings each company reported itself</text>
+    <text class="d-label sm" x="20" y="66" text-anchor="start">Anthropic</text>
+    <rect class="d-node dim" x="130" y="52" width="400" height="18" rx="3"/>
+    <rect class="d-node" x="130" y="52" width="340" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="66" text-anchor="start">85%+ (tool definitions)</text>
+    <text class="d-label sm" x="20" y="106" text-anchor="start">OpenAI</text>
+    <rect class="d-node dim" x="130" y="92" width="400" height="18" rx="3"/>
+    <rect class="d-node b" x="130" y="92" width="188" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="106" text-anchor="start">47% (total tokens)</text>
+    <text class="d-label sm" x="20" y="146" text-anchor="start">Google</text>
+    <rect class="d-node ring" x="130" y="132" width="400" height="18" rx="3"/>
+    <text class="d-label sm" x="540" y="146" text-anchor="start">Not disclosed</text>
+    <text class="d-sub" x="360" y="180" text-anchor="middle">Different measures: tool-definition tokens for the first, whole-task tokens for the second. Not directly comparable</text>
+</svg>
+</div>
+
+<p>Anthropic's figure comes from a case in which five servers (GitHub, Slack, Sentry, Grafana and Splunk) were connected and the tool definitions took up about 55,000 tokens. OpenAI's 47% was measured on 250 tasks spanning 36 MCP servers (Scale's MCP Atlas). The two numbers measure different things.</p>
+<p>Measurements from outside the companies are less optimistic. A developer tools company tested Anthropic's search with 4,027 tools and 25 tasks, and the share of tasks where the right tool was found and the task completed was 56% for the regex method and 64% for the BM25 method. The company concluded that search accuracy of around 60% is still not enough for agents that take real actions. Saving tokens and finding the right tool are separate problems, and the second remains hard once the tool count reaches the thousands.</p>
+
+<h3>The tool list becomes something to manage</h3>
+<p>With deferred loading, the first thing the model sees is only a tool's name and short description. Those two have to match the search query for the schema to be loaded. So <strong>how the name and description are written is the search quality</strong>. In the past, even a sloppy description worked because the whole schema sat in the context and the model picked it up from the surroundings. Now, if the description lacks the words a user is likely to say, the tool might as well not exist.</p>
+<pre><code># A description that search will not match
+name: "proc_rf_v2"
+description: "RF processing"
+
+# A description that search will match
+name: "issue_refund"
+description: "Processes a refund by order number. Used for payment cancellation, partial refunds and recording the refund reason."</code></pre>
+<p>The Claude Code documentation gives the same advice. When tool search is on, only the beginning of a deferred tool's description is searched, so the words Claude is likely to look for should come first. For the text that introduces a whole server (the server instructions), it says to write what kinds of work the server handles and when its tools should be searched for.</p>
+
+<h3>How this wiki reads it</h3>
+<p>The principle behind this approach is <strong>progressive disclosure</strong>, which this wiki has covered several times for skills. As <a href="/p/en/skl-context/">Structure &amp; Mechanics</a> showed, a skill keeps only its name and description in the context and its body is read when needed. Tool Retrieval applies the same order to tool schemas. <a href="/p/en/skl-mcp-skills/">Skills Served by MCP Servers</a>, released on November 24, 2026, also wrote into the protocol that the list is received first and the body is fetched on load. Within a month, tools, skills and the supporting files of skills all settled on "fetch it when needed."</p>
+<p>The Claude Code sessions that write this wiki run the same way. When a session starts, the tools of the connected MCP servers are present by name only, and their schemas are searched for and loaded at the moment of use. While this article was being written, the schemas of the GitHub tools were loaded only when the PR was created. Otherwise, well over a hundred schemas for mail, calendar and design tools would have occupied the context for the whole of the writing work.</p>
+<p>The <a href="/p/en/news-20261015-gemini-4-argon/">Gemini 4 Argon</a> article this wiki covered showed Google moving ahead on the model side. This time it is the reverse. In developer tooling, Google arrived a year late, in preview and without figures. Still, the fact that the late arrival matched even the flag name benefits the people who use it. Agent frameworks that move between the three companies' APIs can now pass the same tool list along almost unchanged.</p>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub"><strong>This article was written without reading Google's primary sources directly.</strong> The network policy of the environment used to write it did not allow the Google blog (<a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-tool-retrieval/" target="_blank" rel="noopener">Gemini API tool retrieval for efficient agent scaling</a>) or the Gemini API documentation to open, so several explainers and reports published right after launch were cross-checked through search summaries, and only what they agree on was carried over. The launch date (November 19, 2026), the preview label, the restriction to the Interactions API, <code>tool_search</code> and <code>defer_loading</code>, deferral per MCP server, Gemini 3.6 and later, no separate fee and the billing of loaded schemas, the record in <code>interaction.steps</code> and the recommendation of static loading below 20 tools were each reported in the same terms by two or more explainers, including <a href="https://www.marktechpost.com/2026/11/22/google-gemini-api-tool-retrieval/" target="_blank" rel="noopener">MarkTechPost</a>, <a href="https://www.i-scoop.eu/gemini-tool-retrieval/" target="_blank" rel="noopener">i-SCOOP</a>, <a href="https://gcn.com/google-adds-tool-retrieval-let-agents/23414/" target="_blank" rel="noopener">GCN</a> and <a href="https://thebackroomtech.com/google-previews-tool-retrieval-in-the-gemini-api-to-reduce-tool-related-token-usage/" target="_blank" rel="noopener">The Backroom Tech</a>. The figure of about 26 tokens per tool is from a <a href="https://ppc.land/google-shrinks-idle-tools-in-gemini-agents-to-about-26-tokens-each/" target="_blank" rel="noopener">PPC Land</a> report that says it cites Google's documentation. <strong>The following have only one source or conflicting sources.</strong> The <code>v1beta</code> requirement and the lack of <code>generateContent</code> support, one <code>tool_search</code> per request, no mixing of the two search methods, the 400 error when <code>defer_loading</code> is used alone, and the fact that a loaded schema cannot be unloaded were confirmed only in secondary explainers. One explainer says search is billed as an additional model call and another says there is no separate fee, so the body records both. One table gave the launch date as November 24, but this article follows November 19, which the majority reported. The "92% savings with 150 tools" calculation circulating in some posts is a third party's example and not a Google figure, so it is not included. The three code examples, the rough estimate that rests on the 400-token assumption and the tool description examples were made by this wiki. The Anthropic figures (about 55,000 tokens, 85% or more, 3 to 5 tools loaded, selection accuracy degrading beyond 30 to 50 tools, the regex and BM25 methods) were read directly in the official documentation <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">Tool search tool</a>, and the Claude Code advice on description length and server instructions was read directly in <a href="https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search" target="_blank" rel="noopener">Scale with MCP tool search</a>. The maximum of 10,000 tools and the accuracy figures for Opus 4 and 4.5, OpenAI's 47% and the MCP Atlas conditions (<a href="https://openai.com/index/introducing-gpt-5-4/" target="_blank" rel="noopener">Introducing GPT-5.4</a>), and the independent test's 4,027 tools, 56% and 64% (<a href="https://www.arcade.dev/blog/anthropic-tool-search-4000-tools-test/" target="_blank" rel="noopener">Arcade</a>) were confirmed through search summaries, and the original pages could not be opened directly. That test targeted Anthropic's search, and no independent measurement of Gemini's search accuracy has been found yet.</p>
+</article>
+<p class="pr-meta"><span class="pr-k">Section</span> AI · News &amp; Articles · 2026 &middot; <span class="pr-k">Created</span> 2026-11-29 &middot; <span class="pr-k">Updated</span> 2026-11-29</p>
+
+<nav class="pr-rel"><h2>Related documents</h2>
+<ul><li><a href="/p/en/skl-context/">How Skills Are Built and How They Work</a></li><li><a href="/p/en/news-20260904-model-doors/">Doors on the Model — Who May Use It, and How You May Call It</a></li><li><a href="/p/en/news-20261015-gemini-4-argon/">Gemini 4 Argon at a Glance — A Door Opened First, a Half-Price Intro, a Model That Makes Less Up</a></li><li><a href="/p/en/news-20261030-ai-training-optout/">Opting Out of AI Training in One robots.txt Line — The Shared Token Four Companies Back, and This Wiki&#x27;s Choice</a></li></ul>
+</nav>
+</body>
+</html>

@@ -226,6 +226,19 @@
   "summary": "Install and use skills, face the execution-permission risk, build your own with skill-creator — closing with the engineering layers and Q&A"
  },
  {
+  "name": "skl-mcp-skills",
+  "title": "Skills Served by MCP Servers — How Skills over MCP Works, How to Use It, Approval and Security",
+  "summary": "A guide to Skills over MCP, in public beta since November 24, 2026, written from the announcement, the Claude Code docs and the MCP extension spec, with four diagrams, ten tables and examples. An MCP server now ships how to use its tools (skills) alongside the tools; nothing is installed separately, skills update with the server, and a server can serve different skills per account or organization (Shopify, HubSpot and Atlassian are the launch cases). The protocol is the extension io.modelcontextprotocol/skills (base revision 2026-07-28 or later): skill files are served as skill:// resources, skills/list and skills/get return the frontmatter with a complete file list and SHA-256 digests, and fetching content only when the skill loads is mandatory. In Claude Code v2.1.331 or later a skill is called as server:skill, and unlike local skills the frontmatter fields allowed-tools, hooks, model and others, plus ! commands, @ references and variable substitution, are off. Approval has four branches (deny blocks, ask prompts every time, in auto mode a classifier decides without reading the skill, in manual mode you get a prompt with Allow this version), and the page tabulates per-server permission rules and organization switches (disableDirectMcpSkills, Restrict to Ask or Blocked). It also covers the spec's security duties (untrusted input, visible origin, no implicit execution, origin-scoped reads, name collisions, digests are not a trust anchor), the scope and limits of Anthropic's scanning (100 KB per text file, 400 KB per skill, 100 skills per server), the PreSkillShellCommand hook in v2.1.332, the companion features Tasks and Elicitation (generally available) and File Uploads (coming), the MCP SDK figures of 5 billion total and 700 million monthly downloads, a checklist before adding a server, and a troubleshooting table",
+  "relations": [
+   {
+    "target": "skl-context",
+    "type": "implements",
+    "evidenceRef": "The 'What the protocol looks like' section describes receiving only the list through skills/list and fetching content when a skill loads as that page's progressive loading carried over the network, and notes that the spec implements it as a duty by forbidding retrieval ahead of need",
+    "source": "human"
+   }
+  ]
+ },
+ {
   "name": "sb-intro",
   "title": "What a Second Brain Is — the Five Levels at a Glance",
   "summary": "Why a second brain is a data moat, and the five-level terrain from exact search to an always-on brain OS",
@@ -321,6 +334,25 @@
    {
     "target": "tip-advanced",
     "evidenceRef": "Section 2 links RHO's limit that self-preference is a conservative selector (a less-preferred candidate scored 0.85) to the self-approval bias that page discusses, as an academic measurement of the same bias"
+   }
+  ]
+ },
+ {
+  "name": "hns-rust-migration",
+  "title": "A Production Service as the Verifier — How Anthropic Moved Its Messages API to Rust",
+  "summary": "A case analysis, in five diagrams, four charts and four tables, of how Anthropic moved its entire Messages API from Python to Rust, as published on November 25, 2026. With traffic up about 1,800 times, the team first rewrote only the slow part in Rust (8 to 10% less CPU, each token crossing the language boundary three times), found the added complexity not worth it, and moved everything. Claude wrote the first version of the core request path in about a week, but in April about 98% of tests passed while only about a quarter of inputs matched on production traffic (about 700 integration tests, more than 100 weakened assertions, 12 days to run the combinations of 20 options). The answer was shadowing with the live Python service as the oracle: run the model once and replay its output to Rust, record only checkpoints and fingerprints (first differing position and length gap) without reading request text, and hand those records to agents. Verification ran in three loops: sub-second local checks in a sandbox (inner), shadowed live traffic after deploy (outer), and a memory loop that turns human corrections into rules, searches and tests, with PR review at the seam catching fixes that only produced a match, such as the web search shortcut. The match rate went from 24% through 6.5% to 99.6% in August; the result was about 70% less CPU and over 80% less memory per request and about 20% lower median time to first token, with no downtime and no feature freeze. The page also gives a mapping to small projects, a comparison script and CLAUDE.md rule examples, and notes that all figures are self-measured and that some coverage reported 40 to 50%",
+  "relations": [
+   {
+    "target": "hns-overview",
+    "type": "example-of",
+    "evidenceRef": "The introduction leaves the definition of a harness to that page and says this page looks closely at one part of it, the verification loop, through a real case; the 'Three verification loops' section then presents the inner, outer and memory loops as Anthropic's production example",
+    "source": "human"
+   },
+   {
+    "target": "claude-md-commandments",
+    "type": "example-of",
+    "evidenceRef": "The 'Memory loop' section cites turning about 60 review comments into rules in CLAUDE.md, and making 'port exactly what the old code did' a rule, as a real case of the CLAUDE.md writing that page covers; the 'Applying it to your own project' section restates them as sample CLAUDE.md lines",
+    "source": "human"
    }
   ]
  },
@@ -991,6 +1023,25 @@
    {
     "target": "kgs-ai-layer",
     "evidenceRef": "The 'This wiki's case' section leaves the background that robots.txt is generated from the knowledge index to that document and explains only the change that added the token group to the generator"
+   }
+  ]
+ },
+ {
+  "name": "news-20261119-gemini-tool-retrieval",
+  "title": "Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed",
+  "summary": "An article on Tool Retrieval, which Google added to the Gemini API in preview on November 19, 2026, with five diagrams, two tables and four code examples. Add tool_search to the tools list and set defer_loading: true on the tools to hold back; the request then carries only names and short descriptions (about 26 tokens per tool) and loads the schema of a tool only when the model searches for it. Whole MCP servers can be deferred, and the search, load and call appear in interaction.steps. There is no separate charge, but a loaded schema is billed as input for the rest of the conversation and cannot be unloaded. For a request that uses 3 of 100 tools, assuming 400 tokens per schema, the arithmetic is 40,000 tokens against 3,800 (about 90% less), an estimate that leaves out search cost and search misses. A table gives the conditions: static loading for fewer than 20 stable tools, Interactions API (v1beta) only, Gemini 3.6 or later. Anthropic (November 2025, over 85% fewer tool-definition tokens, tool selection accuracy from 49% to 74% on Opus 4) and OpenAI (March 2026, 47% fewer total tokens) shipped the same defer_loading flag first, Google published no savings figure, and an independent test (56 to 64% across 4,027 tools) shows search accuracy is still an open problem. The article notes that with deferred loading a tool's name and description become its search quality, and that the principle is the same progressive disclosure as skills. Google's primary sources could not be opened directly, so only what several write-ups agree on is carried over, and the conflicting points are listed in the note",
+  "relations": [
+   {
+    "target": "skl-context",
+    "type": "example-of",
+    "evidenceRef": "The 'How this wiki reads it' section presents Tool Retrieval as a case of that page's progressive loading (names and descriptions first, content when needed) applied to tool schemas",
+    "source": "human"
+   },
+   {
+    "target": "skl-mcp-skills",
+    "type": "evidence-for",
+    "evidenceRef": "The 'How this wiki reads it' section cites Tool Retrieval from the same month as outside evidence that the 'list first, content on load' design that page describes is the direction three vendors also took for tool schemas, not a choice peculiar to MCP skills",
+    "source": "human"
    }
   ]
  }
