@@ -1,0 +1,219 @@
+<h2>Code Mode — ツールを一つずつ呼ぶ代わりに、コード一枚にまとめて呼ぶ</h2>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/code/introduction/code-mode/hero.webp" width="1440" height="756"
+         alt="左は AI が Read、Bash、Edit のツールを一つずつ呼び、そのたびに結果を受け取る六回の往復。右は AI が書いたコードのメモ一枚が rg、edit、npm をまとめて実行し、結果を一つだけ返す様子">
+    <figcaption>一つずつ呼ぶ方式(左)と Code Mode(右)。このウィキが描いた概念図である。</figcaption>
+</figure>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li><strong>Code Mode</strong> は2026年11月12日に Claude Code v2.1.323 に入った実験機能である。有効にすると、Claude は Bash・Read・Edit などのツールを一つずつ呼ぶ代わりに<strong>それらのツールを呼ぶ JavaScript を書き</strong>、Claude Code がそのコードをセッション内で実行する。</li>
+    <li>得られるのは往復の回数とコンテキストの節約だ。一つのコードが複数のコマンドを同時に走らせ、前の結果を次の呼び出しに渡し、Claude が読むべき部分だけを返す。この考え自体は新しくない。2025年9月に Cloudflare が「Code Mode」と名付け、同じ年の11月に Anthropic が二本の記事と API 機能で同じ方向をまとめている。</li>
+    <li>代償もある。既定では無効で、ターミナルの対話セッションでしか動かず、auto モードの分類器はツール呼び出し一つひとつではなく<strong>コード全体</strong>を見る。実行中に初めて決まる値は分類器から見えないので、必ず止めたいコマンドは権限ルールやフックで押さえておく必要がある。</li>
+</ul>
+
+<h3>まずたとえで — 電話でのお使いとメモでのお使い</h3>
+<p>買い物を頼むとしよう。一つ目のやり方は電話だ。「冷蔵庫を開けてみて」「開けたよ」「牛乳ある?」「ない」「じゃあスーパーで牛乳を買ってきて」「買った」「レシートの写真を送って」。指示を一つ出すたびに相手の返事を聞き、次の指示を決める。返事が長ければ、それも全部聞かなければならない。</p>
+<p>二つ目のやり方はメモだ。「冷蔵庫に牛乳がなければ買ってきて、レシートは合計だけ教えて」。相手はメモのとおりに動き、最後に一行だけ返してくる。条件(なければ)、順序(買ってから)、絞り込み(合計だけ)がすべてメモの中に入っている。</p>
+<p>ふつうのツール呼び出しは電話のほうだ。モデルがツールを一つ呼ぶたびに結果が会話(コンテキスト)に戻り、モデルはそれを読んで次の呼び出しを決める。Code Mode はメモのほうだ。モデルがコードでメモを書き、Claude Code がそのメモを実行して最後の結果だけをモデルに渡す。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="ふつうのツール呼び出しと Code Mode の比較。ふつうのツール呼び出しでは、モデルがファイル検索、修正、テストを呼ぶたびに結果がモデルへ戻り、三回往復する。Code Mode ではモデルがコードを一つ書き、Claude Code がその中の三つの呼び出しを実行して必要な結果だけを返すので、往復は一回で済む">
+    <text class="d-label" x="360" y="24" text-anchor="middle">同じ仕事でも、往復の回数が違う</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">ふつうのツール呼び出し — 呼び出しごとに結果がモデルへ戻る</text>
+    <rect class="d-box accent" x="20" y="66" width="100" height="44" rx="9"/>
+    <text class="d-label sm" x="70" y="93" text-anchor="middle">モデル</text>
+    <rect class="d-box" x="170" y="66" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="245" y="93" text-anchor="middle">① ファイル検索</text>
+    <rect class="d-box" x="370" y="66" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="445" y="93" text-anchor="middle">② 修正</text>
+    <rect class="d-box" x="570" y="66" width="130" height="44" rx="9"/>
+    <text class="d-label sm" x="635" y="93" text-anchor="middle">③ テスト</text>
+    <line class="d-edge" x1="120" y1="80" x2="162" y2="80"/><polygon class="d-arrow" points="160,76 168,80 160,84"/>
+    <line class="d-edge" x1="168" y1="98" x2="126" y2="98"/><polygon class="d-arrow" points="128,94 120,98 128,102"/>
+    <text class="d-sub" x="245" y="132" text-anchor="middle">結果 → モデル</text>
+    <text class="d-sub" x="445" y="132" text-anchor="middle">結果 → モデル</text>
+    <text class="d-sub" x="635" y="132" text-anchor="middle">結果 → モデル</text>
+    <text class="d-sub" x="20" y="174" text-anchor="start">Code Mode — モデルはコードを一度書き、結果を一度受け取る</text>
+    <rect class="d-box accent" x="20" y="186" width="100" height="44" rx="9"/>
+    <text class="d-label sm" x="70" y="213" text-anchor="middle">モデル</text>
+    <line class="d-edge" x1="120" y1="200" x2="162" y2="200"/><polygon class="d-arrow" points="160,196 168,200 160,204"/>
+    <rect class="d-box accent" x="170" y="180" width="530" height="56" rx="9"/>
+    <text class="d-label sm" x="435" y="202" text-anchor="middle">コード一つ:① 検索 → ② 修正 → ③ テスト</text>
+    <text class="d-sub" x="435" y="222" text-anchor="middle">Claude Code がセッション内で実行し、途中の結果はコードの中にとどまる</text>
+    <line class="d-edge" x1="168" y1="222" x2="126" y2="222"/><polygon class="d-arrow" points="128,218 120,222 128,226"/>
+    <text class="d-sub" x="360" y="268" text-anchor="middle">戻ってくるのは、修正したファイルのパスとテスト結果だけ</text>
+    <text class="d-sub" x="360" y="288" text-anchor="middle">往復 3回 → 1回</text>
+</svg>
+<div class="d-cap">公式ドキュメントの例(リトライ上限の引き上げ)をそのまま図にした。実際の呼び出し回数は仕事によって変わる。</div>
+</div>
+
+<h3>公式の例を一行ずつ読む</h3>
+<p>Claude Code のドキュメントは、「リトライの上限を上げて」と頼まれたときに Claude が書きそうなコードを例に挙げている。</p>
+<pre><code>const files = await $`rg -l "function retryPolicy" src`.text();
+const target = files.trim().split("\n")[0];
+await edit(target, "maxAttempts: 3", "maxAttempts: 5");
+({ edited: target, tests: $`npm test -- retryPolicy`.nothrow() });</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>行</th><th>やっていること</th><th>ふつうのツール呼び出しなら</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td><code>$`…`</code> はシェルコマンドを実行するツールである。<code>rg</code>(高速な検索ツール)で <code>retryPolicy</code> 関数があるファイルの一覧を得る</td><td>Bash 呼び出し1回、一覧の全体がモデルに戻る</td></tr>
+    <tr><td>2</td><td>一覧から最初のファイルだけを選ぶ。ごく普通の JavaScript の文字列処理だ</td><td>モデルが一覧を読んで自分で選ぶ</td></tr>
+    <tr><td>3</td><td><code>edit</code> ツールで <code>maxAttempts: 3</code> を <code>5</code> に書き換える</td><td>Edit 呼び出し1回、結果が戻る</td></tr>
+    <tr><td>4</td><td>テストを走らせ、書き換えたファイルのパスとテスト出力だけをまとめて返す。<code>.nothrow()</code> は、テストが失敗してもコードを止めずに結果を渡すためのものだ</td><td>Bash 呼び出し1回、結果が戻る</td></tr>
+    </tbody>
+</table>
+</div>
+<p>ユーザーの画面にはコードではなく、いつもどおりのツール呼び出し(修正内容の差分など)が表示される。コードを見たいときは <kbd>Ctrl</kbd>+<kbd>O</kbd> で会話履歴の表示を開き、折りたたまれた <strong>Code</strong> の行を展開する。</p>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/code/introduction/code-mode/screen.webp" width="1440" height="756"
+         alt="ターミナル画面の例。いちばん上に Code Mode が有効だという行、その下に Markdown ファイルの壊れたローカルリンクを探してほしいという依頼、折りたたまれた Code の行と展開した Code の行、最後に調べたファイル数と壊れたリンクの一覧が見える">
+    <figcaption>Code Mode セッションの画面例。公式ドキュメントが説明する画面の文言(いちばん上の行、折りたたまれた Code の行)と試用の依頼をもとに、このウィキが再構成した。実際の画面の見た目や数字は異なる場合がある。</figcaption>
+</figure>
+
+<h3>なぜコンテキストが減るのか — 二つの無駄</h3>
+<p>Anthropic は2025年11月4日のエンジニアリング記事「Code execution with MCP」で、ツールが増えたときに生じる無駄を二つに分けた。Code Mode が減らすのもこの二つである。</p>
+<ul>
+    <li><strong>ツールの説明書が場所を取る。</strong> ほとんどの MCP クライアントは、つないだすべてのツールの説明を会話の最初からコンテキストに載せる。ツールが数千個あれば、依頼を読む前に数十万トークンを処理しなければならない。</li>
+    <li><strong>途中の結果がモデルを経由する。</strong> 「Google Drive の議事録を Salesforce の記録に貼って」と頼むと、議事録の全文が一度は結果として入り、もう一度は次の呼び出しの入力として使われる。2時間の会議なら、これだけで5万トークンほどになる。</li>
+</ul>
+<p>二つ目の無駄を分かりやすく示す例が同じ記事にある。1万行のスプレッドシートから「保留中」の注文だけを見たいとしよう。</p>
+<pre><code>// 코드 없이: 1만 행이 전부 컨텍스트로 들어온다
+TOOL CALL: gdrive.getSheet(sheetId: 'abc123')
+
+// 코드로: 걸러낸 뒤 다섯 행만 보여 준다
+const allRows = await gdrive.getSheet({ sheetId: 'abc123' });
+const pending = allRows.filter(row => row["Status"] === 'pending');
+console.log(`Found ${pending.length} pending orders`);
+console.log(pending.slice(0, 5));</code></pre>
+<p>モデルが目にするのは1万行ではなく、五行と件数の一行だけだ。絞り込みはモデルの頭ではなくコードが受け持つ。</p>
+
+<h3>数字で見ると</h3>
+<p>Claude Code の Code Mode のドキュメントは、トークンをどれだけ節約できるかの数値を出していない。以下は、同じ考えを先に試した Anthropic の2025年の記事二本に出てくる値である。条件が違うので互いに比べず、「この程度の差が出る」という感覚としてだけ読んでほしい。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 286" role="img" aria-label="Anthropic が2025年に公表した数値。ツールの説明をファイルに置き、必要なものだけ読ませた例では15万トークンが2千トークンになり、98.7%減った。Programmatic Tool Calling は複雑な調査タスクの平均トークンを43,588から27,297へ37%減らした。予算チェックの例では、200KBの元データの代わりに1KBの結果だけがモデルに入った">
+    <text class="d-label" x="360" y="24" text-anchor="middle">モデルが読む量 — 灰色は一つずつ呼ぶ場合、色の棒はコードで呼ぶ場合</text>
+    <text class="d-label sm" x="20" y="62" text-anchor="start">ツール説明の読み込み</text>
+    <text class="d-sub" x="20" y="78" text-anchor="start">2025-11-04 の記事の例</text>
+    <rect class="d-node dim" x="220" y="50" width="400" height="14" rx="3"/>
+    <text class="d-label sm" x="630" y="62" text-anchor="start">15万トークン</text>
+    <rect class="d-node" x="220" y="68" width="6" height="14" rx="3"/>
+    <text class="d-label sm" x="236" y="80" text-anchor="start">2千トークン (−98.7%)</text>
+    <text class="d-label sm" x="20" y="132" text-anchor="start">複雑な調査タスク</text>
+    <text class="d-sub" x="20" y="148" text-anchor="start">平均トークン、2025-11-24 の記事</text>
+    <rect class="d-node dim" x="220" y="120" width="400" height="14" rx="3"/>
+    <text class="d-label sm" x="630" y="132" text-anchor="start">43,588</text>
+    <rect class="d-node" x="220" y="138" width="250" height="14" rx="3"/>
+    <text class="d-label sm" x="480" y="150" text-anchor="start">27,297 (−37%)</text>
+    <text class="d-label sm" x="20" y="202" text-anchor="start">出張費の予算チェック</text>
+    <text class="d-sub" x="20" y="218" text-anchor="start">モデルに入ったデータ、同じ記事</text>
+    <rect class="d-node dim" x="220" y="190" width="400" height="14" rx="3"/>
+    <text class="d-label sm" x="630" y="202" text-anchor="start">200KB</text>
+    <rect class="d-node" x="220" y="208" width="4" height="14" rx="3"/>
+    <text class="d-label sm" x="234" y="220" text-anchor="start">1KB</text>
+    <text class="d-sub" x="360" y="260" text-anchor="middle">棒は項目ごとに別々に合わせた比率である。三項目の間で長さを比べないこと</text>
+    <text class="d-sub" x="360" y="278" text-anchor="middle">Claude Code の Code Mode そのものの測定値は公開されていない</text>
+</svg>
+<div class="d-cap">出典:Anthropic エンジニアリング「Code execution with MCP」(2025-11-04)、「Introducing advanced tool use on the Claude Developer Platform」(2025-11-24)。</div>
+</div>
+
+<p>二本目の記事は正確さも測っている。コードでツールをまとめさせると、社内ナレッジ検索のタスクは25.6%から28.5%に、GIA ベンチマークは46.5%から51.2%に上がった。理由としては、モデルが複数の結果を頭の中で突き合わせる代わりに、比較や合計をコードに任せるからだと説明している。ツール呼び出しが20回を超える仕事をコード一つで回せば、モデルの推論を19回以上飛ばせるという点も挙げている。</p>
+
+<h3>どこから来たのか — 1年あまりの系譜</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="Code Mode の系譜。2025年9月26日、Cloudflare が MCP ツールを TypeScript API に変えてモデルにコードを書かせる方式を Code Mode と名付けた。2025年11月4日、Anthropic が Code execution with MCP の記事を出した。2025年11月24日、Anthropic API に Programmatic Tool Calling と Tool Search Tool がベータで入った。2026年11月12日、Claude Code v2.1.323 に Code Mode が実験機能として入り、11月16日にエージェントチーム対応、11月23日にクラウドプロバイダー対応が加わった">
+    <text class="d-label" x="360" y="24" text-anchor="middle">同じ考えがブログ → API → Claude Code へと移ってきた</text>
+    <line class="d-edge" x1="40" y1="60" x2="40" y2="270"/>
+    <circle class="d-node" cx="40" cy="70" r="7"/>
+    <text class="d-label sm" x="62" y="66" text-anchor="start">2025-09-26 · Cloudflare「Code Mode」</text>
+    <text class="d-sub" x="62" y="84" text-anchor="start">MCP ツールを TypeScript API に変え、モデルにその API を呼ぶコードを書かせる</text>
+    <circle class="d-node" cx="40" cy="120" r="7"/>
+    <text class="d-label sm" x="62" y="116" text-anchor="start">2025-11-04 · Anthropic「Code execution with MCP」</text>
+    <text class="d-sub" x="62" y="134" text-anchor="start">ツールをファイルとして置き必要なものだけ読む、途中の結果は実行環境に置く</text>
+    <circle class="d-node" cx="40" cy="170" r="7"/>
+    <text class="d-label sm" x="62" y="166" text-anchor="start">2025-11-24 · Claude API「Programmatic Tool Calling」ベータ</text>
+    <text class="d-sub" x="62" y="184" text-anchor="start">開発者が作ったエージェントで、Claude が Python で複数のツールをまとめて呼ぶ</text>
+    <circle class="d-node b" cx="40" cy="220" r="7"/>
+    <text class="d-label sm" x="62" y="216" text-anchor="start">2026-11-12 · Claude Code v2.1.323「Code Mode」実験機能</text>
+    <text class="d-sub" x="62" y="234" text-anchor="start">Claude Code の組み込みツールと MCP ツールを JavaScript でまとめて呼ぶ</text>
+    <circle class="d-node b" cx="40" cy="266" r="7"/>
+    <text class="d-label sm" x="62" y="262" text-anchor="start">11-16 エージェントチーム · 11-23 Bedrock などのクラウドプロバイダー</text>
+    <text class="d-sub" x="62" y="280" text-anchor="start">v2.1.326、v2.1.331 — その間にフック・権限・長時間実行の修正が続いた</text>
+</svg>
+<div class="d-cap">出典:各記事と Claude Code 公式の変更履歴。日付は公開日基準。</div>
+</div>
+<p>三つの段階の違いは<strong>誰がコードを実行するか</strong>である。Cloudflare は自社の Workers の隔離環境で、Claude API の Programmatic Tool Calling は Anthropic のコード実行サンドボックスで Python を走らせる。Claude Code の Code Mode は<strong>自分のコンピューター上の Claude Code セッションの中で</strong> JavaScript を走らせる。だからコードが呼ぶシェルコマンドやファイルの修正は、いつもどおり自分のプロジェクトに直接届く。</p>
+
+<h3>有効にする方法</h3>
+<ol>
+    <li><strong>バージョンを確認する。</strong> <code>claude --version</code> が v2.1.323 以上である必要がある。クラウドプロバイダー(Amazon Bedrock など)経由で使うなら v2.1.331 以上。</li>
+    <li><strong>環境変数で有効にする。</strong>
+<pre><code>CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude</code></pre>
+    常に有効にしておくなら、ユーザー設定 <code>~/.claude/settings.json</code> に書く。
+<pre><code>{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  }
+}</code></pre>
+    プロジェクトの設定ファイルに書いた値は無視される。他人が作ったリポジトリを取ってきただけで Code Mode が勝手に有効にならないようにするための仕組みだ。</li>
+    <li><strong>確認の質問に答える。</strong> 最初のセッションで有効にするかどうかを聞かれる。セッションのいちばん上に <code>Code Mode (experimental) is on</code> と表示されていれば有効になっている。</li>
+    <li><strong>ツール呼び出しの多い仕事を頼む。</strong> ドキュメントが勧める試しの依頼は「このプロジェクトのすべての Markdown ファイルを読み、存在しないローカルファイルを指しているリンクを探して」だ。</li>
+    <li><strong>コードを見る。</strong> <kbd>Ctrl</kbd>+<kbd>O</kbd> → Code の行を展開。</li>
+</ol>
+<p>サブエージェントにも使わせたいなら、そのサブエージェントのツール一覧に <code>REPL</code> を加える(<code>tools: Read, Bash, REPL</code>)。REPL はコードを実行するツールの名前である。無効にするには環境変数を消すか <code>0</code> に変える。組織全体で止めたいなら、管理設定に <code>"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "0"</code> を入れる。逆に、管理設定で全員に対して有効にすることはできない。</p>
+
+<h3>使える条件</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>項目</th><th>条件</th></tr></thead>
+    <tbody>
+    <tr><td>モデル</td><td>Claude Opus 5.5、Sonnet 5.5、Haiku 5.5、Fable 5.2</td></tr>
+    <tr><td>アカウント</td><td>Claude のサブスクリプション、Console アカウント、または Amazon Bedrock・Google Cloud Agent Platform・Microsoft Foundry。ゲートウェイ経由や Claude for Government では使えない</td></tr>
+    <tr><td>組織の設定</td><td>HIPAA 構成やデータ非保持(ZDR)を使う組織では使えない</td></tr>
+    <tr><td>画面</td><td>ターミナルの対話型 <code>claude</code> セッションのみ。VS Code パネル、デスクトップアプリ、クラウドセッションでは使えない</td></tr>
+    <tr><td>インストール</td><td>ネイティブビルド。Windows では Git for Windows が必要</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>知っておくべき制限と安全装置</h3>
+<p>コードがツールを呼ぶということは、人や分類器が見る単位が「ツール呼び出し一つ」から「コードひとかたまり」に変わるということだ。ドキュメントがいちばん詳しく説明しているのもここである。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>変わること</th><th>どういう意味か</th><th>対処</th></tr></thead>
+    <tbody>
+    <tr><td>auto モードの検査</td><td>分類器はコードが走る前にコード全体を見る。検索結果から取り出したパスのように、実行中に初めて決まる値は見えない</td><td>必ず止めるべき、または確認すべきコマンドは、権限ルール(<code>deny</code>、<code>ask</code>)と PreToolUse フックで押さえる。これらはコード内の呼び出しにもツール名のまま適用される</td></tr>
+    <tr><td>コードを事前に見たい</td><td>既定ではコードはすぐに走る(auto・bypassPermissions モード)</td><td><code>"ask": ["REPL"]</code> ルールを置けば、コードごとに実行前に確認を求める</td></tr>
+    <tr><td>サンドボックスの範囲</td><td>サンドボックス設定はコードが実行する<strong>シェルコマンド</strong>にだけ適用される。JavaScript 自体とファイル・Web・MCP の呼び出しはサンドボックスの外で動く</td><td>すべてを隔離したいなら、Claude Code をコンテナや仮想マシンの中で実行する</td></tr>
+    <tr><td>時間のかかるコード</td><td>待つコードは10分で止まる。バックグラウンドで動かせば最大2時間</td><td>長いビルドやテストは、auto か bypassPermissions モードで始めたセッションで</td></tr>
+    <tr><td>結果に秘密が混じるとき</td><td>コードがファイル内のトークンのような値を読んで返すことがある</td><td>REPL に掛けた PostToolUse フックが <code>updatedToolOutput</code> で結果を伏せてから Claude に渡す</td></tr>
+    <tr><td>再開・移行</td><td>Code Mode のセッションは Code Mode を有効にしたままでしか再開できない。Remote Control、Claude in Chrome、コンピューター操作は使えず、デスクトップアプリやバックグラウンドセッションへ移すこともできない</td><td>そうした機能が要る仕事は Code Mode を無効にしたセッションで</td></tr>
+    </tbody>
+</table>
+</div>
+<p>権限の質問への答え方も少し違う。コードが走っている途中である呼び出しが権限を求めたとき、ただの <strong>No</strong>(または <kbd>Esc</kbd>)はコード全体を止める。すでに終わった呼び出しの変更は残る。<strong>No に理由を添えると</strong>、その呼び出しだけが拒否され、コードは残りを続ける。</p>
+
+<h3>いつ有効にし、いつ無効にするか</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>こんな仕事なら</th><th>Code Mode</th><th>理由</th></tr></thead>
+    <tbody>
+    <tr><td>数十個のファイルに同じ変更を繰り返す</td><td>よく合う</td><td>ループ一回で済む。ドキュメントが真っ先に挙げるケースだ</td></tr>
+    <tr><td>検索結果が多く、絞り込んで見る必要がある</td><td>よく合う</td><td>絞り込んだ結果だけがモデルに渡る</td></tr>
+    <tr><td>互いに関係のないコマンドをいくつも同時に</td><td>よく合う</td><td>コードが並列で走らせる</td></tr>
+    <tr><td>一、二回の呼び出しで終わる簡単な質問</td><td>得は少ない</td><td>コードを書く段階がかえって余計になる</td></tr>
+    <tr><td>段階ごとに人が結果を見て判断しなければならない</td><td>合わない</td><td>途中の結果がコードの中にとどまり、人から見えにくい</td></tr>
+    <tr><td>組織の規定で HIPAA・ZDR やゲートウェイを使っている</td><td>使えない</td><td>上の条件表を参照</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>このウィキで見てきたこととの関係</h3>
+<p>ツールが増えるほどコンテキストが重くなるという問題には、答えが二通りある。一つは<strong>ツールの説明を必要なときだけ読み込むこと</strong>だ。<a href="#!news-20261119-gemini-tool-retrieval">Gemini API の Tool Retrieval</a> や Anthropic の Tool Search Tool がこちらで、<a href="#!skl-context">スキル</a>が本文を必要なときだけ読む段階的開示も同じ考えである。もう一つが<strong>途中の結果をモデルの外に置くこと</strong>、つまり Code Mode だ。二つは競合しない。Anthropic の2025年の記事も両方を一緒に使うよう勧めていた。ツール、MCP、フックの基本概念は<a href="#!skills">拡張機能 — Skills · MCP · Hooks</a>にある。</p>
+
+<h3>事実確認ノート</h3>
+<p class="scn-sub">機能・条件・制限は、2026年11月30日(KST)に Claude Code 公式ドキュメント <a href="https://code.claude.com/docs/en/code-mode" target="_blank" rel="noopener">Run tool calls from code with Code Mode</a> と<a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">変更履歴</a>(v2.1.323 11月12日導入、v2.1.326 11月16日エージェントチーム、v2.1.328 11月19日フック変更、v2.1.331 11月23日クラウドプロバイダー)を直接読んで書き起こした。数値は Anthropic のエンジニアリング記事 <a href="https://www.anthropic.com/engineering/code-execution-with-mcp" target="_blank" rel="noopener">Code execution with MCP</a>(2025-11-04、15万 → 2千トークン、5万トークンの議事録、1万行の例)と <a href="https://www.anthropic.com/engineering/advanced-tool-use" target="_blank" rel="noopener">Introducing advanced tool use on the Claude Developer Platform</a>(2025-11-24、43,588 → 27,297 トークン、200KB → 1KB、25.6% → 28.5%、46.5% → 51.2%、推論19回以上)から取った。<strong>これらの数値は Claude API の機能と実装例から出たものであり、Claude Code の Code Mode を測った値ではない。</strong> Cloudflare の記事 <a href="https://blog.cloudflare.com/code-mode/" target="_blank" rel="noopener">Code Mode: the better way to use MCP</a>(2025-09-26)はこのセッションのネットワークから開けず原文を読めなかったため、公開日と要旨(MCP ツールを TypeScript API に変えてモデルにコードを書かせる)は検索結果と Anthropic の記事の引用で確認した。一部の解説記事は「エージェントチームとは併用できない」と書いていたが、公式の変更履歴では v2.1.326 から対応している。買い物のたとえ、比較の図、代表画像、画面例はこのウィキが作ったもので、画面例の数字やファイル名は説明用である。Code Mode は実験機能なので、どのリリースでも変わったり消えたりする可能性がある。</p>
