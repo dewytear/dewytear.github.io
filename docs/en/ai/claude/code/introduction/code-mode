@@ -1,0 +1,219 @@
+<h2>Code Mode — instead of calling tools one by one, call them together from a single piece of code</h2>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/code/introduction/code-mode/hero.webp" width="1440" height="756"
+         alt="On the left, an AI calls the Read, Bash and Edit tools one at a time and gets each result back, six round trips in all. On the right, a single note of code written by the AI runs rg, edit and npm together and returns one result">
+    <figcaption>Calling tools one by one (left) and Code Mode (right). A concept illustration made by this wiki.</figcaption>
+</figure>
+
+<h3>Summary in three lines</h3>
+<ul>
+    <li><strong>Code Mode</strong> is an experimental feature added to Claude Code v2.1.323 on November 12, 2026. When it is on, Claude does not call tools such as Bash, Read and Edit one at a time. It <strong>writes JavaScript that calls those tools</strong>, and Claude Code runs that code inside the session.</li>
+    <li>What you gain is fewer round trips and less context. One piece of code can run several commands at once, pass one result into the next call, and return only the part Claude needs to read. The idea is not new. Cloudflare gave it the name "Code Mode" in September 2025, and in November of the same year Anthropic laid out the same direction in two posts and an API feature.</li>
+    <li>There are costs. It is off by default, it runs only in interactive terminal sessions, and the auto mode classifier looks at <strong>the whole code</strong> rather than at each tool call. The classifier cannot see values that are only decided at run time, so commands that must be blocked need permission rules or hooks.</li>
+</ul>
+
+<h3>An analogy first — errands by phone and errands by note</h3>
+<p>Say you ask someone to do the grocery shopping. The first way is by phone. "Open the fridge." "Done." "Is there milk?" "No." "Then go to the store and buy some." "Bought it." "Send me a photo of the receipt." After each instruction you wait for the answer and then decide the next one. If an answer is long, you have to listen to all of it.</p>
+<p>The second way is a note. "If there's no milk in the fridge, buy some, and just tell me the total on the receipt." The other person follows the note and gives you one line back at the end. The condition (if there's none), the order (after buying) and the filtering (just the total) are all in the note.</p>
+<p>Ordinary tool calling is the phone call. Each time the model calls a tool, the result comes back into the conversation (the context), and the model reads it to decide the next call. Code Mode is the note. The model writes the note as code, Claude Code carries it out, and only the final result goes back to the model.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="Ordinary tool calling compared with Code Mode. With ordinary tool calling, each time the model calls find file, edit and test, the result returns to the model, for three round trips. With Code Mode, the model writes one piece of code, Claude Code runs the three calls inside it and returns only the needed result, for one round trip">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Same job, different number of round trips</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">Ordinary tool calls — every result goes back to the model</text>
+    <rect class="d-box accent" x="20" y="66" width="100" height="44" rx="9"/>
+    <text class="d-label sm" x="70" y="93" text-anchor="middle">Model</text>
+    <rect class="d-box" x="170" y="66" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="245" y="93" text-anchor="middle">① Find file</text>
+    <rect class="d-box" x="370" y="66" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="445" y="93" text-anchor="middle">② Edit</text>
+    <rect class="d-box" x="570" y="66" width="130" height="44" rx="9"/>
+    <text class="d-label sm" x="635" y="93" text-anchor="middle">③ Test</text>
+    <line class="d-edge" x1="120" y1="80" x2="162" y2="80"/><polygon class="d-arrow" points="160,76 168,80 160,84"/>
+    <line class="d-edge" x1="168" y1="98" x2="126" y2="98"/><polygon class="d-arrow" points="128,94 120,98 128,102"/>
+    <text class="d-sub" x="245" y="132" text-anchor="middle">result → model</text>
+    <text class="d-sub" x="445" y="132" text-anchor="middle">result → model</text>
+    <text class="d-sub" x="635" y="132" text-anchor="middle">result → model</text>
+    <text class="d-sub" x="20" y="174" text-anchor="start">Code Mode — the model writes code once and gets one result back</text>
+    <rect class="d-box accent" x="20" y="186" width="100" height="44" rx="9"/>
+    <text class="d-label sm" x="70" y="213" text-anchor="middle">Model</text>
+    <line class="d-edge" x1="120" y1="200" x2="162" y2="200"/><polygon class="d-arrow" points="160,196 168,200 160,204"/>
+    <rect class="d-box accent" x="170" y="180" width="530" height="56" rx="9"/>
+    <text class="d-label sm" x="435" y="202" text-anchor="middle">One piece of code: ① find → ② edit → ③ test</text>
+    <text class="d-sub" x="435" y="222" text-anchor="middle">Claude Code runs it in the session; interim results stay in the code</text>
+    <line class="d-edge" x1="168" y1="222" x2="126" y2="222"/><polygon class="d-arrow" points="128,218 120,222 128,226"/>
+    <text class="d-sub" x="360" y="268" text-anchor="middle">What comes back: only the edited file path and the test result</text>
+    <text class="d-sub" x="360" y="288" text-anchor="middle">Round trips: 3 → 1</text>
+</svg>
+<div class="d-cap">Drawn from the example in the official docs (raising a retry limit). The real number of calls depends on the task.</div>
+</div>
+
+<h3>Reading the official example line by line</h3>
+<p>The Claude Code docs show the kind of code Claude might write when asked to "raise the retry limit".</p>
+<pre><code>const files = await $`rg -l "function retryPolicy" src`.text();
+const target = files.trim().split("\n")[0];
+await edit(target, "maxAttempts: 3", "maxAttempts: 5");
+({ edited: target, tests: $`npm test -- retryPolicy`.nothrow() });</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Line</th><th>What it does</th><th>With ordinary tool calls</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td><code>$`…`</code> is the tool that runs shell commands. It uses <code>rg</code> (a fast search tool) to get the list of files that contain the <code>retryPolicy</code> function</td><td>One Bash call; the whole list comes back to the model</td></tr>
+    <tr><td>2</td><td>Picks only the first file from the list. Plain JavaScript string handling</td><td>The model reads the list and picks one itself</td></tr>
+    <tr><td>3</td><td>Uses the <code>edit</code> tool to change <code>maxAttempts: 3</code> to <code>5</code></td><td>One Edit call; the result comes back</td></tr>
+    <tr><td>4</td><td>Runs the tests and returns just the changed file path and the test output. <code>.nothrow()</code> lets the code pass the result along instead of stopping when the tests fail</td><td>One Bash call; the result comes back</td></tr>
+    </tbody>
+</table>
+</div>
+<p>On screen the user does not see the code but the usual tool calls (the diff of an edit, and so on). To see the code, press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open the transcript view and expand the collapsed <strong>Code</strong> line.</p>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/code/introduction/code-mode/screen.webp" width="1440" height="756"
+         alt="Example terminal screen. At the top, a line saying Code Mode is on; below it, a request to find broken local links in Markdown files, a collapsed Code line and an expanded Code line; at the end, the number of files checked and a list of broken links">
+    <figcaption>Example screen from a Code Mode session. This wiki reconstructed it from the screen text described in the official docs (the top line, the collapsed Code line) and the suggested test request. The real screen and numbers may differ.</figcaption>
+</figure>
+
+<h3>Why the context shrinks — two kinds of waste</h3>
+<p>In its engineering post "Code execution with MCP" on November 4, 2025, Anthropic split the waste that appears as tools multiply into two kinds. These are also the two things Code Mode reduces.</p>
+<ul>
+    <li><strong>Tool descriptions take up room.</strong> Most MCP clients load the descriptions of every connected tool into the context from the start of the conversation. With thousands of tools, hundreds of thousands of tokens must be processed before the request is even read.</li>
+    <li><strong>Intermediate results pass through the model.</strong> Ask it to "attach the meeting notes from Google Drive to the Salesforce record", and the full notes come in once as a result and are written out again as the input of the next call. For a two-hour meeting that alone is about 50,000 tokens.</li>
+</ul>
+<p>The same post has an easy example of the second kind. Say you want to see only the "pending" orders in a 10,000-row spreadsheet.</p>
+<pre><code>// Without code: all 10,000 rows flow into the context
+TOOL CALL: gdrive.getSheet(sheetId: 'abc123')
+
+// With code: filter first, then show only five rows
+const allRows = await gdrive.getSheet({ sheetId: 'abc123' });
+const pending = allRows.filter(row => row["Status"] === 'pending');
+console.log(`Found ${pending.length} pending orders`);
+console.log(pending.slice(0, 5));</code></pre>
+<p>The model sees five rows and a one-line count, not 10,000 rows. The filtering is done by the code, not in the model's head.</p>
+
+<h3>In numbers</h3>
+<p>The Claude Code docs for Code Mode give no figures for how many tokens it saves. The values below come from two 2025 Anthropic posts that tried the same idea earlier. The conditions differ, so do not compare them with each other; read them only as a sense of the size of the difference.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 286" role="img" aria-label="Figures Anthropic published in 2025. In an example that kept tool descriptions as files and read only the ones needed, 150,000 tokens dropped to 2,000, a 98.7% reduction. Programmatic Tool Calling cut the average tokens on complex research tasks from 43,588 to 27,297, or 37%. In a budget check example, 1KB of results reached the model instead of 200KB of raw data">
+    <text class="d-label" x="360" y="24" text-anchor="middle">What the model reads — gray: one call at a time, color: calls via code</text>
+    <text class="d-label sm" x="20" y="62" text-anchor="start">Reading tool descriptions</text>
+    <text class="d-sub" x="20" y="78" text-anchor="start">Example, 2025-11-04 post</text>
+    <rect class="d-node dim" x="220" y="50" width="400" height="14" rx="3"/>
+    <text class="d-label sm" x="630" y="62" text-anchor="start">150K tokens</text>
+    <rect class="d-node" x="220" y="68" width="6" height="14" rx="3"/>
+    <text class="d-label sm" x="236" y="80" text-anchor="start">2K tokens (−98.7%)</text>
+    <text class="d-label sm" x="20" y="132" text-anchor="start">Complex research task</text>
+    <text class="d-sub" x="20" y="148" text-anchor="start">Avg tokens, 2025-11-24 post</text>
+    <rect class="d-node dim" x="220" y="120" width="400" height="14" rx="3"/>
+    <text class="d-label sm" x="630" y="132" text-anchor="start">43,588</text>
+    <rect class="d-node" x="220" y="138" width="250" height="14" rx="3"/>
+    <text class="d-label sm" x="480" y="150" text-anchor="start">27,297 (−37%)</text>
+    <text class="d-label sm" x="20" y="202" text-anchor="start">Travel budget check</text>
+    <text class="d-sub" x="20" y="218" text-anchor="start">Data sent to model, same post</text>
+    <rect class="d-node dim" x="220" y="190" width="400" height="14" rx="3"/>
+    <text class="d-label sm" x="630" y="202" text-anchor="start">200KB</text>
+    <rect class="d-node" x="220" y="208" width="4" height="14" rx="3"/>
+    <text class="d-label sm" x="234" y="220" text-anchor="start">1KB</text>
+    <text class="d-sub" x="360" y="260" text-anchor="middle">Each item's bars use their own scale. Do not compare lengths across items</text>
+    <text class="d-sub" x="360" y="278" text-anchor="middle">No measurements of Claude Code's Code Mode itself have been published</text>
+</svg>
+<div class="d-cap">Sources: Anthropic Engineering, "Code execution with MCP" (2025-11-04) and "Introducing advanced tool use on the Claude Developer Platform" (2025-11-24).</div>
+</div>
+
+<p>The second post also measured accuracy. When the model batched tools in code, an internal knowledge retrieval task went from 25.6% to 28.5%, and the GIA benchmark from 46.5% to 51.2%. The explanation given is that the model hands comparisons and totals to the code instead of reconciling many results in its head. The post also notes that running a job of more than 20 tool calls as one block of code skips 19 or more model inference passes.</p>
+
+<h3>Where it came from — a lineage of just over a year</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="The lineage of Code Mode. On September 26, 2025, Cloudflare named the approach of turning MCP tools into a TypeScript API and having the model write code Code Mode. On November 4, 2025, Anthropic published the post Code execution with MCP. On November 24, 2025, Programmatic Tool Calling and the Tool Search Tool arrived in the Anthropic API as betas. On November 12, 2026, Code Mode arrived in Claude Code v2.1.323 as an experimental feature, with agent team support added on November 16 and cloud provider support on November 23">
+    <text class="d-label" x="360" y="24" text-anchor="middle">The same idea moved from blog posts → API → Claude Code</text>
+    <line class="d-edge" x1="40" y1="60" x2="40" y2="270"/>
+    <circle class="d-node" cx="40" cy="70" r="7"/>
+    <text class="d-label sm" x="62" y="66" text-anchor="start">2025-09-26 · Cloudflare “Code Mode”</text>
+    <text class="d-sub" x="62" y="84" text-anchor="start">Turns MCP tools into a TypeScript API; the model writes code that calls it</text>
+    <circle class="d-node" cx="40" cy="120" r="7"/>
+    <text class="d-label sm" x="62" y="116" text-anchor="start">2025-11-04 · Anthropic “Code execution with MCP”</text>
+    <text class="d-sub" x="62" y="134" text-anchor="start">Tools as files, read only what's needed; interim results stay in the runtime</text>
+    <circle class="d-node" cx="40" cy="170" r="7"/>
+    <text class="d-label sm" x="62" y="166" text-anchor="start">2025-11-24 · Claude API “Programmatic Tool Calling” beta</text>
+    <text class="d-sub" x="62" y="184" text-anchor="start">In developer-built agents, Claude batches several tool calls in Python</text>
+    <circle class="d-node b" cx="40" cy="220" r="7"/>
+    <text class="d-label sm" x="62" y="216" text-anchor="start">2026-11-12 · Claude Code v2.1.323 “Code Mode” experimental feature</text>
+    <text class="d-sub" x="62" y="234" text-anchor="start">Batches Claude Code's built-in tools and MCP tools in JavaScript</text>
+    <circle class="d-node b" cx="40" cy="266" r="7"/>
+    <text class="d-label sm" x="62" y="262" text-anchor="start">11-16 agent teams · 11-23 Bedrock and other cloud providers</text>
+    <text class="d-sub" x="62" y="280" text-anchor="start">v2.1.326, v2.1.331 — with fixes to hooks, permissions and long runs between</text>
+</svg>
+<div class="d-cap">Sources: each post and the official Claude Code changelog. Dates are publication dates.</div>
+</div>
+<p>What separates the three stages is <strong>who runs the code</strong>. Cloudflare runs it in isolated environments on its own Workers, and Programmatic Tool Calling in the Claude API runs Python in Anthropic's code execution sandbox. Code Mode in Claude Code runs JavaScript <strong>inside the Claude Code session on your own computer</strong>. So the shell commands and file edits the code makes reach your project directly, as they normally would.</p>
+
+<h3>How to turn it on</h3>
+<ol>
+    <li><strong>Check the version.</strong> <code>claude --version</code> must be v2.1.323 or later. With a cloud provider (Amazon Bedrock and others), v2.1.331 or later.</li>
+    <li><strong>Turn it on with an environment variable.</strong>
+<pre><code>CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude</code></pre>
+    To keep it on, put it in your user settings at <code>~/.claude/settings.json</code>.
+<pre><code>{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  }
+}</code></pre>
+    A value set in a project settings file is ignored. This keeps Code Mode from switching on just because you cloned someone else's repository.</li>
+    <li><strong>Answer the confirmation prompt.</strong> The first session asks whether to turn it on. If you see <code>Code Mode (experimental) is on</code> at the top of the session, it is on.</li>
+    <li><strong>Give it a task with many tool calls.</strong> The test request the docs suggest is "Read every Markdown file in this project and find links that point to local files that don't exist".</li>
+    <li><strong>Look at the code.</strong> <kbd>Ctrl</kbd>+<kbd>O</kbd> → expand the Code line.</li>
+</ol>
+<p>To let a subagent use it too, add <code>REPL</code> to that subagent's tool list (<code>tools: Read, Bash, REPL</code>). REPL is the name of the tool that runs the code. To turn it off, remove the environment variable or set it to <code>0</code>. To block it across an organization, put <code>"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "0"</code> in managed settings. Managed settings cannot do the reverse and turn it on for everyone.</p>
+
+<h3>Requirements</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Item</th><th>Requirement</th></tr></thead>
+    <tbody>
+    <tr><td>Model</td><td>Claude Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2</td></tr>
+    <tr><td>Account</td><td>A Claude subscription, a Console account, or Amazon Bedrock, Google Cloud Agent Platform or Microsoft Foundry. Not available through a gateway or in Claude for Government</td></tr>
+    <tr><td>Organization settings</td><td>Not available to organizations using a HIPAA configuration or zero data retention (ZDR)</td></tr>
+    <tr><td>Surface</td><td>Interactive <code>claude</code> sessions in the terminal only. Not the VS Code panel, the desktop app or cloud sessions</td></tr>
+    <tr><td>Installation</td><td>Native build. On Windows, Git for Windows is required</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Limits and safeguards to know</h3>
+<p>When code calls the tools, the unit a person or classifier reviews changes from "one tool call" to "one block of code". This is also the part the docs explain at greatest length.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>What changes</th><th>What it means</th><th>What to do</th></tr></thead>
+    <tbody>
+    <tr><td>Checks in auto mode</td><td>The classifier looks at the whole code before it runs. It cannot see values only decided at run time, such as a path taken from search results</td><td>Put commands that must always be blocked or asked about into permission rules (<code>deny</code>, <code>ask</code>) and PreToolUse hooks. These apply to calls inside the code by the same tool names</td></tr>
+    <tr><td>You want to review code first</td><td>By default the code runs right away (in auto and bypassPermissions modes)</td><td>An <code>"ask": ["REPL"]</code> rule makes it ask before each piece of code runs</td></tr>
+    <tr><td>Sandbox scope</td><td>Sandbox settings apply only to the <strong>shell commands</strong> the code runs. The JavaScript itself and file, web and MCP calls run outside the sandbox</td><td>To isolate everything, run Claude Code in a container or virtual machine</td></tr>
+    <tr><td>Long-running code</td><td>Code that waits is stopped after 10 minutes. Running in the background, up to 2 hours</td><td>Start long builds and tests in a session launched in auto or bypassPermissions mode</td></tr>
+    <tr><td>Secrets in the results</td><td>The code can read a value such as a token from a file and return it</td><td>A PostToolUse hook on REPL can mask the result with <code>updatedToolOutput</code> before it goes to Claude</td></tr>
+    <tr><td>Resuming and moving sessions</td><td>A Code Mode session can only be resumed with Code Mode still on. Remote Control, Claude in Chrome and computer use are unavailable, and the session cannot be moved to the desktop app or a background session</td><td>Do work that needs those features in a session with Code Mode off</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Answering permission prompts also works a little differently. If a call asks for permission while the code is running, a plain <strong>No</strong> (or <kbd>Esc</kbd>) stops the whole code. Changes from calls that already finished stay. <strong>No with a reason added</strong> rejects only that call, and the code carries on with the rest.</p>
+
+<h3>When to turn it on, and when not to</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>If the task is</th><th>Code Mode</th><th>Why</th></tr></thead>
+    <tbody>
+    <tr><td>The same change repeated across dozens of files</td><td>Good fit</td><td>One loop does it. This is the first case the docs mention</td></tr>
+    <tr><td>Many search results that need filtering</td><td>Good fit</td><td>Only the filtered results reach the model</td></tr>
+    <tr><td>Several unrelated commands at once</td><td>Good fit</td><td>The code runs them in parallel</td></tr>
+    <tr><td>A simple question answered in one or two calls</td><td>Little gain</td><td>Writing code is an extra step that adds nothing</td></tr>
+    <tr><td>A person must look at the result of each step and decide</td><td>Poor fit</td><td>Intermediate results stay inside the code, where people can't easily see them</td></tr>
+    <tr><td>Organization policy requires HIPAA, ZDR or a gateway</td><td>Not available</td><td>See the requirements table above</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>How it relates to other topics in this wiki</h3>
+<p>The problem of context growing heavier as tools multiply has two lines of answers. One is <strong>loading tool descriptions only when needed</strong>. <a href="#!news-20261119-gemini-tool-retrieval">Tool Retrieval in the Gemini API</a> and Anthropic's Tool Search Tool take this route, and the progressive disclosure of <a href="#!skl-context">Skills</a>, which read their full text only when needed, is the same idea. The other is <strong>keeping intermediate results outside the model</strong>, which is Code Mode. The two don't compete; Anthropic's 2025 posts also recommended using them together. The basics of tools, MCP and hooks are in <a href="#!skills">Extensions — Skills · MCP · Hooks</a>.</p>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">Features, requirements and limits were taken on November 30, 2026 (KST) from a direct reading of the official Claude Code docs <a href="https://code.claude.com/docs/en/code-mode" target="_blank" rel="noopener">Run tool calls from code with Code Mode</a> and the <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a> (introduced in v2.1.323 on November 12, agent teams in v2.1.326 on November 16, hook changes in v2.1.328 on November 19, cloud providers in v2.1.331 on November 23). The figures come from the Anthropic engineering posts <a href="https://www.anthropic.com/engineering/code-execution-with-mcp" target="_blank" rel="noopener">Code execution with MCP</a> (2025-11-04: 150,000 → 2,000 tokens, the 50,000-token meeting notes, the 10,000-row example) and <a href="https://www.anthropic.com/engineering/advanced-tool-use" target="_blank" rel="noopener">Introducing advanced tool use on the Claude Developer Platform</a> (2025-11-24: 43,588 → 27,297 tokens, 200KB → 1KB, 25.6% → 28.5%, 46.5% → 51.2%, 19 or more inference passes). <strong>These figures come from Claude API features and example implementations, not from measurements of Code Mode in Claude Code.</strong> The Cloudflare post <a href="https://blog.cloudflare.com/code-mode/" target="_blank" rel="noopener">Code Mode: the better way to use MCP</a> (2025-09-26) would not load from this session's network, so the original was not read; its publication date and gist (turning MCP tools into a TypeScript API so the model writes code) were confirmed through search results and quotes in Anthropic's post. Some explainer articles stated that it "can't be used with agent teams", but according to the official changelog it is supported from v2.1.326. The shopping analogy, comparison diagram, hero image and example screen were made by this wiki, and the numbers and file names in the example screen are for illustration. Code Mode is experimental and may change or disappear in any release.</p>
