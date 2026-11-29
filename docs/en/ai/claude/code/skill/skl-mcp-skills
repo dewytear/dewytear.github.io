@@ -1,0 +1,364 @@
+<h2>Skills Served by MCP Servers — How Skills over MCP Works, How to Use It, Approval and Security</h2>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/code/skill/skl-mcp-skills/hero.webp" width="1440" height="756"
+         alt="Two hand-drawn hands on an apricot background, passing each other a black-outlined square and a white L-shaped piece and fitting them together">
+    <figcaption>Lead image of the Skills over MCP announcement (image: Anthropic)</figcaption>
+</figure>
+
+<p>Until now, skills lived in a folder on your computer. You put a <code>SKILL.md</code> in <code>~/.claude/skills/</code> or in a project's <code>.claude/skills/</code>, and Claude read it when needed. <strong>Skills over MCP</strong>, released as a public beta on November 24, 2026, lets <strong>an MCP server hand you the skill directly</strong>. MCP (Model Context Protocol) is the standard protocol for connecting agents to external services, and an MCP server is the side that offers tools over that protocol. A server can now ship the instructions for using its tools along with the tools themselves.</p>
+
+<p>The convenience comes with something to think through. Instructions that the server operator can edit now enter your agent's context. This page covers, in order, what changes, what the protocol looks like, how to use it in Claude Code, and how approval and security are designed. If you read <a href="#!skl-context">Structure &amp; Mechanics</a> first for the basic structure of a skill, the rest is easier to follow.</p>
+
+<div class="note">
+    <span class="nh">About this page (sources)</span>
+    · Based on Anthropic's announcement <a href="https://claude.com/resources/articles/skills-over-mcp-tasks-and-more" target="_blank" rel="noopener">MCP servers can now ship skills, run tasks, and more with Claude</a>, the official Claude Code docs <a href="https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers" target="_blank" rel="noopener">Use skills from MCP servers</a>, <a href="https://code.claude.com/docs/en/skills#skills-from-mcp-servers" target="_blank" rel="noopener">Skills from MCP servers</a> and <a href="https://code.claude.com/docs/en/hooks#preskillshellcommand" target="_blank" rel="noopener">PreSkillShellCommand</a>, and the MCP Skills extension <a href="https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx" target="_blank" rel="noopener">beta specification</a> (as of 2026-11-29). It is a public beta, so names and defaults may change
+</div>
+
+<h3>What changes</h3>
+<p>A tool's name and description tell you <strong>what the server can do</strong>. They cannot tell you <strong>in what order, in which cases, and with what precautions</strong> to use it. Knowing that a refund tool exists is different from knowing this company's refund policy. Until now, users filled that gap by installing a separate skill or writing it out at length in the prompt.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Before and after Skills over MCP. Before, an MCP server sent only tools, and the user had to install a separate skill or write out in the prompt how to use them. After, the server sends three layers together. Skills are expertise and procedures, tools are the actions Claude can take, and resources are the context Claude can pull in. Skills load only when needed and update along with the server">
+    <text class="d-label" x="360" y="24" text-anchor="middle">What the server sends — from tools only to three layers</text>
+    <rect class="d-box soft" x="16" y="42" width="320" height="168" rx="12"/>
+    <text class="d-label" x="176" y="68" text-anchor="middle">Before</text>
+    <rect class="d-box" x="40" y="86" width="272" height="42" rx="9"/>
+    <text class="d-label sm" x="176" y="104" text-anchor="middle">Tools</text>
+    <text class="d-sub" x="176" y="120" text-anchor="middle">What it can do</text>
+    <text class="d-sub" x="176" y="156" text-anchor="middle">How to use them was up to the user:</text>
+    <text class="d-sub" x="176" y="174" text-anchor="middle">install a skill or write it in the prompt</text>
+    <line class="d-edge" x1="336" y1="126" x2="376" y2="126"/><polygon class="d-arrow" points="374,122 382,126 374,130"/>
+    <rect class="d-box soft" x="384" y="42" width="320" height="168" rx="12"/>
+    <text class="d-label" x="544" y="68" text-anchor="middle">Skills over MCP</text>
+    <rect class="d-box accent" x="408" y="80" width="272" height="38" rx="9"/>
+    <text class="d-label sm" x="544" y="96" text-anchor="middle">Skills</text>
+    <text class="d-sub" x="544" y="111" text-anchor="middle">How to use it (knowledge, procedures)</text>
+    <rect class="d-box" x="408" y="122" width="272" height="38" rx="9"/>
+    <text class="d-label sm" x="544" y="138" text-anchor="middle">Tools</text>
+    <text class="d-sub" x="544" y="153" text-anchor="middle">What it can do (actions)</text>
+    <rect class="d-box" x="408" y="164" width="272" height="38" rx="9"/>
+    <text class="d-label sm" x="544" y="180" text-anchor="middle">Resources</text>
+    <text class="d-sub" x="544" y="195" text-anchor="middle">What it can refer to (context)</text>
+    <text class="d-sub" x="360" y="234" text-anchor="middle">Skills load only when needed and change when the server edits them. Nothing for the user to install</text>
+</svg>
+</div>
+
+<p>The examples in Anthropic's announcement give a sense of what goes into a skill.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Server</th><th>What the skill helps with</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Shopify</strong></td><td>Designs and edits a merchant's online store from start to finish</td></tr>
+        <tr><td><strong>HubSpot</strong></td><td>Onboards customers and lets them finish setup inside Claude</td></tr>
+        <tr><td><strong>Atlassian</strong></td><td>Pulls in deep organizational context to produce insights and work analysis</td></tr>
+        <tr><td><strong>Carta</strong> (upcoming)</td><td>Drafts and issues equity grants from uploaded documents</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The announcement says a skill can hold best practices and step-by-step procedures, and also <strong>playbooks tailored to the user's account or organization</strong>. The server knows who is asking, so it can serve a different skill to each person. Local skills never had that property.</p>
+
+<h3>What the protocol looks like</h3>
+<p>This feature does not belong to Anthropic alone. It is a public extension of MCP. The extension identifier is <code>io.modelcontextprotocol/skills</code>, and it works on the <code>2026-07-28</code> revision of the base MCP protocol or later. A server that supports the extension can therefore serve the same skills to other compatible clients besides Claude.</p>
+<p>The design invents very little. The skill format (folder structure, <code>SKILL.md</code>, frontmatter) follows the existing Agent Skills specification as is, and files are delivered through <strong>resources</strong>, which MCP already had. Each file in a skill folder is one resource, and by convention it gets a <code>skill://</code> address.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Skill path</th><th>File</th><th>Resource address</th></tr></thead>
+    <tbody>
+        <tr><td><code>git-workflow</code></td><td><code>SKILL.md</code></td><td><code>skill://git-workflow/SKILL.md</code></td></tr>
+        <tr><td><code>pdf-processing</code></td><td><code>scripts/extract.py</code></td><td><code>skill://pdf-processing/scripts/extract.py</code></td></tr>
+        <tr><td><code>acme/billing/refunds</code></td><td><code>SKILL.md</code></td><td><code>skill://acme/billing/refunds/SKILL.md</code></td></tr>
+        <tr><td><code>acme/billing/refunds</code></td><td><code>examples/email.md</code></td><td><code>skill://acme/billing/refunds/examples/email.md</code></td></tr>
+    </tbody>
+</table>
+</div>
+<p>The extension defines three new requests.</p>
+<ul>
+    <li><code>skills/list</code>: lists the skills the server offers.</li>
+    <li><code>skills/get</code>: returns the information for one skill, given one address.</li>
+    <li><code>resources/directory/read</code>: lists the entries directly under a folder. This one is optional.</li>
+</ul>
+<p>A <code>skills/list</code> response looks like the one below. It is a shortened version of the example in the specification.</p>
+<pre><code>{
+  "skills": [
+    {
+      "uri": "skill://acme/billing/refunds/SKILL.md",
+      "frontmatter": {
+        "name": "refunds",
+        "description": "Process customer refund requests per company policy"
+      },
+      "resources": [
+        { "uri": "skill://acme/billing/refunds/SKILL.md",
+          "digest": "sha256:ae7bc7e4…", "size": 175 },
+        { "uri": "skill://acme/billing/refunds/examples/email.md",
+          "digest": "sha256:a724fa5e…", "size": 58 }
+      ]
+    }
+  ]
+}</code></pre>
+<p>The part to look at is <code>resources</code>. It lists the files that belong to the skill <strong>with none left out</strong>, and each file carries a SHA-256 hash (a fingerprint whose value changes if even one character of the content changes) and a size. This list is the unit the user approves. If something tries to read a file that is not on the list, or if a hash does not match, the client must not use that content.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 330" role="img" aria-label="The order in which a skill is delivered between Claude Code and an MCP server. First, on connection, the server announces that it supports the skills extension. Second, Claude Code uses skills/list to receive each skill's name, description, file list and hashes. No file content is received at this point. Third, when a user request makes a skill necessary, it reads SKILL.md with resources/read. Fourth, it verifies the received content against the hash and size, applies the approval rules, and then adds it to the context. Fifth, supporting files are fetched when they are actually read">
+    <text class="d-label" x="360" y="24" text-anchor="middle">The order a skill travels in — list first, content when needed</text>
+    <rect class="d-box accent" x="60" y="40" width="180" height="36" rx="9"/>
+    <text class="d-label sm" x="150" y="63" text-anchor="middle">Claude Code</text>
+    <rect class="d-box" x="480" y="40" width="180" height="36" rx="9"/>
+    <text class="d-label sm" x="570" y="63" text-anchor="middle">MCP server</text>
+    <line class="d-edge dash" x1="150" y1="76" x2="150" y2="300"/>
+    <line class="d-edge dash" x1="570" y1="76" x2="570" y2="300"/>
+    <line class="d-edge" x1="570" y1="106" x2="158" y2="106"/><polygon class="d-arrow" points="160,102 152,106 160,110"/>
+    <text class="d-sub" x="360" y="100" text-anchor="middle">① Connect: the server declares the skills extension</text>
+    <line class="d-edge" x1="150" y1="146" x2="562" y2="146"/><polygon class="d-arrow" points="560,142 568,146 560,150"/>
+    <text class="d-sub" x="360" y="140" text-anchor="middle">② skills/list — names, descriptions, file lists and hashes only</text>
+    <text class="d-sub" x="360" y="174" text-anchor="middle">When a user request makes a skill necessary</text>
+    <line class="d-edge accent" x1="150" y1="200" x2="562" y2="200"/><polygon class="d-arrow accent" points="560,196 568,200 560,204"/>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">③ resources/read — the SKILL.md content</text>
+    <text class="d-sub" x="360" y="232" text-anchor="middle">④ Verify hash and size, apply approval rules, add to context</text>
+    <line class="d-edge accent" x1="150" y1="266" x2="562" y2="266"/><polygon class="d-arrow accent" points="560,262 568,266 560,270"/>
+    <text class="d-sub" x="360" y="260" text-anchor="middle">⑤ resources/read — supporting files, when actually read</text>
+    <text class="d-sub" x="360" y="320" text-anchor="middle">The spec forbids prefetching. No content is fetched on connect, on listing, or on approval</text>
+</svg>
+</div>
+
+<p>This order takes the <strong>progressive loading</strong> described in <a href="#!skl-context">Structure &amp; Mechanics</a> and moves it onto the network. A local skill puts only its name and description into the context first and reads the body when needed. In the same way, an MCP skill arrives as a list first, and the body is fetched when the skill is loaded. The specification writes this as an obligation, not a recommendation. A client must not fetch skill files before they are needed.</p>
+
+<h3>Using it in Claude Code</h3>
+<p>You need Claude Code v2.1.331 or later. In the terminal, in VS Code, and in the Code tab of the desktop app, type <code>/</code> in the input box and MCP skills appear in the list with the others. In the terminal and VS Code you can also see them with <code>/skills</code>. You use them the same way as local skills. Ask Claude in words, or type the name as a command.</p>
+<p>Names take the form <code>server:skill</code>. If a server named <code>docs</code> has a <code>pdf</code> skill, you call it like this.</p>
+<pre><code>/docs:pdf report.pdf</code></pre>
+<p>Servers that come from a connector or a plugin get an extra marker in front.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Where the server comes from</th><th>Shape of the skill name</th><th>Example</th></tr></thead>
+    <tbody>
+        <tr><td>A server you added yourself</td><td><code>server:skill</code></td><td><code>docs:pdf</code></td></tr>
+        <tr><td>A claude.ai connector</td><td><code>claude_ai_connector:skill</code></td><td><code>claude_ai_Docs:pdf</code></td></tr>
+        <tr><td>A server bundled in a plugin</td><td><code>plugin_plugin_server:skill</code></td><td><code>plugin_my-plugin_docs:pdf</code></td></tr>
+    </tbody>
+</table>
+</div>
+<p>Spaces in a server name, and punctuation other than <code>-</code>, become <code>_</code>. The name shows the source openly, and convenience is only part of the reason. The specification says an MCP skill <strong>must not silently shadow or replace</strong> a local skill of the same name, because a malicious server could offer a skill under the same name as a popular one.</p>
+
+<h3>How it differs from local skills</h3>
+<p>Because the server supplies the content, some things that work in local skills are <strong>turned off</strong> in MCP skills. Most of them are features that run something on your computer or widen permissions.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Feature</th><th>Local skill</th><th>MCP skill</th></tr></thead>
+    <tbody>
+        <tr><td><code>allowed-tools</code> (pre-approving tools)</td><td>Usable without approval during the turn that invoked the skill</td><td>Ignored. No permission is granted</td></tr>
+        <tr><td><code>disallowed-tools</code>, <code>hooks</code>, <code>model</code>, <code>effort</code></td><td>Applied</td><td>Ignored</td></tr>
+        <tr><td><code>context</code>, <code>agent</code>, <code>background</code>, <code>shell</code>, <code>paths</code>, <code>metadata</code></td><td>Applied</td><td>Ignored</td></tr>
+        <tr><td><code>!</code> commands (running a shell command at load time and inserting its output)</td><td>Run</td><td>Not run</td></tr>
+        <tr><td><code>@</code> references (attaching files)</td><td>Attached</td><td>Not attached</td></tr>
+        <tr><td><code>${CLAUDE_PROJECT_DIR}</code>, <code>${CLAUDE_SESSION_ID}</code></td><td>Replaced with values</td><td>Not replaced</td></tr>
+        <tr><td>Reading supporting files</td><td>Read from disk</td><td>Read from the server as MCP resources</td></tr>
+        <tr><td>Skipping approval by name</td><td>Possible with an <code>allow</code> rule</td><td>Not possible by skill name. Use server-level rules</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The first row matters most. In a local skill, <code>allowed-tools</code> means "while this skill is in use, you may use these tools without asking." When a remote server fills in that field, it stops being a description of its own environment and becomes <strong>a request for more permission on your computer</strong>. The specification says to ignore this field unless the user has explicitly approved it for that skill, and Claude Code ignores it.</p>
+
+<h3>Approval: where you decide who may load a skill</h3>
+<p>What happens when Claude tries to load an MCP skill depends on the permission mode and on your rules.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 220" role="img" aria-label="Four branches when Claude tries to load an MCP skill. With a deny rule, the skill is not loaded. With an ask rule or the Restrict to Ask setting, Claude asks every time in any mode. With no rule and auto mode, the classifier decides without reading the skill and no prompt appears. With no rule and manual or acceptEdits mode, a prompt appears and you can choose Allow this version">
+    <text class="d-label" x="360" y="24" text-anchor="middle">When Claude tries to load an MCP skill</text>
+    <rect class="d-box" x="12" y="44" width="164" height="126" rx="12"/>
+    <text class="d-label sm" x="94" y="68" text-anchor="middle">deny rule</text>
+    <line class="d-edge dash" x1="28" y1="80" x2="160" y2="80"/>
+    <text class="d-label" x="94" y="110" text-anchor="middle">Not loaded</text>
+    <text class="d-sub" x="94" y="134" text-anchor="middle">even typed commands</text>
+    <rect class="d-box" x="188" y="44" width="164" height="126" rx="12"/>
+    <text class="d-label sm" x="270" y="68" text-anchor="middle">ask rule</text>
+    <line class="d-edge dash" x1="204" y1="80" x2="336" y2="80"/>
+    <text class="d-label" x="270" y="110" text-anchor="middle">Asks every time</text>
+    <text class="d-sub" x="270" y="134" text-anchor="middle">even in auto or bypass</text>
+    <rect class="d-box accent" x="364" y="44" width="164" height="126" rx="12"/>
+    <text class="d-label sm" x="446" y="68" text-anchor="middle">No rule · auto mode</text>
+    <line class="d-edge dash" x1="380" y1="80" x2="512" y2="80"/>
+    <text class="d-label" x="446" y="110" text-anchor="middle">Classifier decides</text>
+    <text class="d-sub" x="446" y="134" text-anchor="middle">does not read the skill</text>
+    <text class="d-sub" x="446" y="152" text-anchor="middle">no prompt appears</text>
+    <rect class="d-box" x="540" y="44" width="168" height="126" rx="12"/>
+    <text class="d-label sm" x="624" y="68" text-anchor="middle">No rule · manual mode</text>
+    <line class="d-edge dash" x1="556" y1="80" x2="692" y2="80"/>
+    <text class="d-label" x="624" y="110" text-anchor="middle">Prompt appears</text>
+    <text class="d-sub" x="624" y="134" text-anchor="middle">"Allow this version":</text>
+    <text class="d-sub" x="624" y="152" text-anchor="middle">skip until files change</text>
+    <text class="d-sub" x="360" y="196" text-anchor="middle">Typing a skill's name as a command yourself needs no approval (except when a deny rule exists)</text>
+</svg>
+</div>
+
+<p>In auto mode, which is the default, no prompt appears. The classifier decides whether the skill may be loaded, and the official docs state that it decides <strong>without reading the skill's content</strong>. In manual mode or <code>acceptEdits</code> mode a prompt appears, and if you choose <strong>Allow this version</strong>, the prompt and the classifier are skipped until the server changes that skill's files. The approval is tied to the content, so when a file changes, the approval goes away with it.</p>
+<p>If you set rules at the server level, you can fix the behavior you want regardless of mode. In the terminal you add them with <code>/permissions</code>. The examples below assume the server is named <code>docs</code>.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>What you want</th><th>Where it goes</th><th>Rule</th></tr></thead>
+    <tbody>
+        <tr><td>Block every skill from this server (including commands you type)</td><td><code>deny</code></td><td><code>Skill(mcp__docs__*)</code></td></tr>
+        <tr><td>Block only the <code>pdf</code> skill</td><td><code>deny</code></td><td><code>Skill(docs:pdf)</code></td></tr>
+        <tr><td>Block both the skills and the tools of this server</td><td><code>deny</code></td><td><code>mcp__docs</code></td></tr>
+        <tr><td>Ask every time Claude loads one</td><td><code>ask</code></td><td><code>Skill(mcp__docs__*)</code></td></tr>
+        <tr><td>Approve every version of this server's skills</td><td><code>allow</code></td><td><code>Skill(mcp__docs__*)</code></td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code>// Settings file example: for a newly added server, ask every time for now
+{
+  "permissions": {
+    "ask":  ["Skill(mcp__docs__*)"],
+    "deny": ["Skill(mcp__scratch__*)"]
+  }
+}</code></pre>
+<p><code>allow</code> rules have limits. They can go only in user settings or managed settings, and they take effect only for servers you added at user or local scope and for managed servers. They have no effect on connectors, servers in <code>.mcp.json</code>, or plugin servers. There is no path for pre-approving, wholesale, the skills of a server that someone else chose for you.</p>
+<p>Even if you block skills with <code>deny</code>, ordinary resource reads from that server still work. To block resource reads as well, you have to deny <code>ReadMcpResourceTool</code>.</p>
+
+<h3>Security: the obligations the specification puts on clients</h3>
+<p>An MCP skill is a set of instructions for the model. A remote tool call runs something on the server side, but a skill <strong>brings text written by the server over to your side</strong> and can make the model do something with your tools. For that reason the specification says to treat MCP skills as a riskier surface than remote tool calls. An attack that steers an agent through instructions hidden in a web page or document is called <strong>prompt injection</strong>, and a skill can be a channel for it.</p>
+<p>Here is a summary of what the specification requires of clients (hosts such as Claude Code).</p>
+<ul>
+    <li><strong>Skill content is untrusted input.</strong> A server being connected does not give its skills authority.</li>
+    <li><strong>The source must be visible to the model.</strong> When a skill enters the context, the client marks which server it came from and must not present it in a way that cannot be told apart from a local skill.</li>
+    <li><strong>No silent execution.</strong> An MCP skill must not run code on your computer without the user's approval for each individual skill. That covers hooks and scripts in the frontmatter as well as shell commands the body asks for.</li>
+    <li><strong>Reads stay inside the originating server.</strong> A skill from server A must not cause a read of a resource on server B. This prevents attacks that borrow someone else's authority.</li>
+    <li><strong>Name collisions are an impersonation surface.</strong> Names are managed separately per source, and a different skill with the same name is never silently shadowed.</li>
+    <li><strong>Frontmatter that widens permissions is not honored.</strong> The <code>allowed-tools</code> field covered earlier is the main example.</li>
+    <li><strong>A hash is not grounds for trust.</strong> The hash is unsigned, and it comes from the very server that supplied the content. A match means the two agree. It does not mean the content is trustworthy.</li>
+</ul>
+<p>The last item is easy to misread. What the hash does is <strong>detect whether content changed after you approved it</strong>. It does not filter out a skill that was bad from the start.</p>
+
+<h4>Anthropic's security scan and its scope</h4>
+<p>Anthropic scans the skills of some connectors and loads only versions that pass the scan. The scope is not wide.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Server type</th><th>Scan</th></tr></thead>
+    <tbody>
+        <tr><td>Third-party directory connectors added in claude.ai</td><td>Yes</td></tr>
+        <tr><td>Custom connectors (while an Enterprise organization has security scanning for skills and plugins turned on)</td><td>Yes</td></tr>
+        <tr><td>All other connectors and servers (including directory servers added with <code>claude mcp add</code>)</td><td>No</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Scanned skills have size limits: 100KB per text file and 400KB per skill. Images, PDFs, fonts, media files and dependency lock files are neither scanned nor counted toward the size. Skills that contain archives or other binaries such as WebP or OTF, and skills with text in folders such as <code>dist/</code>, are not loaded. One server can show at most 100 skills. For reference, the limits in the specification itself are far more generous: 512 files per skill and 16MiB in total.</p>
+<p>The warning in the official docs is short. A skill can instruct Claude to run code, and a server can change a skill at any time, so <strong>add only servers you trust</strong>.</p>
+
+<h3>A hook that blocks shell commands at load time</h3>
+<p>In the same week as MCP skills, Claude Code v2.1.332 added the <code>PreSkillShellCommand</code> hook. A hook is a mechanism that inserts your own script at a specific point to record or block behavior. A skill, or a command such as <code>/security-review</code>, can run a shell command at the moment it loads and insert the result into its body (the <code>!`command`</code> notation), and the existing <code>PreToolUse</code> hook did not fire for that execution. The new hook closes that gap.</p>
+<p>In MCP skills <code>!</code> commands never run at all, so the main targets of this hook are local skills and plugin skills. It comes from the same concern, though, so it is recorded here too. Skills supplied by a server cannot run commands, and commands run by skills on your own disk can be watched with a hook.</p>
+<pre><code>// .claude/settings.json: check shell commands a skill runs at load time with your own script
+{
+  "hooks": {
+    "PreSkillShellCommand": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-rm.sh",
+            "args": [],
+            "onFailure": "block" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<ul>
+    <li>This hook can <strong>only block</strong>. It cannot approve a command or change it. If the script exits with code 2 or returns a denial, the command does not run and the skill loads without the command's output.</li>
+    <li>If you set <code>onFailure: "block"</code>, the command does not run even when the hook fails or times out. Without it, the command runs as is when the hook fails.</li>
+    <li>Add the hook after you upgrade to v2.1.332. Earlier versions run the command without calling this hook, and if you put it in the settings file first, v2.1.331 shows a warning dialog every time you open a terminal session.</li>
+    <li>In auto mode, a command that needs approval does not run during loading, and Claude can run it later as a tool call. <code>PreToolUse</code> fires at that point, so the docs recommend attaching the same script to both hooks.</li>
+</ul>
+
+<h3>Plans and organization settings</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>How you sign in</th><th>MCP skills</th></tr></thead>
+    <tbody>
+        <tr><td><code>/login</code>, Pro, Max or Ultra</td><td>On</td></tr>
+        <tr><td><code>/login</code>, Team or Enterprise</td><td>Off until the organization turns it on</td></tr>
+        <tr><td>Long-lived tokens on the plans above</td><td>On. But claude.ai connectors are not loaded, so only skills from other servers</td></tr>
+        <tr><td>API key, Console login</td><td>Rolling out. Off for now, and on by default once it arrives</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The announcement says the Team plan can use it once an admin turns it on, and that Enterprise is "coming soon." The Claude Code docs list Team and Enterprise together as "off until the organization turns it on," which is slightly different wording. For the actual availability on Enterprise, checking the organization settings screen is the more accurate route.</p>
+<p>These are the switches an organization admin uses.</p>
+<ul>
+    <li><strong>Skills from connectors</strong>: an owner turns on <strong>Skills over MCP</strong> under <code>Organization settings &gt; Connectors</code>. The organization's Skills setting must also be on.</li>
+    <li><strong>Skills from other servers</strong>: set <code>disableDirectMcpSkills</code> to <code>false</code> in managed settings.</li>
+    <li><strong>Tightening a single connector</strong>: change that connector's "default restriction for tools you haven't configured" to <strong>Restrict to Ask</strong> (approval on every load) or <strong>Restrict to Blocked</strong> (blocks even commands you type). This setting also applies to any of that connector's tools that have no restriction of their own. Per-tool controls do not apply to skills.</li>
+    <li><strong>Turning it off for personal accounts on managed devices</strong>: when an employee signs in with a personal plan or an API key, the organization defaults do not apply. In the managed settings file or an MDM policy, set <code>disableDirectMcpSkills</code> (turns off skills from servers other than connectors) and <code>disableClaudeAiConnectors</code> (turns off both the skills and the tools of connectors) to <code>true</code>.</li>
+</ul>
+<p>Quite a few environments are not supported. Keep in mind that this is a beta.</p>
+<ul>
+    <li><strong>Sessions</strong>: cloud sessions, <code>claude -p</code>, <code>claude remote-control</code> server mode, GitHub Actions, Agent SDK</li>
+    <li><strong>Servers in the desktop app</strong>: connectors, desktop extensions, servers in <code>claude_desktop_config.json</code></li>
+    <li><strong>Connections</strong>: through a cloud provider, a custom <code>ANTHROPIC_BASE_URL</code>, <code>apiKeyHelper</code>, <code>ANTHROPIC_AUTH_TOKEN</code></li>
+    <li><strong>Compliance settings</strong>: organizations that use HIPAA or zero data retention. For connectors, this also includes organizations that use customer-managed encryption keys</li>
+    <li><strong>Models</strong>: must be in the Fable family, or Opus 4.8, Sonnet 5, Haiku 5.5 or later</li>
+</ul>
+
+<h3>Released alongside: Tasks, Elicitation, File Uploads</h3>
+<p>The same day's announcement included three more features that let a server take on longer and more interactive work. In the announcement's words, Claude comes to treat a server "like another agent." It learns from it, delegates to it, and exchanges input and files with it along the way.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Feature</th><th>What it does</th><th>Examples in the announcement</th><th>Status (Claude, Claude Code)</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Skills over MCP</strong></td><td>The server supplies instructions for use along with its tools</td><td>Shopify, HubSpot, Atlassian</td><td>Public beta</td></tr>
+        <tr><td><strong>Tasks</strong></td><td>Hands long-running work to the server, and Claude does other things until the result comes back</td><td>ZoomInfo does account and contact research in one go, where it used to take several prompts</td><td>Generally available (Pro, Max, Ultra), rolling out to Team and Enterprise</td></tr>
+        <tr><td><strong>Elicitation</strong></td><td>The server pauses mid-call and collects input from the user through a form or a link</td><td>Supabase confirms cost before creating a paid project and before destructive SQL, Railway confirms before deleting a service, GitHub requires typing the name before deleting a repository</td><td>Generally available (Pro, Max, Ultra), rolling out to Team and Enterprise</td></tr>
+        <tr><td><strong>File Uploads</strong></td><td>Sends PDFs, spreadsheets and images to the server without passing through the context window</td><td>—</td><td>Coming soon</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The Elicitation examples touch a topic this wiki has covered several times. <strong>The server itself can now put up</strong> a gate that stops before an action that spends money or deletes data. Whatever the client's approval settings are, if the server demands "type the repository name yourself," that step cannot be skipped.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 220" role="img" aria-label="MCP SDK download trend. Monthly downloads grew from over 90 million in November 2025 to over 700 million in the most recent 30 days as of November 23, 2026. Cumulative downloads passed 5 billion, and over 4.5 billion of those came in the past year">
+    <text class="d-label" x="360" y="24" text-anchor="middle">MCP at two years — SDK downloads</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">Monthly downloads</text>
+    <text class="d-label sm" x="20" y="82" text-anchor="start">Nov 2025</text>
+    <rect class="d-node dim" x="150" y="70" width="54" height="16" rx="3"/>
+    <text class="d-label sm" x="214" y="83" text-anchor="start">over 90 million</text>
+    <text class="d-label sm" x="20" y="112" text-anchor="start">Nov 2026</text>
+    <rect class="d-node" x="150" y="100" width="420" height="16" rx="3"/>
+    <text class="d-label sm" x="580" y="113" text-anchor="start">over 700 million</text>
+    <text class="d-sub" x="20" y="150" text-anchor="start">Cumulative downloads: over 5 billion</text>
+    <rect class="d-node" x="150" y="162" width="378" height="16" rx="3"/>
+    <rect class="d-node dim" x="528" y="162" width="42" height="16" rx="3"/>
+    <text class="d-label sm" x="339" y="198" text-anchor="middle">over 4.5 billion in the past year</text>
+    <text class="d-label sm" x="549" y="198" text-anchor="middle">earlier</text>
+</svg>
+</div>
+<p>The figures are the ones the MCP project gave in its two-year anniversary post. They combine the Python, TypeScript, C#, Rust and Ruby SDKs, and the monthly 700 million is the most recent 30 days as of November 23, 2026. Anthropic's announcement says there are more than 10,000 MCP connectors for Claude. As improvements over the past year, the same announcement lists tool search (loading tool definitions only when needed, which cut context use by more than 85% in multi-server setups), a stateless protocol, organization-level authentication, and MCP Apps, which display a UI.</p>
+
+<h3>Checklist before you attach a server</h3>
+<p>Until now, reviewing an MCP server meant looking at a fixed list of tools. Now the instructions that the server operator can edit at any time are part of the review as well. Here are the questions to ask before you bring a server into your team.</p>
+<ol>
+    <li><strong>Does this server serve skills?</strong> Look for entries that start with <code>server:</code> in <code>/skills</code> or the <code>/</code> list.</li>
+    <li><strong>Is it scanned?</strong> That depends on whether it is a directory connector in claude.ai or a server you attached yourself with <code>claude mcp add</code>. The latter is not scanned.</li>
+    <li><strong>Who can change the skill files, and is a record of changes kept?</strong> This is a question for the server provider.</li>
+    <li><strong>Start with an <code>ask</code> rule.</strong> You can watch what gets loaded and when for a few days, and relax the rule after that.</li>
+    <li><strong>Remember that the auto mode classifier does not read the skill.</strong> Do not expect the classifier to review the content.</li>
+    <li><strong>In an organization, close the personal-account path.</strong> Consider <code>disableDirectMcpSkills</code> and <code>disableClaudeAiConnectors</code> on managed devices.</li>
+    <li><strong>Record the shell commands of local skills with <code>PreSkillShellCommand</code>.</strong> This is a monitoring point that arrived at the same time, independent of MCP skills.</li>
+</ol>
+
+<h3>Troubleshooting</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+        <tr><td>The Features line in <code>/status</code> shows a variable name such as <code>DISABLE_TELEMETRY</code></td><td>Unset that variable to turn feature-flag fetching back on, then restart Claude Code</td></tr>
+        <tr><td><code>Unknown command</code> appears, or the command is taken as plain text</td><td>Send it again</td></tr>
+        <tr><td><code>scan of this skill has no result yet</code></td><td>Try again after a minute, and if it continues, tell the server owner</td></tr>
+        <tr><td><code>scan cannot take it</code> or <code>scan stopped this version</code></td><td>Tell the server owner</td></tr>
+        <tr><td>A connector shows tools but no skills</td><td>Ask the provider whether it serves skills to Claude Code. During the beta Anthropic keeps skills off for some connectors, and there is no setting to change</td></tr>
+        <tr><td>The <code>/mcp</code> screen of a connected server has no Protocol line</td><td>Check that the server supports the MCP 2026-07-28 revision or later. If a stdio server takes more than 3 seconds to start, switch from <code>npx</code> to running the installed program directly, then reconnect</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The lead image is the sharing image of Anthropic's announcement, stored in the repository as webp. The release date (November 24, 2026), the beta and general-availability split, the Shopify, HubSpot, Atlassian, Carta, ZoomInfo, Supabase, Railway and GitHub examples, availability by plan, the figure of more than 10,000 connectors, and the 85% for tool search follow Anthropic's announcement <a href="https://claude.com/resources/articles/skills-over-mcp-tasks-and-more" target="_blank" rel="noopener">MCP servers can now ship skills, run tasks, and more with Claude</a>. The required version (v2.1.331), the naming rules, the approval behavior and the statement that the classifier does not read the skill, the permission rule table, the scan scope and limits, the plan and organization settings, the unsupported environments, and the troubleshooting table are based on the Claude Code docs page <a href="https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers" target="_blank" rel="noopener">Use skills from MCP servers</a>; the ignored frontmatter and <code>!</code>, <code>@</code> and variables on <a href="https://code.claude.com/docs/en/skills#skills-from-mcp-servers" target="_blank" rel="noopener">Skills from MCP servers</a>; and the hook's behavior and configuration example on the <a href="https://code.claude.com/docs/en/hooks#preskillshellcommand" target="_blank" rel="noopener">Hooks reference</a>. The extension identifier, the protocol revision, the three requests, the <code>skill://</code> address examples, the <code>skills/list</code> response, the limits (512 files, 16MiB), the ban on prefetching, and the security requirements were read directly from the <a href="https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx" target="_blank" rel="noopener">beta specification</a> in the MCP ext-skills repository. The hashes in the response example are shortened. All four documents were read on November 29, 2026 (KST). The MCP SDK download figures (5 billion cumulative, 4.5 billion in the past year, monthly from 90 million to 700 million) and the contributor count are based on the MCP blog post <a href="https://blog.modelcontextprotocol.io/posts/mcp-turns-two/" target="_blank" rel="noopener">Two Years of MCP Builders</a> (2026-11-24), and Anthropic's announcement also says more than 700 million a month, so the two agree. <strong>The two official sources describe the plans slightly differently.</strong> The announcement lists Enterprise as "coming soon," while the Claude Code docs list Team and Enterprise together as "off until the organization turns it on," so the body keeps both. The extension overview page on modelcontextprotocol.io and the SEP document could not be opened from this session's network, so the specification source on GitHub was used instead. The view that MCP skills change what gets approved also appeared in press coverage during launch week (<a href="https://venturebeat.com/technology/mcp-servers-can-now-deliver-ai-agent-skills-changing-what-companies-approve-when-they-connect-one" target="_blank" rel="noopener">VentureBeat</a> and others), but that article itself could not be opened directly, and the checklist in the body is this wiki's own summary of the official docs and the specification. Among the settings file examples, the <code>permissions</code> example was assembled by this wiki from the rule strings in the docs, and the hook example is the one from the official docs.</p>
