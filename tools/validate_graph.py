@@ -258,8 +258,10 @@ def _check_generic_concept(docs):
     for c, n in sorted(freq.items(), key=lambda t: (-t[1], t[0])):
         if n > threshold:
             share = n / total
+            # name은 개념 자체 — '-'로 두면 warn-baseline에 한 번 등록한 것이
+            # 앞으로 뜰 다른 일반 개념까지 통과시킨다(2026-11-30).
             findings.append(_finding(
-                'WARN', 'generic-concept', '-',
+                'WARN', 'generic-concept', c,
                 f"'{c}' 개념이 {n}/{total}개 문서({share:.0%})에 등장 — 너무 일반적"))
     return findings
 

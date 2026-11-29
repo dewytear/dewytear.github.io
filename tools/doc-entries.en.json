@@ -415,6 +415,22 @@
     "type": "example-of",
     "evidenceRef": "The 'Memory loop' section cites turning about 60 review comments into rules in CLAUDE.md, and making 'port exactly what the old code did' a rule, as a real case of the CLAUDE.md writing that page covers; the 'Applying it to your own project' section restates them as sample CLAUDE.md lines",
     "source": "human"
+   },
+   {
+    "target": "hns-rust-tools",
+    "evidenceRef": "The Rust tools article takes the 'original as the answer key' method, the cost of crossing the language boundary and the three verification loops from this case without re-explaining them, and its last section maps this case's mechanisms to the two tools' commands"
+   }
+  ]
+ },
+ {
+  "name": "hns-rust-tools",
+  "title": "Two Open-Source Tools for Moving Code to Rust — Rust Anything and Fast Anything",
+  "summary": "Two open-source tools that record what the original program actually returns, use it as the answer key, and check the Rust code a coding agent writes against it. Rust Anything moves a whole program piece by piece behind a Rust front door; Fast Anything ports only the slow functions.",
+  "detail": "A write-up, from each repository's docs, of two projects that package the 'original as the oracle' method from Anthropic's Messages API move to Rust. Rust Anything (erkamyaman/rust-anything, MIT or Apache-2.0) plans with analyze and profile, records the original's return values, errors, output and side effects (webhooks, mail, database) with record and app record, then puts a Rust front door in front so ported units run in Rust and the rest fall back to the original, checked with diff, fuzz and gate, and lifts once the fallback rate reaches zero. rules --add keeps human corrections as rules. The author's figures: Prettier, 2,360 files, 128.6 s to 6.9 s (about 4.2× in process), json-server idle memory 74 MB to 3.5 MB. Fast Anything (EL4CTEO/fast-anything, MIT) times each function with scan, picks only the slow ones, records up to 500 real calls plus edge cases, hides one call in five from the agent as a held-out test, and switches a port on only when results match and it is faster. It ports the outermost loop so the program crosses into Rust once. The author's figures run from 116× for Python (4.91 s to 42 ms) to 2.7× for C++; it ships as a Claude Code and Codex plugin, an MCP server and a skill. Includes when to pick which tool and a table mapping both to the three verification loops of the Anthropic case.",
+  "relations": [
+   {
+    "target": "hns-rust-migration",
+    "evidenceRef": "Both tools implement that case's method as general tools: record the original program's real results as the answer key and replay new code against them, keep human corrections as rules, and port so the code crosses the language boundary once. The section 'Reading it against the Anthropic case' maps each part of the three verification loops to the tools' commands"
    }
   ]
  },

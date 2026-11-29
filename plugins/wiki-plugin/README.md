@@ -56,7 +56,7 @@ LLM 위키(세컨드 브레인)를 **구축·운영**하는 Claude Code 플러�
 `validate_*.py`(라우트·문서·i18n·그래프·도식), `check_worklog.py`·`check_cachebuster.py`·
 `check_translation.py`·`check_relations_review.py`(PR 게이트), 이 모두를 CI와 같은 순서로
 돌리는 `check_all.py`(커밋 후 실행), 실렌더 검사 `check_i18n_render.mjs`, 공유 카드를 다시 만드는
-`build_og.mjs`(`browser_check.sh og`), 그리고 계약 문서
+`build_og.mjs`(`browser_check.sh og` — 카드 원본 `tools/og-card.html`은 위키마다 이름·수치가 달라 번들에 넣지 않는다. 레퍼런스 위키의 파일을 본떠 만든다), 그리고 계약 문서
 `schema.md`·`i18n.md`·`curator.md`. 도식 경계 게이트는 `validate_design.py`가
 문자별 폭 실측(`diagram_metrics.json`)으로 확실한 초과만 ERROR로 잡고,
 `check_diagram_bounds.mjs`가 헤드리스 브라우저로 전수 확인한다(CI).

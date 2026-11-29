@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust へ移す二つのオープンソースツール — Rust Anything と Fast Anything</title>
+<meta name="description" content="元のプログラムが実際に返した結果を記録して正解とし、コーディングエージェントが Rust に移したコードを照合する二つのオープンソースツール。Rust Anything は表口を立ててプログラム全体を一つずつ移し、Fast Anything は遅い関数だけを選んで置き換える。">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/hns-rust-tools/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/hns-rust-tools/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/hns-rust-tools/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/hns-rust-tools/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/hns-rust-tools/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Rust へ移す二つのオープンソースツール — Rust Anything と Fast Anything">
+<meta property="og:description" content="元のプログラムが実際に返した結果を記録して正解とし、コーディングエージェントが Rust に移したコードを照合する二つのオープンソースツール。Rust Anything は表口を立ててプログラム全体を一つずつ移し、Fast Anything は遅い関数だけを選んで置き換える。">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/hns-rust-tools/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rust へ移す二つのオープンソースツール — Rust Anything と Fast Anything">
+<meta name="twitter:description" content="元のプログラムが実際に返した結果を記録して正解とし、コーディングエージェントが Rust に移したコードを照合する二つのオープンソースツール。Rust Anything は表口を立ててプログラム全体を一つずつ移し、Fast Anything は遅い関数だけを選んで置き換える。">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Rust へ移す二つのオープンソースツール — Rust Anything と Fast Anything",
+ "description": "元のプログラムが実際に返した結果を記録して正解とし、コーディングエージェントが Rust に移したコードを照合する二つのオープンソースツール。Rust Anything は表口を立ててプログラム全体を一つずつ移し、Fast Anything は遅い関数だけを選んで置き換える。",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/hns-rust-tools/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!hns-rust-tools",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-30T02:28:14+09:00",
+ "dateModified": "2026-11-30T02:28:14+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!hns-rust-tools">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/hns-rust-tools/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/hns-rust-tools/" hreflang="en">English</a>
+</p>
+<article>
+<h2>Rust へ移す二つのオープンソースツール — Rust Anything と Fast Anything</h2>
+
+<h3>3行要約</h3>
+<ul>
+    <li><a href="/p/ja/hns-rust-migration/">Anthropic の Messages API Rust 移行</a>で使われた方法は、<strong>元のプログラムが出した結果を正解として、新しいコードを照合すること</strong>だった。2026年11月、同じ方法を誰でも自分のプログラムに使えるようにまとめたオープンソースツールが二つ注目を集めた。</li>
+    <li><strong>Rust Anything</strong> はプログラム<em>全体</em>を少しずつ Rust へ移す。Rust で作った玄関口がまずリクエストを受け、まだ移していない機能は元のプログラムへ回す。回す割合が0になったら元のプログラムを取り外す。</li>
+    <li><strong>Fast Anything</strong> は逆に<em>遅い5%だけ</em>を移す。実行時間を測って時間のかかる関数だけを選んで Rust に置き換え、結果が同じで実際に速くなったときだけ有効にする。どちらも移す作業はコーディングエージェント（Claude Code、Codex など）に任せ、ツールは照合と判定を受け持つ。</li>
+</ul>
+
+<p>Rust は C・C++ に近い速度を出しながら、メモリに関するエラーをコンパイルの段階で捕まえるように設計された言語である。そのかわり文法とメモリの規則が厳しくて習得が難しく、うまく動いているプログラムを Rust で書き直すには時間とお金がかかる。この敷居を下げたのがコーディングエージェントだ。コンパイラが多くのエラーを先に見つけてくれるので、エージェントが書いたコードを直すのも楽になる。</p>
+<p>それでも残る問いは同じである。<strong>移したコードが元とまったく同じように動くと、どうやって分かるのか。</strong><a href="/p/ja/hns-rust-migration/">前の事例</a>で Anthropic は稼働中の Python サービスを正解として使った。以下の二つのツールは、その正解を<em>記録</em>として作る。元のプログラムを実際に動かして入力と出力を保存しておき、Rust のコードがその記録をそのまま再現するかを見る。</p>
+
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th></th><th>Rust Anything</th><th>Fast Anything</th></tr></thead>
+    <tbody>
+    <tr><td>リポジトリ</td><td><a href="https://github.com/erkamyaman/rust-anything" target="_blank" rel="noopener">github.com/erkamyaman/rust-anything</a></td><td><a href="https://github.com/EL4CTEO/fast-anything" target="_blank" rel="noopener">github.com/EL4CTEO/fast-anything</a></td></tr>
+    <tr><td>ひとこと紹介</td><td>「アプリを Rust へ移し、今も同じように動くことを証明する」</td><td>「Rust で書き直すな。遅い5%だけ書き直せ」</td></tr>
+    <tr><td>目標</td><td>プログラム全体の移行</td><td>遅い関数だけの置き換え</td></tr>
+    <tr><td>インストール</td><td><code>npm i -g rust-anything</code> または <code>cargo install rust-anything</code></td><td><code>npm i -g @el4cteo/fast-anything</code> または <code>cargo install fast-anything</code></td></tr>
+    <tr><td>エージェント連携</td><td><code>rust-anything setup</code> が Claude Code・Codex・Cursor・Gemini CLI・OpenCode に追加、MCP サーバーを提供</td><td>Claude Code プラグイン、Codex プラグイン、MCP サーバー、スキル</td></tr>
+    <tr><td>ライセンス</td><td>MIT または Apache-2.0</td><td>MIT</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Rust Anything — プログラム全体を一片ずつ</h3>
+<p>Rust Anything はプログラムを一度に建て直さない。機能が動き続ける状態を保ったまま、一単位（関数やモジュール）ずつ移していく。古いシステムを新しいシステムで包み込み、少しずつ置き換えていく昔ながらの移行手法と同じ考え方である。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 230" role="img" aria-label="Rust Anything の玄関口の構造。リクエストが Rust の玄関口に入ると、移行済みの機能は Rust が処理し、まだ移していない機能は元のプログラムへ回す。記録の再生は100%を保ち、元へ回す割合が0になれば元のプログラムを外して純粋な Rust アプリになる">
+    <text class="d-label" x="360" y="24" text-anchor="middle">玄関口がまずリクエストを受ける</text>
+    <rect class="d-box soft" x="20" y="98" width="100" height="44" rx="9"/>
+    <text class="d-label sm" x="70" y="125" text-anchor="middle">リクエスト</text>
+    <line class="d-edge" x1="120" y1="120" x2="152" y2="120"/><polygon class="d-arrow" points="150,116 158,120 150,124"/>
+    <rect class="d-box accent" x="160" y="92" width="170" height="56" rx="9"/>
+    <text class="d-label sm" x="245" y="116" text-anchor="middle">Rust の玄関口</text>
+    <text class="d-sub" x="245" y="134" text-anchor="middle">rust/app</text>
+    <line class="d-edge" x1="330" y1="110" x2="372" y2="72"/><polygon class="d-arrow" points="366,70 376,68 372,77"/>
+    <line class="d-edge" x1="330" y1="130" x2="372" y2="168"/><polygon class="d-arrow" points="366,170 376,172 372,163"/>
+    <rect class="d-box accent" x="380" y="46" width="320" height="44" rx="9"/>
+    <text class="d-label sm" x="540" y="73" text-anchor="middle">移行済みの機能 → Rust が処理</text>
+    <rect class="d-box" x="380" y="150" width="320" height="44" rx="9"/>
+    <text class="d-label sm" x="540" y="177" text-anchor="middle">未移行の機能 → 元のプログラム</text>
+    <text class="d-sub" x="360" y="218" text-anchor="middle">記録の再生は100%を保ち、元へ回す割合が0になれば元のプログラムを外す</text>
+</svg>
+<div class="d-cap">単位を一つ移すたびに、元のプログラムへ回る分が減っていく。元のプログラムは最後まで正解の役を務める。</div>
+</div>
+
+<p>流れはコマンド名を追うと分かりやすい。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>段階</th><th>コマンド</th><th>やること</th></tr></thead>
+    <tbody>
+    <tr><td>計画</td><td><code>analyze</code>, <code>profile</code></td><td>何から移すかを順位付けした計画表と、実際の負荷で時間を多く使っている箇所を報告するだけ。モデルを使わないのでトークンはかからない</td></tr>
+    <tr><td>記録</td><td><code>record</code>, <code>app record</code></td><td>元のプログラムを実際に動かし、各呼び出しが返した値・投げたエラー・出力した内容を保存する。サーバーならリクエストごとのレスポンスを、CLI なら終了コードと出力と書き込んだファイルを保存する。既存のテストを動かして記録することもできる</td></tr>
+    <tr><td>玄関口</td><td><code>app front-door</code>, <code>app wire</code></td><td>エントリポイントを引き受ける Rust バイナリを作り、移した単位を一つずつつないでいく</td></tr>
+    <tr><td>照合</td><td><code>diff</code>, <code>fuzz</code>, <code>app replay</code></td><td>記録したすべてのケースを Rust 側でもう一度動かして比べる。記録になかった新しい入力も両方に入れてみる</td></tr>
+    <tr><td>判定</td><td><code>gate</code></td><td>「完了」の定義である。記録したケースがすべて一致し、フォーマット・リント・テスト・<code>unsafe</code> チェック・空の実装チェック、さらに記録された答えをコードにそのまま貼り付けていないかまで通らなければならない</td></tr>
+    <tr><td>切り替え</td><td><code>enable</code>/<code>disable</code>, <code>app lift</code></td><td>呼び出しを Rust に向けたり戻したりする。元へ回す分がなくなれば、純粋な Rust アプリだけを残す</td></tr>
+    </tbody>
+</table>
+</div>
+
+<p>目を引く点が二つある。一つめに、<strong>副作用も照合する。</strong>Webhook やメールを送り忘れた Rust コードは失敗しなければならない。そこで外部への呼び出しやメールを偽の相手に送って記録し、リクエストごとにデータベースの状態も残して比べる。二つめに、<strong>人が直した動作はルールとして残る。</strong><code>rules --add</code> で書いたルールは、以後エージェントに渡す指示文に毎回入る。前の事例でレビューコメントをルールファイルに積み上げたメモリループと同じ仕掛けである。</p>
+
+<p>制作者が公開した実測のうち二つを紹介する。コードを整形するツールである Prettier の一部を移して実行した結果と、軽量なモックサーバーである json-server を丸ごと移した結果だ。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 196" role="img" aria-label="Rust Anything 制作者の実測。Prettier をファイルごとに別々に実行して2,360個のファイルを処理する時間が、元の128.6秒から Rust で6.9秒に縮み、約19倍速くなった。json-server の待機時メモリは元の74MB から Rust で3.5MB に減った">
+    <text class="d-label" x="360" y="24" text-anchor="middle">制作者の実測 — 灰色は元、色付きの棒は Rust</text>
+    <text class="d-label sm" x="20" y="60" text-anchor="start">Prettier、2,360ファイル</text>
+    <rect class="d-node dim" x="220" y="48" width="400" height="16" rx="3"/>
+    <text class="d-label sm" x="630" y="61" text-anchor="start">128.6秒</text>
+    <rect class="d-node" x="220" y="70" width="22" height="16" rx="3"/>
+    <text class="d-label sm" x="252" y="83" text-anchor="start">6.9秒（約19倍）</text>
+    <text class="d-label sm" x="20" y="128" text-anchor="start">json-server 待機メモリ</text>
+    <rect class="d-node dim" x="220" y="116" width="400" height="16" rx="3"/>
+    <text class="d-label sm" x="630" y="129" text-anchor="start">74MB</text>
+    <rect class="d-node" x="220" y="138" width="19" height="16" rx="3"/>
+    <text class="d-label sm" x="249" y="151" text-anchor="start">3.5MB</text>
+    <text class="d-sub" x="360" y="184" text-anchor="middle">Prettier はファイルごとにプロセスを起動した場合。1プロセス内で温めてから測ると約4.2倍だった</text>
+</svg>
+<div class="d-cap">出典: rust-anything リポジトリの docs/real-world.md。測定条件が違えば倍率も大きく変わる。</div>
+</div>
+
+<p>数字を読むときは条件も一緒に見る必要がある。Prettier の19倍はファイル1つごとにプログラムを起動し直す場合で、Node の起動時間が大きな割合を占める。同じ2,360個のファイルを1つのプロセス内で繰り返し測ると、600ミリ秒から143ミリ秒へ、約4.2倍である。メモリも待機状態での値で、投稿1万件を入れたデータベースでは94MB が41MB になった。制作者は言語ごとに「他人が書いた実際のコードを最後まで移したもの」（検証）と「リポジトリ内の試験用コードでだけ確かめたもの」（テスト）を分けて表で公開している。TypeScript・JavaScript、Python、Go、Ruby、Java、C、C#、PHP が前者で、Kotlin・PowerShell・Swift は後者だ。</p>
+
+<h3>Fast Anything — 遅い5%だけを置き換える</h3>
+<p>プログラム全体が遅く見えても、実行時間の大半は少数の関数が使っていることが多い。Fast Anything はその数個だけを見つけて Rust に置き換える。残りのコードはそのままにして、元の言語から Rust の関数を呼ぶ。関数を一つずつ、いつでも元に戻せる形で置き換える。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="Fast Anything の流れの6段階。1 プログラムを動かして関数ごとの時間を測る。2 時間がかかり、移せる関数を選ぶ。3 その関数の実際の呼び出しを最大500件記録する。4 5件に1件はエージェントに見せずに取っておく。5 Rust のコードをすべての記録と境界値でもう一度動かして照合し、速度を測る。6 結果が同じで速いときだけ有効にする">
+    <text class="d-label" x="360" y="24" text-anchor="middle">見つけ、記録し、隠しておき、照合する</text>
+    <rect class="d-box" x="20" y="44" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="125" y="68" text-anchor="middle">1. 関数ごとの時間を測る</text>
+    <text class="d-sub" x="125" y="88" text-anchor="middle">scan</text>
+    <line class="d-edge" x1="230" y1="72" x2="247" y2="72"/><polygon class="d-arrow" points="245,68 253,72 245,76"/>
+    <rect class="d-box" x="255" y="44" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="360" y="68" text-anchor="middle">2. 遅くて移せる関数</text>
+    <text class="d-sub" x="360" y="88" text-anchor="middle">時間・移植性で順位付け</text>
+    <line class="d-edge" x1="465" y1="72" x2="482" y2="72"/><polygon class="d-arrow" points="480,68 488,72 480,76"/>
+    <rect class="d-box" x="490" y="44" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="595" y="68" text-anchor="middle">3. 実際の呼び出し最大500件</text>
+    <text class="d-sub" x="595" y="88" text-anchor="middle">port — 入力と結果を記録</text>
+    <line class="d-edge" x1="595" y1="100" x2="595" y2="122"/><polygon class="d-arrow" points="591,120 595,128 599,120"/>
+    <rect class="d-box accent" x="490" y="130" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="595" y="154" text-anchor="middle">4. 5件に1件は隠す</text>
+    <text class="d-sub" x="595" y="174" text-anchor="middle">エージェントが見ていない試験</text>
+    <line class="d-edge" x1="490" y1="158" x2="473" y2="158"/><polygon class="d-arrow" points="475,154 467,158 475,162"/>
+    <rect class="d-box accent" x="255" y="130" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="360" y="154" text-anchor="middle">5. 全件再生 + 速度測定</text>
+    <text class="d-sub" x="360" y="174" text-anchor="middle">verify — 境界値も含む</text>
+    <line class="d-edge" x1="255" y1="158" x2="238" y2="158"/><polygon class="d-arrow" points="240,154 232,158 240,162"/>
+    <rect class="d-box" x="20" y="130" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="125" y="154" text-anchor="middle">6. 同じで速いときだけ有効</text>
+    <text class="d-sub" x="125" y="174" text-anchor="middle">enable / disable</text>
+    <text class="d-sub" x="360" y="206" text-anchor="middle">移す作業はエージェントが、照合と判定はツールが担う</text>
+</svg>
+<div class="d-cap">4段階めがこのツールの核心だ。エージェントが見せられたケースにだけ合わせたコードを書けば、隠したケースで引っかかる。</div>
+</div>
+
+<p>検証の仕掛けを一つずつ見るとこうなる。</p>
+<ul>
+    <li><strong>実際の呼び出しを正解に。</strong>関数が実際に呼ばれたときの入力と結果を最大500件記録する。そこに、元のプログラムが直接答えた境界値（NaN、正負の無限大、−0.0、空の値、韓国語のような非 ASCII 文字、より大きな入力）を加える。</li>
+    <li><strong>隠した試験問題。</strong>記録の5件に1件（20%）はエージェントに見せない。見せたケースだけに正解するよう取り繕ったコードはここで露見する。機械学習で、学習に使わない検証用データを別に取り分けておくのと同じ考え方である。</li>
+    <li><strong>速くなければ有効にしない。</strong>すべてのケースが一致しても、1回の呼び出しが遅くなるなら有効にならない。<code>FAST_ANYTHING_DISABLE=1</code> にすれば、いつでも元のコードで動く。</li>
+    <li><strong>境界は一度だけまたぐ。</strong>できるかぎり外側のループを丸ごと移す。前の事例で Anthropic がトークンごとに言語の境界を3回またいで利得を失ったのと同じ落とし穴を避けるための設計である。</li>
+</ul>
+
+<p>制作者が公開した結果である。どれも名前の似た項目を探してまとめる同じ課題（fuzzy dedupe）を言語ごとに書いた例で、C だけは別の例だ。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="Fast Anything 制作者の実測、プログラム全体の実行時間で見た倍率。Python 116倍（4.91秒から42ミリ秒）、PHP 55倍、Go 21倍、TypeScript 20倍、Ruby 14倍、C# 13倍、C 3.4倍、Java 3倍、C++ 2.7倍">
+    <text class="d-label" x="360" y="24" text-anchor="middle">プログラム全体の実行時間 — 何倍速くなったか</text>
+    <text class="d-label sm" x="20" y="58" text-anchor="start">Python</text>
+    <rect class="d-node" x="130" y="46" width="464" height="16" rx="3"/>
+    <text class="d-label sm" x="604" y="59" text-anchor="start">116倍</text>
+    <text class="d-label sm" x="20" y="84" text-anchor="start">PHP</text>
+    <rect class="d-node" x="130" y="72" width="220" height="16" rx="3"/>
+    <text class="d-label sm" x="360" y="85" text-anchor="start">55倍</text>
+    <text class="d-label sm" x="20" y="110" text-anchor="start">Go</text>
+    <rect class="d-node" x="130" y="98" width="84" height="16" rx="3"/>
+    <text class="d-label sm" x="224" y="111" text-anchor="start">21倍</text>
+    <text class="d-label sm" x="20" y="136" text-anchor="start">TypeScript</text>
+    <rect class="d-node" x="130" y="124" width="80" height="16" rx="3"/>
+    <text class="d-label sm" x="220" y="137" text-anchor="start">20倍</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">Ruby</text>
+    <rect class="d-node" x="130" y="150" width="56" height="16" rx="3"/>
+    <text class="d-label sm" x="196" y="163" text-anchor="start">14倍</text>
+    <text class="d-label sm" x="20" y="188" text-anchor="start">C#</text>
+    <rect class="d-node" x="130" y="176" width="52" height="16" rx="3"/>
+    <text class="d-label sm" x="192" y="189" text-anchor="start">13倍</text>
+    <text class="d-label sm" x="20" y="214" text-anchor="start">C</text>
+    <rect class="d-node b" x="130" y="202" width="14" height="16" rx="3"/>
+    <text class="d-label sm" x="154" y="215" text-anchor="start">3.4倍</text>
+    <text class="d-label sm" x="20" y="240" text-anchor="start">Java</text>
+    <rect class="d-node b" x="130" y="228" width="12" height="16" rx="3"/>
+    <text class="d-label sm" x="152" y="241" text-anchor="start">3倍（関数だけなら11倍）</text>
+    <text class="d-label sm" x="20" y="266" text-anchor="start">C++</text>
+    <rect class="d-node b" x="130" y="254" width="11" height="16" rx="3"/>
+    <text class="d-label sm" x="151" y="267" text-anchor="start">2.7倍</text>
+    <text class="d-sub" x="360" y="292" text-anchor="middle">棒の長さは倍率に比例する。元の言語がもともと速いほど、伸びしろは小さい</text>
+</svg>
+<div class="d-cap">出典: fast-anything リポジトリ README の Results 表（i5-10500、Windows 11、C・C++ は GitHub Actions の Linux）。Python は4.91秒 → 42ミリ秒である。</div>
+</div>
+
+<p>この表から読み取るべきは、最高倍率よりも<strong>倍率が分かれる理由</strong>だ。Python・PHP・Ruby のような遅いインタプリタ言語では利得が大きく、C・C++・Java のようにもともと速い言語では小さい。Java の3倍はプログラム全体での値で、置き換えた関数だけを見れば11倍になる。残りは JVM の起動時間である。また Rust 側のコードは CPU コアをすべて使うので、倍率はマシンのスレッド数によって変わる。制作者が引用した第三者の再現では、16スレッドのマシンで同じ Python の例が5.23秒から16ミリ秒へ、337倍になった。数字そのものより、「どこでどれだけ縮んだか」を自分のプログラムで測ってみるのがこのツールの使い方である。<code>bench</code> はアプリ全体を元の版と Rust 版で測り、同じ版どうしで測った差（測定ノイズ）も一緒に見せてくれる。</p>
+
+<p>Claude Code ではプラグインとしてすぐに使える。</p>
+<pre><code>/plugin marketplace add EL4CTEO/fast-anything
+/plugin install fast-anything@fast-anything</code></pre>
+<p>コマンドラインで使うなら、普段アプリを実行するコマンドの前に付ける。</p>
+<pre><code>npm i -g @el4cteo/fast-anything
+fast-anything go --agent claude -- python app.py</code></pre>
+<p>移せる関数には条件がある。トップレベルにあり、同じ入力なら同じ結果を返し、数値・文字列・リスト・マップのような普通のデータをやり取りする関数だ。それ以外の関数については、なぜまだ移せないのかを <code>scan</code> が教えてくれる。</p>
+
+<h3>どちらを選ぶか</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>状況</th><th>合うツール</th><th>理由</th></tr></thead>
+    <tbody>
+    <tr><td>特定の計算が遅く、ユーザーが待たされている</td><td>Fast Anything</td><td>遅い関数をいくつか置き換えれば済み、残りのコードもチームの言語もそのままでよい</td></tr>
+    <tr><td>メモリやサーバーのコストが問題で、システムを長く運用するつもりだ</td><td>Rust Anything</td><td>待機時メモリや起動時間のようにランタイムそのものが使うコストは、関数を置き換えるだけでは減らない</td></tr>
+    <tr><td>Rust を書ける人がチームにいない</td><td>まず Fast Anything から</td><td>変わる部分が関数単位なのでレビューする量が少なく、無効にすれば元に戻る</td></tr>
+    <tr><td>元のプログラムが今も変わり続けている</td><td>Rust Anything</td><td><code>app drift</code> が元のプログラムを記録に対してもう一度動かして何が変わったかを知らせ、GitHub Action でプッシュごとに <code>gate</code> を回す</td></tr>
+    </tbody>
+</table>
+</div>
+<p>どちらのツールも<strong>記録するときに元のプログラムの実際のコードを実行する</strong>点には注意が要る。Rust Anything はコピー上で作業し、サーバーは試験用のデータベースにつなぐよう警告しており、ネットワークを切ってリポジトリを読み取り専用にしたまま記録する <code>--sandbox</code> オプションを用意している。エージェントにコードを書かせるツールなので、どのエージェントとモデルを使うか、何を読ませ実行させるかも決めておいたほうがよい。Rust Anything は計画をモデルなしで立て、移す作業にだけ <code>--agent "claude --model &lt;モデル&gt;"</code> のように強いモデルを指定できるようにしている。</p>
+
+<h3>前の事例と突き合わせて読む</h3>
+<p><a href="/p/ja/hns-rust-migration/">Anthropic の事例</a>の三重の検証ループが二つのツールのどこに入っているかを対応させると、次のようになる。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Anthropic の事例</th><th>Rust Anything</th><th>Fast Anything</th></tr></thead>
+    <tbody>
+    <tr><td>稼働中の Python サービスが正解</td><td><code>record</code>・<code>app record</code> で元のプログラムのレスポンス・出力・副作用を記録</td><td>実際の呼び出し最大500件 + 境界値を記録</td></tr>
+    <tr><td>内側ループ: 1秒未満のローカル検査</td><td><code>diff</code>・<code>gate</code></td><td><code>verify</code></td></tr>
+    <tr><td>外側ループ: デプロイ後に実トラフィックで確認</td><td><code>app replay</code>・<code>app drift</code>、プッシュごとの <code>gate</code></td><td><code>bench</code> でアプリ全体を元の版と比較</td></tr>
+    <tr><td>メモリループ: 人の修正をルールに</td><td><code>rules --add</code></td><td>該当する仕掛けなし</td></tr>
+    <tr><td>一致させるだけの修正をレビューがふるい落とす</td><td>記録された答えを貼り付けていないかを <code>gate</code> が検査</td><td>20%を隠した試験問題</td></tr>
+    <tr><td>トークンごとに境界を3回 → 丸ごと移行</td><td>全体の移行が目標</td><td>いちばん外側のループを移して境界を一度だけまたぐ</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Anthropic はこれらの仕掛けを自社のサービスに合わせて自前で作った。二つのツールは同じ考え方を汎用の形にまとめた。違いは正解の大きさにある。本番トラフィックはユーザーが実際に送ってくるあらゆるケースを含むが、記録は記録したケースしか含まない。だからどちらのツールも、記録の外の入力を別に作って入れる仕掛け（<code>fuzz</code>、境界値）を備えている。</p>
+
+<h3>事実検証ノート</h3>
+<p class="scn-sub">二つのツールの機能・コマンド・数値は、2026年11月30日（KST）に各リポジトリの文書を直接読んで書き写した。Rust Anything は <a href="https://github.com/erkamyaman/rust-anything" target="_blank" rel="noopener">README</a>、<a href="https://github.com/erkamyaman/rust-anything/blob/main/docs/STATUS.md" target="_blank" rel="noopener">docs/STATUS.md</a>（言語ごとの検証状況）、<a href="https://github.com/erkamyaman/rust-anything/blob/main/docs/real-world.md" target="_blank" rel="noopener">docs/real-world.md</a>（Prettier 2,360ファイル 128.6秒 → 6.9秒、プロセス内で4.2倍、json-server 待機時メモリ 74MB → 3.5MB と投稿1万件で 94MB → 41MB）、Fast Anything は <a href="https://github.com/EL4CTEO/fast-anything" target="_blank" rel="noopener">README</a>（500件、5件に1件を隠す、Results 表、337倍の第三者再現）である。<strong>すべての数値は制作者が自分の例で測った値であり、このウィキは再現していない。</strong>どちらのリポジトリにも同じ名前の複製（フォーク）がいくつもあるので、インストールするときは上のアドレスの本家かどうかを確かめること。Rust Anything のスター数（2026年11月末で約1万1千）は GitHub ではなく第三者の集計サイトで確認した値なので、概数で記した。Anthropic の事例の数値と日付（2026年11月25日公開）は<a href="/p/ja/hns-rust-migration/">前の記事</a>の出典に従う。二つのツールの公開時期と順序、ユーザーの感想は一次資料で確認できなかったため本文には入れていない。図とグラフは上の数値をもとにこのウィキが描いたもので、「どちらを選ぶか」と「前の事例と突き合わせて読む」の表はこのウィキの解釈である。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · Claude · Code · Harness &middot; <span class="pr-k">作成日</span> 2026-11-30 &middot; <span class="pr-k">更新日</span> 2026-11-30</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/hns-rust-migration/">稼働中のサービスを検証器に — Anthropic の Messages API Rust 移行の事例</a></li><li><a href="/p/ja/hns-usecases/">活用と拡張 — 事例・ハーネス 100・ツール</a></li><li><a href="/p/ja/sks-graphify/">graphify — コードベースを知識グラフに変え、grep の代わりに問い合わせさせるスキル</a></li><li><a href="/p/ja/hns-evidence/">ハーネスがスコアを動かす証拠 — Microsoft の白書と RHO・HarnessPro 研究を重ねて読む</a></li></ul>
+</nav>
+</body>
+</html>

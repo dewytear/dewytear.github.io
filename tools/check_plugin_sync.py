@@ -53,7 +53,11 @@ PLUGIN_JSON = 'plugins/wiki-plugin/.claude-plugin/plugin.json'
 EXCLUDE_EXACT = {'__pycache__', 'check_plugin_sync.py', 'clusters.json', 'eval',
                  'build_mcp_skills.py', 'check_mcp.mjs',
                  # 위키마다 다른 검토 기록 — 도구가 아니라 데이터다
-                 'warn-baseline.json'}
+                 'warn-baseline.json',
+                 # 공유 카드 원본 — 이 위키의 이름·문서 수·개념 수가 박힌 위키별 데이터다.
+                 # 번들에 두면 문서를 올릴 때마다(browser_check.sh og가 수치를 고친다)
+                 # 플러그인 버전을 올려야 했다(2026-11-30). 카드를 만드는 도구(build_og.mjs)는 번들에 있다.
+                 'og-card.html'}
 
 
 def is_excluded(name):

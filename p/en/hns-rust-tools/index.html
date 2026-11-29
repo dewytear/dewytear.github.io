@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Open-Source Tools for Moving Code to Rust — Rust Anything and Fast Anything</title>
+<meta name="description" content="Two open-source tools that record what the original program actually returns, use it as the answer key, and check the Rust code a coding agent writes against it. Rust Anything moves a whole program piece by piece behind a Rust front door; Fast Anything ports only the slow functions.">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/en/hns-rust-tools/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/hns-rust-tools/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/hns-rust-tools/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/hns-rust-tools/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/hns-rust-tools/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Two Open-Source Tools for Moving Code to Rust — Rust Anything and Fast Anything">
+<meta property="og:description" content="Two open-source tools that record what the original program actually returns, use it as the answer key, and check the Rust code a coding agent writes against it. Rust Anything moves a whole program piece by piece behind a Rust front door; Fast Anything ports only the slow functions.">
+<meta property="og:url" content="https://dewytear.github.io/p/en/hns-rust-tools/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Two Open-Source Tools for Moving Code to Rust — Rust Anything and Fast Anything">
+<meta name="twitter:description" content="Two open-source tools that record what the original program actually returns, use it as the answer key, and check the Rust code a coding agent writes against it. Rust Anything moves a whole program piece by piece behind a Rust front door; Fast Anything ports only the slow functions.">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Two Open-Source Tools for Moving Code to Rust — Rust Anything and Fast Anything",
+ "description": "Two open-source tools that record what the original program actually returns, use it as the answer key, and check the Rust code a coding agent writes against it. Rust Anything moves a whole program piece by piece behind a Rust front door; Fast Anything ports only the slow functions.",
+ "inLanguage": "en",
+ "url": "https://dewytear.github.io/p/en/hns-rust-tools/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!hns-rust-tools",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-30T02:28:14+09:00",
+ "dateModified": "2026-11-30T02:28:14+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!hns-rust-tools">This is a static snapshot — open it in the wiki &#8599;</a>
+  &middot; <a href="/p/hns-rust-tools/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/ja/hns-rust-tools/" hreflang="ja">日本語</a>
+</p>
+<article>
+<h2>Two Open-Source Tools for Moving Code to Rust — Rust Anything and Fast Anything</h2>
+
+<h3>Three-line summary</h3>
+<ul>
+    <li><a href="/p/en/hns-rust-migration/">Anthropic's move of the Messages API to Rust</a> worked by <strong>treating the output of the original program as the answer key and checking the new code against it</strong>. In November 2026, two open-source tools that package the same method for anyone's own program drew attention.</li>
+    <li><strong>Rust Anything</strong> moves the <em>whole</em> program to Rust, a piece at a time. A front door written in Rust receives requests first and hands any feature not yet ported to the original program. When the share handed over reaches zero, the original is removed.</li>
+    <li><strong>Fast Anything</strong> does the opposite and moves <em>only the slow 5%</em>. It measures run time, picks out only the functions that take long, rewrites them in Rust, and turns them on only when the results match and the code is actually faster. Both tools hand the porting to a coding agent (Claude Code, Codex and others) and keep the checking and the verdict for themselves.</li>
+</ul>
+
+<p>Rust is a language designed to run at speeds close to C and C++ while catching memory errors at compile time. In exchange, its syntax and memory rules are strict, it is hard to learn, and rewriting a working program in Rust costs a lot of time and money. Coding agents have lowered that barrier. Because the compiler catches many errors up front, code written by an agent is also easier to fix.</p>
+<p>The same question remains, though. <strong>How do you know the ported code behaves exactly like the original?</strong> In the <a href="/p/en/hns-rust-migration/">earlier case</a>, Anthropic used its running Python service as the answer key. The two tools below turn that answer key into a <em>recording</em>. They run the original program for real, save its inputs and outputs, and check whether the Rust code reproduces that recording exactly.</p>
+
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th></th><th>Rust Anything</th><th>Fast Anything</th></tr></thead>
+    <tbody>
+    <tr><td>Repository</td><td><a href="https://github.com/erkamyaman/rust-anything" target="_blank" rel="noopener">github.com/erkamyaman/rust-anything</a></td><td><a href="https://github.com/EL4CTEO/fast-anything" target="_blank" rel="noopener">github.com/EL4CTEO/fast-anything</a></td></tr>
+    <tr><td>Tagline</td><td>"Port your app to Rust and prove it still behaves the same"</td><td>"Don't rewrite it in Rust. Rewrite only the slow 5%"</td></tr>
+    <tr><td>Goal</td><td>Port the whole program</td><td>Replace only the slow functions</td></tr>
+    <tr><td>Install</td><td><code>npm i -g rust-anything</code> or <code>cargo install rust-anything</code></td><td><code>npm i -g @el4cteo/fast-anything</code> or <code>cargo install fast-anything</code></td></tr>
+    <tr><td>Agent integration</td><td><code>rust-anything setup</code> adds it to Claude Code, Codex, Cursor, Gemini CLI and OpenCode; ships an MCP server</td><td>Claude Code plugin, Codex plugin, MCP server, skill</td></tr>
+    <tr><td>License</td><td>MIT or Apache-2.0</td><td>MIT</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Rust Anything — the whole program, one piece at a time</h3>
+<p>Rust Anything does not rebuild a program in one go. It keeps the features running and ports one unit (a function or a module) at a time. The idea is the same as an old migration approach: wrap the legacy system in a new one and replace it bit by bit.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 230" role="img" aria-label="Rust Anything's front-door structure. Requests enter a Rust front door; features already ported are handled by Rust and features not yet ported are passed to the original program. Replay of the recordings stays at 100%, and when the share passed to the original reaches zero, the original is removed and a pure Rust app remains">
+    <text class="d-label" x="360" y="24" text-anchor="middle">The front door takes requests first</text>
+    <rect class="d-box soft" x="20" y="98" width="100" height="44" rx="9"/>
+    <text class="d-label sm" x="70" y="125" text-anchor="middle">Request</text>
+    <line class="d-edge" x1="120" y1="120" x2="152" y2="120"/><polygon class="d-arrow" points="150,116 158,120 150,124"/>
+    <rect class="d-box accent" x="160" y="92" width="170" height="56" rx="9"/>
+    <text class="d-label sm" x="245" y="116" text-anchor="middle">Rust front door</text>
+    <text class="d-sub" x="245" y="134" text-anchor="middle">rust/app</text>
+    <line class="d-edge" x1="330" y1="110" x2="372" y2="72"/><polygon class="d-arrow" points="366,70 376,68 372,77"/>
+    <line class="d-edge" x1="330" y1="130" x2="372" y2="168"/><polygon class="d-arrow" points="366,170 376,172 372,163"/>
+    <rect class="d-box accent" x="380" y="46" width="320" height="44" rx="9"/>
+    <text class="d-label sm" x="540" y="73" text-anchor="middle">Already ported → handled by Rust</text>
+    <rect class="d-box" x="380" y="150" width="320" height="44" rx="9"/>
+    <text class="d-label sm" x="540" y="177" text-anchor="middle">Not yet ported → original program</text>
+    <text class="d-sub" x="360" y="218" text-anchor="middle">Replay stays at 100%; when the share passed to the original hits 0, the original is removed</text>
+</svg>
+<div class="d-cap">Each unit ported shrinks the share that goes to the original. The original serves as the answer key to the end.</div>
+</div>
+
+<p>The flow is easiest to follow through the command names.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Stage</th><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+    <tr><td>Plan</td><td><code>analyze</code>, <code>profile</code></td><td>Only reports: a plan ranking what to port first, and where time goes under real load. It uses no model, so it spends no tokens</td></tr>
+    <tr><td>Record</td><td><code>record</code>, <code>app record</code></td><td>Runs the original program for real and saves what each call returned, the errors it threw and what it printed. For a server it saves the response to each request; for a CLI it saves the exit code, the output and the files written. It can also record by running the existing tests</td></tr>
+    <tr><td>Front door</td><td><code>app front-door</code>, <code>app wire</code></td><td>Builds a Rust binary that takes over the entry point and connects the ported units one by one</td></tr>
+    <tr><td>Compare</td><td><code>diff</code>, <code>fuzz</code>, <code>app replay</code></td><td>Runs every recorded case again on the Rust side and compares. It also feeds new inputs that were never recorded to both sides</td></tr>
+    <tr><td>Verdict</td><td><code>gate</code></td><td>The definition of "done". Every recorded case must match, and the code must pass format, lint, tests, an <code>unsafe</code> check, an empty-stub check, and a check that recorded answers were not pasted into the code</td></tr>
+    <tr><td>Switch</td><td><code>enable</code>/<code>disable</code>, <code>app lift</code></td><td>Routes calls to Rust or back. Once nothing is passed to the original, it leaves a pure Rust app</td></tr>
+    </tbody>
+</table>
+</div>
+
+<p>Two things stand out. First, <strong>side effects are compared too.</strong> Rust code that forgets to send a webhook or an email has to fail. So outgoing calls and mail go to fake receivers that record them, and the database state is saved per request for comparison. Second, <strong>behavior a person corrects is kept as a rule.</strong> A rule written with <code>rules --add</code> goes into every later instruction given to the agent. It is the same device as the memory loop in the earlier case, where review comments piled up in a rules file.</p>
+
+<p>Two of the measurements the author published are shown here: running part of Prettier, a code formatter, after porting it, and porting json-server, a lightweight mock server, in full.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 196" role="img" aria-label="Measurements by the author of Rust Anything. Running Prettier separately for each file, processing 2,360 files dropped from 128.6s for the original to 6.9s for Rust, about 19× faster. json-server idle memory dropped from 74MB for the original to 3.5MB for Rust">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Author's measurements: gray is the original, colored bars are Rust</text>
+    <text class="d-label sm" x="20" y="60" text-anchor="start">Prettier, 2,360 files</text>
+    <rect class="d-node dim" x="220" y="48" width="400" height="16" rx="3"/>
+    <text class="d-label sm" x="630" y="61" text-anchor="start">128.6s</text>
+    <rect class="d-node" x="220" y="70" width="22" height="16" rx="3"/>
+    <text class="d-label sm" x="252" y="83" text-anchor="start">6.9s (about 19×)</text>
+    <text class="d-label sm" x="20" y="128" text-anchor="start">json-server idle memory</text>
+    <rect class="d-node dim" x="220" y="116" width="400" height="16" rx="3"/>
+    <text class="d-label sm" x="630" y="129" text-anchor="start">74MB</text>
+    <rect class="d-node" x="220" y="138" width="19" height="16" rx="3"/>
+    <text class="d-label sm" x="249" y="151" text-anchor="start">3.5MB</text>
+    <text class="d-sub" x="360" y="184" text-anchor="middle">Prettier was started as a new process per file. Measured warm inside one process, it was about 4.2×</text>
+</svg>
+<div class="d-cap">Source: docs/real-world.md in the rust-anything repository. Under different measurement conditions the speedup changes a lot.</div>
+</div>
+
+<p>Read the numbers together with their conditions. Prettier's 19× comes from starting the program fresh for every file, so Node's startup time makes up a large share. Measured repeatedly inside one process over the same 2,360 files, it goes from 600ms to 143ms, about 4.2×. The memory figure is also at idle; with a database of 10,000 posts loaded, 94MB became 41MB. The author publishes a per-language table that separates "ported real code written by someone else end to end" (verified) from "checked only with test code inside the repository" (tested). TypeScript/JavaScript, Python, Go, Ruby, Java, C, C# and PHP are in the first group; Kotlin, PowerShell and Swift are in the second.</p>
+
+<h3>Fast Anything — replace only the slow 5%</h3>
+<p>Even when a whole program feels slow, most of the run time often goes to a few functions. Fast Anything finds only those few and rewrites them in Rust. The rest of the code stays as it is and calls the Rust functions from the original language. It swaps one function at a time, and every swap can be undone at any moment.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="The six steps of Fast Anything. 1 Run the program and time each function. 2 Pick functions that are slow and portable. 3 Record up to 500 real calls to that function. 4 Keep one case in five hidden from the agent. 5 Replay the Rust code against every recording and edge case and measure its speed. 6 Turn it on only when the results match and it is faster">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Find, record, hide, compare</text>
+    <rect class="d-box" x="20" y="44" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="125" y="68" text-anchor="middle">1. Time each function</text>
+    <text class="d-sub" x="125" y="88" text-anchor="middle">scan</text>
+    <line class="d-edge" x1="230" y1="72" x2="247" y2="72"/><polygon class="d-arrow" points="245,68 253,72 245,76"/>
+    <rect class="d-box" x="255" y="44" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="360" y="68" text-anchor="middle">2. Slow, portable functions</text>
+    <text class="d-sub" x="360" y="88" text-anchor="middle">ranked by time, portability</text>
+    <line class="d-edge" x1="465" y1="72" x2="482" y2="72"/><polygon class="d-arrow" points="480,68 488,72 480,76"/>
+    <rect class="d-box" x="490" y="44" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="595" y="68" text-anchor="middle">3. Up to 500 real calls</text>
+    <text class="d-sub" x="595" y="88" text-anchor="middle">port — record inputs, results</text>
+    <line class="d-edge" x1="595" y1="100" x2="595" y2="122"/><polygon class="d-arrow" points="591,120 595,128 599,120"/>
+    <rect class="d-box accent" x="490" y="130" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="595" y="154" text-anchor="middle">4. Hide one case in five</text>
+    <text class="d-sub" x="595" y="174" text-anchor="middle">a test the agent never sees</text>
+    <line class="d-edge" x1="490" y1="158" x2="473" y2="158"/><polygon class="d-arrow" points="475,154 467,158 475,162"/>
+    <rect class="d-box accent" x="255" y="130" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="360" y="154" text-anchor="middle">5. Replay all + time it</text>
+    <text class="d-sub" x="360" y="174" text-anchor="middle">verify — edge cases included</text>
+    <line class="d-edge" x1="255" y1="158" x2="238" y2="158"/><polygon class="d-arrow" points="240,154 232,158 240,162"/>
+    <rect class="d-box" x="20" y="130" width="210" height="56" rx="9"/>
+    <text class="d-label sm" x="125" y="154" text-anchor="middle">6. On only if same + faster</text>
+    <text class="d-sub" x="125" y="174" text-anchor="middle">enable / disable</text>
+    <text class="d-sub" x="360" y="206" text-anchor="middle">The agent does the porting; the tool does the comparing and the verdict</text>
+</svg>
+<div class="d-cap">Step 4 is the core of this tool. Code fitted only to the cases the agent was shown gets caught on the hidden ones.</div>
+</div>
+
+<p>Here are the checks one by one.</p>
+<ul>
+    <li><strong>Real calls as the answer key.</strong> It records the inputs and results of up to 500 actual calls to the function. To these it adds edge cases answered directly by the original (NaN, positive and negative infinity, −0.0, empty values, non-ASCII characters such as Korean, larger inputs).</li>
+    <li><strong>A hidden test set.</strong> One recorded case in five (20%) is not shown to the agent. Code rigged to pass only the cases it was shown is exposed here. It is the same idea as holding out validation data that was not used for training in machine learning.</li>
+    <li><strong>On only if faster.</strong> Even when every case matches, a function stays off if a single call is slower. With <code>FAST_ANYTHING_DISABLE=1</code> the original runs at any time.</li>
+    <li><strong>Cross the boundary only once.</strong> It ports the outermost loop it can, whole. The design avoids the trap from the earlier case, where Anthropic lost its gains by crossing the language boundary three times per token.</li>
+</ul>
+
+<p>These are the results the author published. Each is an example written per language for the same task, grouping items with similar names (fuzzy dedupe); only C uses a different example.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="Measurements by the author of Fast Anything, speedup in whole-program run time. Python 116× (4.91s to 42ms), PHP 55×, Go 21×, TypeScript 20×, Ruby 14×, C# 13×, C 3.4×, Java 3×, C++ 2.7×">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Whole-program run time: how many times faster</text>
+    <text class="d-label sm" x="20" y="58" text-anchor="start">Python</text>
+    <rect class="d-node" x="130" y="46" width="464" height="16" rx="3"/>
+    <text class="d-label sm" x="604" y="59" text-anchor="start">116×</text>
+    <text class="d-label sm" x="20" y="84" text-anchor="start">PHP</text>
+    <rect class="d-node" x="130" y="72" width="220" height="16" rx="3"/>
+    <text class="d-label sm" x="360" y="85" text-anchor="start">55×</text>
+    <text class="d-label sm" x="20" y="110" text-anchor="start">Go</text>
+    <rect class="d-node" x="130" y="98" width="84" height="16" rx="3"/>
+    <text class="d-label sm" x="224" y="111" text-anchor="start">21×</text>
+    <text class="d-label sm" x="20" y="136" text-anchor="start">TypeScript</text>
+    <rect class="d-node" x="130" y="124" width="80" height="16" rx="3"/>
+    <text class="d-label sm" x="220" y="137" text-anchor="start">20×</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">Ruby</text>
+    <rect class="d-node" x="130" y="150" width="56" height="16" rx="3"/>
+    <text class="d-label sm" x="196" y="163" text-anchor="start">14×</text>
+    <text class="d-label sm" x="20" y="188" text-anchor="start">C#</text>
+    <rect class="d-node" x="130" y="176" width="52" height="16" rx="3"/>
+    <text class="d-label sm" x="192" y="189" text-anchor="start">13×</text>
+    <text class="d-label sm" x="20" y="214" text-anchor="start">C</text>
+    <rect class="d-node b" x="130" y="202" width="14" height="16" rx="3"/>
+    <text class="d-label sm" x="154" y="215" text-anchor="start">3.4×</text>
+    <text class="d-label sm" x="20" y="240" text-anchor="start">Java</text>
+    <rect class="d-node b" x="130" y="228" width="12" height="16" rx="3"/>
+    <text class="d-label sm" x="152" y="241" text-anchor="start">3× (11× for the function alone)</text>
+    <text class="d-label sm" x="20" y="266" text-anchor="start">C++</text>
+    <rect class="d-node b" x="130" y="254" width="11" height="16" rx="3"/>
+    <text class="d-label sm" x="151" y="267" text-anchor="start">2.7×</text>
+    <text class="d-sub" x="360" y="292" text-anchor="middle">Bar length is proportional to the speedup. The faster the original language, the less there is to gain</text>
+</svg>
+<div class="d-cap">Source: the Results table in the fast-anything README (i5-10500, Windows 11; C and C++ on GitHub Actions Linux). Python goes from 4.91s → 42ms.</div>
+</div>
+
+<p>What to take from this table is not the top speedup but <strong>why the speedups differ</strong>. The gain is large in slow interpreted languages such as Python, PHP and Ruby, and small in languages that are already fast, such as C, C++ and Java. Java's 3× is for the whole program; the replaced function alone is 11× faster. The rest is JVM startup time. The Rust side also uses every CPU core, so the speedup depends on the machine's thread count. In an independent reproduction the author cites, the same Python example on a 16-thread machine went from 5.23s to 16ms, or 337×. The way to use this tool is to measure "where it got faster, and by how much" on your own program rather than trusting the numbers themselves. <code>bench</code> measures the whole app as the original and as the Rust version, and also shows the difference between two runs of the same version (measurement noise).</p>
+
+<p>In Claude Code it can be used right away as a plugin.</p>
+<pre><code>/plugin marketplace add EL4CTEO/fast-anything
+/plugin install fast-anything@fast-anything</code></pre>
+<p>To use it from the command line, put it in front of the command you normally use to run the app.</p>
+<pre><code>npm i -g @el4cteo/fast-anything
+fast-anything go --agent claude -- python app.py</code></pre>
+<p>A function must meet some conditions to be portable. It sits at the top level, returns the same result for the same input, and passes plain data such as numbers, strings, lists and maps. For any other function, <code>scan</code> tells you why it cannot be ported yet.</p>
+
+<h3>Which one to choose</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Situation</th><th>Tool that fits</th><th>Why</th></tr></thead>
+    <tbody>
+    <tr><td>A specific computation is slow and users are waiting on it</td><td>Fast Anything</td><td>Only a few slow functions need replacing; the rest of the code and the team's language stay the same</td></tr>
+    <tr><td>Memory or server cost is the problem, and the system will run for a long time</td><td>Rust Anything</td><td>Costs that the runtime itself carries, such as idle memory or startup time, do not shrink by replacing functions</td></tr>
+    <tr><td>Nobody on the team knows Rust</td><td>Fast Anything first</td><td>Changes are per function, so there is little to review, and turning it off returns to the original</td></tr>
+    <tr><td>The original is still changing</td><td>Rust Anything</td><td><code>app drift</code> reruns the original against the recordings and reports what changed, and a GitHub Action runs <code>gate</code> on every push</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Note that both tools <strong>run the original's real code while recording</strong>. Rust Anything warns you to work on a copy and to connect servers to a test database, and it offers a <code>--sandbox</code> option that records with the network cut off and the repository read-only. Since these tools have an agent write code, it is also wise to decide which agent and model to use and what it may read and run. Rust Anything plans without a model and lets you name a strong model only for the porting, as in <code>--agent "claude --model &lt;model&gt;"</code>.</p>
+
+<h3>Reading it alongside the earlier case</h3>
+<p>Here is how the three-layer verification loop from the <a href="/p/en/hns-rust-migration/">Anthropic case</a> maps onto the two tools.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Anthropic case</th><th>Rust Anything</th><th>Fast Anything</th></tr></thead>
+    <tbody>
+    <tr><td>The running Python service is the answer key</td><td><code>record</code>/<code>app record</code> records the original's responses, output and side effects</td><td>Records up to 500 real calls + edge cases</td></tr>
+    <tr><td>Inner loop: local checks under 1s</td><td><code>diff</code>/<code>gate</code></td><td><code>verify</code></td></tr>
+    <tr><td>Outer loop: checking real traffic after deploy</td><td><code>app replay</code>/<code>app drift</code>, <code>gate</code> on every push</td><td><code>bench</code> compares the whole app with the original</td></tr>
+    <tr><td>Memory loop: human corrections become rules</td><td><code>rules --add</code></td><td>No equivalent</td></tr>
+    <tr><td>Review catches fixes that only force a match</td><td><code>gate</code> checks whether recorded answers were pasted in</td><td>A hidden test set of 20%</td></tr>
+    <tr><td>Three boundary crossings per token → port it whole</td><td>Porting everything is the goal</td><td>Ports the outermost loop and crosses the boundary once</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Anthropic built these devices itself, fitted to its own service. The two tools package the same ideas for general use. The difference is the size of the answer key. Production traffic contains every case users actually send, while a recording contains only the cases that were recorded. That is why both tools have a way to generate inputs outside the recording (<code>fuzz</code>, edge cases).</p>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The features, commands and figures of both tools were taken from each repository's documentation, read directly on November 30, 2026 (KST). For Rust Anything: the <a href="https://github.com/erkamyaman/rust-anything" target="_blank" rel="noopener">README</a>, <a href="https://github.com/erkamyaman/rust-anything/blob/main/docs/STATUS.md" target="_blank" rel="noopener">docs/STATUS.md</a> (verification status per language) and <a href="https://github.com/erkamyaman/rust-anything/blob/main/docs/real-world.md" target="_blank" rel="noopener">docs/real-world.md</a> (Prettier on 2,360 files, 128.6s → 6.9s; 4.2× in-process; json-server idle memory 74MB → 3.5MB and 94MB → 41MB with 10,000 posts). For Fast Anything: the <a href="https://github.com/EL4CTEO/fast-anything" target="_blank" rel="noopener">README</a> (500 calls, one case in five hidden, the Results table, the 337× independent reproduction). <strong>All figures were measured by the authors on their own examples, and this wiki has not reproduced them.</strong> Both repositories have several copies (forks) with the same name, so when installing, check that you are using the original at the addresses above. Rust Anything's star count (about 11,000 at the end of November 2026) was checked on a third-party tracking site rather than GitHub, so it is given as an approximation. The figures and date of the Anthropic case (published November 25, 2026) follow the sources of the <a href="/p/en/hns-rust-migration/">earlier page</a>. The release dates and order of the two tools, and user reviews, could not be confirmed from primary sources and were left out of the text. The diagrams and charts were drawn by this wiki from the figures above, and the "Which one to choose" and "Reading it alongside the earlier case" tables are this wiki's interpretation.</p>
+</article>
+<p class="pr-meta"><span class="pr-k">Section</span> AI · Claude · Code · Harness &middot; <span class="pr-k">Created</span> 2026-11-30 &middot; <span class="pr-k">Updated</span> 2026-11-30</p>
+
+<nav class="pr-rel"><h2>Related documents</h2>
+<ul><li><a href="/p/en/hns-rust-migration/">A Production Service as the Verifier — How Anthropic Moved Its Messages API to Rust</a></li><li><a href="/p/en/hns-usecases/">Uses and Extensions — Cases, Harness 100, Tools</a></li><li><a href="/p/en/sks-graphify/">graphify — A Skill That Turns a Codebase into a Knowledge Graph So Agents Query Instead of Grep</a></li><li><a href="/p/en/hns-evidence/">Evidence That the Harness Moves the Score — Reading Microsoft&#x27;s White Paper Alongside RHO and HarnessPro</a></li></ul>
+</nav>
+</body>
+</html>
