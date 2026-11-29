@@ -18,6 +18,14 @@
    {
     "target": "kgs-views",
     "evidenceRef": "Concept curation and edge determination rules — precedes reading hubs and bridges in views"
+   },
+   {
+    "target": "kgs-accuracy",
+    "evidenceRef": "The accuracy page's related-block section assumes the rarity weighting and judging rule from How Documents Connect (inside a folder two concepts or one rare one, across folders three or two including a rare one) and measures precision and cross-folder recall under that rule"
+   },
+   {
+    "target": "sks-graphify",
+    "evidenceRef": "Section 7 of the graphify article compares graphify's edge principles with this wiki's three layers explained in How Documents Connect (shared concepts, citation backlinks, typed relations), assuming a reader who knows them"
    }
   ]
  },
@@ -40,6 +48,14 @@
    {
     "target": "kgs-plugin",
     "evidenceRef": "The machine-readable layer — a prerequisite for understanding the engine packaging in plugin"
+   },
+   {
+    "target": "kgs-accuracy",
+    "evidenceRef": "What the accuracy page measures is the machine-readable layer defined in How AI Reads This Wiki — traversal recall is measured on the premise that the related block is the same related an AI follows in knowledge-graph.json"
+   },
+   {
+    "target": "news-20261030-ai-training-optout",
+    "evidenceRef": "The 'This wiki's case' section of the AI-training opt-out article leaves the background that robots.txt is generated from the knowledge index to How AI Reads This Wiki and explains only the change that added the token group to the generator"
    }
   ]
  },
@@ -70,14 +86,6 @@
   "detail": "Measures how often this wiki's site search and related-pages block get it right today, for a wiki that calls itself RAG-ready and ships its engine as a plugin, prompted by Claude Marketplace widening into a catalog of about 2,000 items on 23 September and by a comment the same day on Karpathy's LLM Wiki gist asking whether anyone had benchmarked its claims. Search was measured by calling the screen's own searchDocs() in a headless browser against two query sets: 48 frozen queries committed before the current engine was built (the headline numbers) and 107 tuning queries frozen before results but consulted while refining the engine (reference only). The engine strips punctuation and Korean endings and particles from each piece, adds English stems, cuts Japanese into katakana and kanji runs and drops question words, then looks in three passes: every piece, then without dead pieces, then half or more, with a partial-results notice on the last two. Word and content-word queries all landed in the top three in both sets; on the frozen set, sentences put the answer in the top eight 93.8% of the time in Korean and 75% in English and Japanese, and no query came back empty. Of 36 Korean sentences, 15 were answered in pass 1, 9 in pass 2 and 12 in pass 3, with pass 2 weakest at 4 of 9, because the dead piece it discards is usually the conjugated verb carrying the meaning and only common nouns remain. Different wording (company server versus self-hosting) and neighbours that match more pieces also cause misses. Of 199 related edges, 47.2% are backed by a body link or typed relation and the other 105 were judged related 63, weak 38, unrelated 4, for strict precision of 78.9% and 2.0% dead ends. But only 32.9% of authors' body links sit at one hop, and 14.8% of those crossing folders, the price of requiring three shared concepts (or two including a rare one) across folders; three pages alone in their folders have an empty related block. On two-page questions the related block lifts the tuning set from 25% to 75% but adds nothing on the frozen set, and 18 of the 20 pairs sit in one folder. The harness, queries and judgments are public in tools/eval/; the judgments were made by the AI that wrote the page",
   "relations": [
    {
-    "target": "kgs-ai-layer",
-    "evidenceRef": "What is measured is the machine-readable layer that page defines — traversal recall is measured on the premise that the related block is the same related an AI follows in knowledge-graph.json"
-   },
-   {
-    "target": "kgs-edges",
-    "evidenceRef": "The related-block section assumes that page's rarity weighting and its judging rule (inside a folder two concepts or one rare one, across folders three or two including a rare one) and measures precision and cross-folder recall under that rule"
-   },
-   {
     "target": "wr-knowledge-vault",
     "evidenceRef": "The need for the question-answering entrance that page proposes in its conclusion is backed by the measurement that more than half of Korean sentence queries return partial matches and that the remaining misses come from conjugated verbs and mismatched wording"
    }
@@ -99,6 +107,10 @@
    {
     "target": "tip-beginner",
     "evidenceRef": "Assumes the basics of slash commands, CLAUDE.md and plan mode; the beginner tips build habits on top (/init, /context, /compact)"
+   },
+   {
+    "target": "claude-ship",
+    "evidenceRef": "The /ship section of the Claude Ship article assumes Claude Code is installed and authenticated and goes straight to the command's arguments; the basics are delegated to Getting Started"
    }
   ]
  },
@@ -114,6 +126,26 @@
    {
     "target": "news-20260814-auto-mode-stateless-mcp",
     "evidenceRef": "Read after the MCP server concept and permission model — covers the stateless turn of the 2026-07-28 spec and the auto-mode default"
+   },
+   {
+    "target": "claude-ship",
+    "evidenceRef": "In the Claude Ship article, changing Steward's behavior through .claude/skills/steward/SKILL.md and turning it off with skillOverrides presuppose the skill and hook concepts from Extending Claude Code"
+   },
+   {
+    "target": "plc-popular-2026h2",
+    "evidenceRef": "The introduction of the popular-plugins article glosses skills, commands, subagents, hooks and MCP servers in one line each, leaves their definitions to Extending Claude Code, and moves on to which parts the top plugins are made of"
+   },
+   {
+    "target": "sks-graphify",
+    "evidenceRef": "Section 4 of the graphify article, on the PreToolUse hook and the MCP server (graphify-mcp), goes straight into behavior, assuming the hook and MCP concepts from Extending Claude Code"
+   },
+   {
+    "target": "news-20260904-model-doors",
+    "evidenceRef": "The section of Doors on the Model on conditions attached to the call assumes a reader who already knows tool_choice, tool definitions and system messages, and covers only what changed — tool use itself is left to Extending Claude Code"
+   },
+   {
+    "target": "claude-md-intent",
+    "evidenceRef": "In the intent.md article, two of the four ways to wire intent.md to an agent are a skill and a hook; how those two work is left to Extending Claude Code"
    }
   ]
  },
@@ -124,21 +156,9 @@
   "detail": "Explains Claude Ship, released by Anthropic on November 23, 2026, from the official docs. Once a pull request is open, three agents take it to merge. Code Review posts findings in four steps (find, verify, rank, post) with three severities (important, nit, pre-existing) and three depths (Quick, Standard, Deep). PR Steward fixes failing checks, conflicts and review comments and pushes again, but cannot approve or merge. Claude Approvals decides from rules in .claude/approvals.yml who must approve and how many, starting in observe mode and moving to enforce. On the developer side, one /ship line in Claude Code bundles commit, push, PR creation and Steward watching; on the organization side the page gives the rollout order (Code Review, then Steward in manual mode, then Approvals observe, then enforce) and two starter policy files that replace CODEOWNERS. Advantages (shorter review queues, automated fix loops, policy as code, measured placement of human approvals) are set against cautions (Team and Enterprise beta only, no ZDR or HIPAA, the scope of a bot's approval rights, monthly limits and per-repo spend caps, vendor-measured numbers), and the flow is compared with this wiki's own PR process.",
   "relations": [
    {
-    "target": "welcome",
-    "type": "prerequisite",
-    "evidenceRef": "The /ship section assumes Claude Code is installed and authenticated and goes straight to the command's arguments; the basics are delegated to Getting Started",
-    "source": "human"
-   },
-   {
     "target": "news-20260820-who-makes-the-call",
     "type": "example-of",
     "evidenceRef": "Approvals' design, where a rules file decides how many approval seats are needed, is the productized case of that article's thesis that judgment moves from conversation to rules, and section 6 points to it",
-    "source": "human"
-   },
-   {
-    "target": "skills",
-    "type": "prerequisite",
-    "evidenceRef": "Changing Steward's behavior through .claude/skills/steward/SKILL.md and turning it off with skillOverrides presuppose the skill and hook concepts",
     "source": "human"
    }
   ]
@@ -155,6 +175,10 @@
    {
     "target": "hns-overview",
     "evidenceRef": "The overview previews the harness session as the next step — harness assumes the basics"
+   },
+   {
+    "target": "claude-md-intent",
+    "evidenceRef": "The intent.md article's section on how it differs from CLAUDE.md assumes a reader who already knows where CLAUDE.md sits and how far it applies, as covered in the tutorial's Basics part, and covers only the difference in layer from intent.md"
    }
   ]
  },
@@ -195,7 +219,13 @@
  {
   "name": "ccb-manage",
   "title": "Operations — Usage, Sessions & Wrap-up",
-  "summary": "/usage, /context, compact, resuming sessions, /insight and handy skills — operating habits for the long run, and the course wrap-up"
+  "summary": "/usage, /context, compact, resuming sessions, /insight and handy skills — operating habits for the long run, and the course wrap-up",
+  "relations": [
+   {
+    "target": "news-20260901-whose-usage",
+    "evidenceRef": "The section of Who Is Spending My Limit on the harness reporting what it spent assumes a reader who already knows /usage, sessions and the prompt cache, and covers only what changed — the operating screens themselves are left to the tutorial's Operations part"
+   }
+  ]
  },
  {
   "name": "skl-overview",
@@ -209,6 +239,18 @@
    {
     "target": "hns-overview",
     "evidenceRef": "The overview points to the harness as the next course — harness assumes skill understanding"
+   },
+   {
+    "target": "sks-im-not-ai",
+    "evidenceRef": "The im-not-ai article delegates what a skill physically is (one markdown file in a folder) to What Skills Are and builds the install/trigger explanation on top of it"
+   },
+   {
+    "target": "sks-dews-sourcegraph",
+    "evidenceRef": "The dews-sourcegraph article skips what a skill physically is and how it triggers, covering only folder merging and invocation — it delegates the question of what a skill is to What Skills Are"
+   },
+   {
+    "target": "sks-graphify",
+    "evidenceRef": "The graphify article does not cover what a skill is or how it triggers, only the SKILL.md that graphify install places and how it is invoked; what a skill is is delegated to What Skills Are"
    }
   ]
  },
@@ -220,13 +262,23 @@
    {
     "target": "skl-install",
     "evidenceRef": "Assumes structure and mechanics; the next chapter moves to install, security, and creating"
+   },
+   {
+    "target": "sks-popular-2026h2",
+    "evidenceRef": "The introduction of the popular-skills article states in one line that the frontmatter description decides when a skill is pulled in, leaves the mechanics to How Skills Are Built and How They Work, and moves on to rankings and usage"
    }
   ]
  },
  {
   "name": "skl-install",
   "title": "Installing, Securing, and Creating Skills",
-  "summary": "Install and use skills, face the execution-permission risk, build your own with skill-creator — closing with the engineering layers and Q&A"
+  "summary": "Install and use skills, face the execution-permission risk, build your own with skill-creator — closing with the engineering layers and Q&A",
+  "relations": [
+   {
+    "target": "sks-popular-2026h2",
+    "evidenceRef": "The 'What to check' section of the popular-skills article only notes that skills run with the agent's permissions and leaves how to check what a skill runs and where it connects to Installing, Securing, and Creating Skills"
+   }
+  ]
  },
  {
   "name": "skl-mcp-skills",
@@ -288,6 +340,14 @@
    {
     "target": "hns-install",
     "evidenceRef": "Assumes the definition and anatomy; the next chapter moves to the install–run–review practice"
+   },
+   {
+    "target": "hns-evidence",
+    "evidenceRef": "The introduction of the harness-evidence article explicitly leaves the definition and anatomy of a harness to What a Harness Is and goes straight to the three sources' numbers"
+   },
+   {
+    "target": "news-20260922-harness-catalog",
+    "evidenceRef": "The opening of the harness-catalog article sums a harness up in one line as the runtime that closes the loop between a stateless model and the outside world, leaves the anatomy to What a Harness Is, and moves straight to the problem of choosing one"
    }
   ]
  },
@@ -324,10 +384,6 @@
   "summary": "Three sources from the second half of 2026 that put numbers on the claim that the harness decides results. Microsoft's white paper (pass rates up 10.8 and 22.1 points from swapping only the harness), RHO (SWE-Bench Pro 59% to 78%) and HarnessPro are set against the Scaffold Effect counter-evidence.",
   "detail": "Three sources from the second half of 2026 that put numbers on the claim that the harness decides results, read side by side. Microsoft's November 9 white paper swapped only the harness, keeping model and tasks fixed, and reports pass-rate gains of 10.8 points on GPT-5.5 Chat and 22.1 on Claude Opus 4.8 while swapping the model barely moved anything: retries after a failed tool call in 84–91% of cases versus under 7%, about twice the calls yet 15–21% lower input cost thanks to caching (83–88% of input). In academia, RHO (City University of Hong Kong and Microsoft Research Asia, Findings of EMNLP 2026) ran coreset selection, group rollout and self-preference selection on past traces alone, with no ground-truth labels, taking SWE-Bench Pro from 59% to 78%; its successor HarnessPro runs that loop recursively, puts cost on the second axis and picks Lite, Medium and Heavy harnesses from the Pareto frontier (Heavy +2.0 points at −26% cost over RHO, Medium −1 point at −53%). The repositories were cloned to see what an evolved harness actually contains (profile selector, call budgets, output compaction, disabled features, verification scripts); the reported Tsinghua affiliation appears only in press and is not asserted. The counter-evidence of the Scaffold Effect paper (40× token spread, 0–8 point pass-rate spread) sits alongside, with the conclusion that pass rate and tokens must be reported together",
   "relations": [
-   {
-    "target": "hns-overview",
-    "evidenceRef": "The introduction explicitly leaves the definition and anatomy of a harness to that page and goes straight to the three sources' numbers"
-   },
    {
     "target": "hns-kitchen",
     "evidenceRef": "The end of section 3 sets the contents of HarnessPro's evolved harness (reasoning-effort table, call budgets, output trimming, verification scripts) against the three harness elements that page lays out, as the same slots with numbers attached — outside measurement backing that page's structural claim"
@@ -492,17 +548,7 @@
   "name": "plc-popular-2026h2",
   "title": "Popular Plugins of H2 2026 — The Top of the Official Directory, and How to Use Them",
   "summary": "The most-installed plugins in the official Claude plugin directory (271 plugins) on October 23, 2026, checked against the files in their source repositories. It covers which parts (skills, commands, agents, hooks, MCP) make up Code Review, Context7, Playwright and others, and how to use each.",
-  "detail": "The most-installed plugins in the official Claude plugin directory (271 plugins) on October 23, 2026, checked against the plugin.json, README, command, agent and hook files in their source repositories such as anthropics/claude-plugins-official, and laid out with source cards, a real run screen, four diagrams and three tables. Ten of the top fifteen were made by Anthropic; the rest are Superpowers and MCP plugins (Context7, Playwright, GitHub, Vercel). A plugin bundles skills, commands, agents, hooks and MCP, so which parts it uses decides how you use it (a composition map). Covered: Code Review (four agents check CLAUDE.md compliance, bugs and git history separately, and findings under confidence 80 are dropped), Context7 (current-version docs through a remote MCP's resolve-library-id and query-docs; 'use context7'), Code Simplifier (an Opus agent that tidies only recent changes while preserving behavior), Playwright (an accessibility-tree MCP; Microsoft says CLI plus skills uses fewer tokens for coding agents), GitHub (a remote MCP whose token permissions are the agent's permissions), CLAUDE.md Management (claude-md-improver scoring and /revise-claude-md), Feature Dev (seven phases with questions after exploration, three agents), Security Guidance (three layers: pattern warnings on edit, LLM diff review at turn end, agentic review on commit) and Ralph Loop (a Stop hook that feeds the same prompt back until a completion phrase or max iterations); the top two are handed to the skills article",
-  "relations": [
-   {
-    "target": "sks-popular-2026h2",
-    "evidenceRef": "The ranking section hands the top two (Frontend Design, Superpowers), which are skills inside, to that article and starts from third place"
-   },
-   {
-    "target": "skills",
-    "evidenceRef": "The introduction glosses skills, commands, subagents, hooks and MCP servers in one line each, leaves their definitions to that document, and moves on to which parts the top plugins are made of"
-   }
-  ]
+  "detail": "The most-installed plugins in the official Claude plugin directory (271 plugins) on October 23, 2026, checked against the plugin.json, README, command, agent and hook files in their source repositories such as anthropics/claude-plugins-official, and laid out with source cards, a real run screen, four diagrams and three tables. Ten of the top fifteen were made by Anthropic; the rest are Superpowers and MCP plugins (Context7, Playwright, GitHub, Vercel). A plugin bundles skills, commands, agents, hooks and MCP, so which parts it uses decides how you use it (a composition map). Covered: Code Review (four agents check CLAUDE.md compliance, bugs and git history separately, and findings under confidence 80 are dropped), Context7 (current-version docs through a remote MCP's resolve-library-id and query-docs; 'use context7'), Code Simplifier (an Opus agent that tidies only recent changes while preserving behavior), Playwright (an accessibility-tree MCP; Microsoft says CLI plus skills uses fewer tokens for coding agents), GitHub (a remote MCP whose token permissions are the agent's permissions), CLAUDE.md Management (claude-md-improver scoring and /revise-claude-md), Feature Dev (seven phases with questions after exploration, three agents), Security Guidance (three layers: pattern warnings on edit, LLM diff review at turn end, agentic review on commit) and Ralph Loop (a Stop hook that feeds the same prompt back until a completion phrase or max iterations); the top two are handed to the skills article"
  },
  {
   "name": "dzp-overview",
@@ -645,7 +691,13 @@
   "name": "news-20260724-claude-opus-5",
   "title": "Claude Opus 5 — A Near-Fable at Half the Price Has Arrived",
   "summary": "A cross-verified account of Anthropic's Claude Opus 5 launch on 2026-07-24, from the official announcement and press reports. At $5/$25 it lands within 0.5% of Fable 5's CursorBench 3.2 max peak at half the cost per task, and it covers a long-horizon agentic demo and flags unconfirmed claims.",
-  "detail": "A cross-verified account of Anthropic's 2026-07-24 Claude Opus 5 launch from the official announcement and multiple press reports — at $5/$25 it lands within 0.5% of Fable 5's CursorBench 3.2 max peak at half the cost per task, with Frontier-Bench 43.3%, OSWorld 2.0 on ⅓ the budget and 3× on ARC-AGI 3, a long-horizon agentic demo that wrote its own CV pipeline to rebuild FreeCAD 3D when it could not view the drawing, plus the context of the Fable 5 safeguard false-positive controversy and a separation of unconfirmed claims"
+  "detail": "A cross-verified account of Anthropic's 2026-07-24 Claude Opus 5 launch from the official announcement and multiple press reports — at $5/$25 it lands within 0.5% of Fable 5's CursorBench 3.2 max peak at half the cost per task, with Frontier-Bench 43.3%, OSWorld 2.0 on ⅓ the budget and 3× on ARC-AGI 3, a long-horizon agentic demo that wrote its own CV pipeline to rebuild FreeCAD 3D when it could not view the drawing, plus the context of the Fable 5 safeguard false-positive controversy and a separation of unconfirmed claims",
+  "relations": [
+   {
+    "target": "news-20260904-model-doors",
+    "evidenceRef": "The pricing section of Doors on the Model repeats the official guidance to start most workloads on Opus 5 and move to Fable 5.1 when that falls short, which rests on the price-and-character comparison the Claude Opus 5 article set up"
+   }
+  ]
  },
  {
   "name": "news-20260709-ai-2040-plan-a",
@@ -679,6 +731,22 @@
    {
     "target": "hns-usecases",
     "evidenceRef": "External evidence that supports and updates hns-tools' description of auto mode (it stops asking for permission each time) — the default-change notice and what the hard denies and injection screening actually do"
+   },
+   {
+    "target": "news-20260816-claude-code-selfhosted",
+    "evidenceRef": "The self-hosting article's section on why these belong together takes the auto-mode default change covered in Defaults That Stop Asking (moving the decision into rules) as given and reads that week's releases as the next step in the same direction"
+   },
+   {
+    "target": "news-20260820-who-makes-the-call",
+    "evidenceRef": "The section on why these belong together in Who Gets to Make the Call starts its argument from the auto-mode default covered in Defaults That Stop Asking (the decision moving from conversation to rules)"
+   },
+   {
+    "target": "news-20261014-ledger-write-mcp",
+    "evidenceRef": "The opening of the Digits Write MCP article defines MCP in one line as the standard protocol agents use to call outside systems as tools, leaves recent changes to the spec to Defaults That Stop Asking, and moves straight to the read-only versus write question for accounting and ERP servers"
+   },
+   {
+    "target": "news-20261022-claude-duet",
+    "evidenceRef": "The 'What it does alone' section of the Claude Duet article introduces the auto mode classifier on every Duet action only as the same safeguard as Claude Code, and leaves how it became the default to Defaults That Stop Asking"
    }
   ]
  },
@@ -688,10 +756,6 @@
   "summary": "Claude Code's self-hosted environments entered public beta on 2026-08-06: on Team and Enterprise plans, the claude self-hosted-runner command turns the organization's infrastructure into the session execution layer. Read with the same week's releases, it shows control moving to the organization.",
   "detail": "Claude Code's self-hosted environments opened as a public beta on 2026-08-06 — Team and Enterprise plans, and one command from v2.1.224, claude self-hosted-runner, turns your organization's infrastructure into the session execution layer (fixed and on-demand modes, disabled by default with admin opt-in, ZDR organizations excluded). Together with the same week's GitLab MR support (--worktree takes MR URLs and detects self-hosted instances), auto-continue (automatic resumption when the limit window resets, 8/14), and the Compliance API expansion, the piece reads them as one current: control over where sessions run, what they target, and when they work moves to the organization",
   "relations": [
-   {
-    "target": "news-20260814-auto-mode-stateless-mcp",
-    "evidenceRef": "The section on why these belong together takes the auto-mode default change (moving the decision into rules) as given and reads this week's releases as the next step in the same direction"
-   },
    {
     "target": "tip-advanced",
     "evidenceRef": "Release evidence behind Tip 21 (worktrees) on GitLab MR support and Tip 23 (scheduling and routines) on auto-continue"
@@ -708,10 +772,6 @@
   "summary": "Four announcements from the second week of August (Claude Tag, Grok Bot, Cursor Origin, GPT-5.6-Cyber) framed as the migration of judgment. It asks who decides when to step in, execution approval, code custody and zero-day finding, and concludes that judgment relocates rather than disappears.",
   "detail": "Four announcements from the second week of August, bound into one frame — the migration of judgment. Claude Tag lets the model judge when to step in using whole-channel context (8/13, ~30% more accurate, extra context not counted toward limits); Grok Bot makes execution the default and leaves people only the approvals (8/11 beta, with diverging accounts of its credential-sharing structure); Cursor Origin opened as an opt-out default with no published data terms, leaving the code-custody call empty (8/17, after SpaceX closed the acquisition 8/14); and GPT-5.6-Cyber puts zero-day-finding capability behind a vetted program (Daybreak Red) instead of refusals (8/10, ACCR 95.0% vs 1.5%). After auto mode and self-hosting, the third observation: judgment does not disappear, it relocates",
   "relations": [
-   {
-    "target": "news-20260814-auto-mode-stateless-mcp",
-    "evidenceRef": "The section on why these belong together starts its argument from the auto-mode default (the decision moving from conversation to rules)"
-   },
    {
     "target": "news-20260816-claude-code-selfhosted",
     "evidenceRef": "Supports and extends that article's claim that the point of control moves from the conversation to the environment and its rules, through four scenes (model context, approval escalation, defaults, admission review)"
@@ -739,6 +799,10 @@
    {
     "target": "kgs-edges",
     "evidenceRef": "Explains the property graph (nodes and edges with labels and properties) from the ground up — the background that this wiki's knowledge-graph model page assumes"
+   },
+   {
+    "target": "gdb-onto-concepts",
+    "evidenceRef": "The ontology concepts article delegates knowledge graph / GraphRAG / 'fish with vectors, walk with graphs' concepts to the GraphRAG article and builds the ontology layer on top"
    }
   ]
  },
@@ -758,15 +822,7 @@
   "name": "sks-im-not-ai",
   "title": "im-not-ai (Humanize KR) — An Editing Skill That Erases the AI Tell",
   "summary": "Introduces im-not-ai, an editing skill that removes 33 traces of AI-written text, with blader's humanizer (MIT) as its body. It covers the false-positive safeguards, how it works, installation and invocation, and this wiki's record of passing all 121 indexed documents in 3 languages through it.",
-  "detail": "AI-written text gives itself away through habits, not grammar — an introduction to im-not-ai, an editing skill that finds and removes 33 traces such as inflated significance, aphorism formulas, signposting, fake candor, mechanical rule-of-three, and vague attribution. The body is blader's humanizer (MIT) vendored verbatim; its root is Wikipedia's \"Signs of AI writing\". Covers the equally important false-positive half (judge by clusters of tells, preserve human signals, the author's sample outranks the rules, facts are immutable, respect the genre), the draft → two-question audit → final loop, installation and invocation, and this wiki's field record of passing all 121 indexed documents × 3 languages through it — only about 22 sentences of edits, with the style audit catching factual errors (7→9 views, a table summing wrong) along the way",
-  "relations": [
-   {
-    "target": "skl-overview",
-    "type": "prerequisite",
-    "evidenceRef": "The article delegates what a skill physically is (one markdown file in a folder) to 'What is a Skill' and builds the install/trigger explanation on top of it",
-    "source": "human"
-   }
-  ]
+  "detail": "AI-written text gives itself away through habits, not grammar — an introduction to im-not-ai, an editing skill that finds and removes 33 traces such as inflated significance, aphorism formulas, signposting, fake candor, mechanical rule-of-three, and vague attribution. The body is blader's humanizer (MIT) vendored verbatim; its root is Wikipedia's \"Signs of AI writing\". Covers the equally important false-positive half (judge by clusters of tells, preserve human signals, the author's sample outranks the rules, facts are immutable, respect the genre), the draft → two-question audit → final loop, installation and invocation, and this wiki's field record of passing all 121 indexed documents × 3 languages through it — only about 22 sentences of edits, with the style audit catching factual errors (7→9 views, a table summing wrong) along the way"
  },
  {
   "name": "tip-beginner",
@@ -833,10 +889,8 @@
   "detail": "The concept questions enterprise practitioners ask most, organized as an FAQ — a database is a warehouse storing values while an ontology is a map defining meaning, relations, and rules (Gruber's 'explicit specification of a conceptualization', W3C OWL 2); the four essential components (core concepts, relations, data, rules); the semantic layer as an interpreter between legacy (ERP·CRM·MES) and generative AI (not a migration; Palantir's 'digital twin of an organization' as precedent); why better LLMs still need ontologies (hallucination — OG-RAG's +55% fact recall, a clinical QA study cutting hallucination 63%→1.7%, an ontology query language constraining the LLM's degrees of freedom); and the graph DB as just one of three stores (RDB·vector·graph) an ontology orchestrates",
   "relations": [
    {
-    "target": "gdb-graphrag",
-    "type": "prerequisite",
-    "evidenceRef": "Delegates knowledge graph / GraphRAG / 'fish with vectors, walk with graphs' concepts to the GraphRAG article and builds the ontology layer on top",
-    "source": "human"
+    "target": "gdb-onto-adoption",
+    "evidenceRef": "The ontology adoption article delegates the definitions and principles of ontology and semantic layer to the concepts part and builds cases, ROI, and the build process on top"
    }
   ]
  },
@@ -844,29 +898,13 @@
   "name": "gdb-onto-adoption",
   "title": "How Companies Adopt Ontologies — Cases · ROI · The Four-Step Build",
   "summary": "How companies adopt ontologies in practice. It covers cases from finance, manufacturing and SCM, ROI moving from operating-cost savings to automation to revenue-linked work, four build steps (work selection, data selection, semantic structuring, verification cycle), three-party teams and governance.",
-  "detail": "The practice part following the concepts — industry cases (finance's regulation-change tracing and claim adjudication, manufacturing's causal failure analysis, risk assessment and QMS quality tracing, SCM's inventory cause analysis) and the position as the stage before digital twins; ROI evolving from operating-cost savings to automation to restructuring revenue-linked work (plus the opportunity-cost view of decision speed and quality, traceable grounds); the four build steps of work selection, data selection, semantic structuring, and the verification cycle (success splits on systematizing verification — 'replace human limits with structure'); the three-track staffing of ontology engineer, IT, and domain experts with tool-drafted ontologies verified by experts; governance (terminology, KPIs, ownership, digitizing tacit knowledge) and the living ontology that stores executions and their evaluations; and a starting guide where the company that pays off its 'data debt' first pulls ahead",
-  "relations": [
-   {
-    "target": "gdb-onto-concepts",
-    "type": "prerequisite",
-    "evidenceRef": "Delegates the definitions and principles of ontology and semantic layer to the concepts part and builds cases, ROI, and the build process on top",
-    "source": "human"
-   }
-  ]
+  "detail": "The practice part following the concepts — industry cases (finance's regulation-change tracing and claim adjudication, manufacturing's causal failure analysis, risk assessment and QMS quality tracing, SCM's inventory cause analysis) and the position as the stage before digital twins; ROI evolving from operating-cost savings to automation to restructuring revenue-linked work (plus the opportunity-cost view of decision speed and quality, traceable grounds); the four build steps of work selection, data selection, semantic structuring, and the verification cycle (success splits on systematizing verification — 'replace human limits with structure'); the three-track staffing of ontology engineer, IT, and domain experts with tool-drafted ontologies verified by experts; governance (terminology, KPIs, ownership, digitizing tacit knowledge) and the living ontology that stores executions and their evaluations; and a starting guide where the company that pays off its 'data debt' first pulls ahead"
  },
  {
   "name": "sks-dews-sourcegraph",
   "title": "dews-sourcegraph — A Skill That Hands Internal Code Search to Claude",
   "summary": "The dews-sourcegraph skill lets Claude Code query an in-house SourceGraph instance directly. Because the instance blocks anonymous access with a 401, the skill performs a form login once with Edge or Chrome and caches the session, and the page covers installation, query syntax and prohibitions.",
-  "detail": "A skill that lets Claude Code query an in-house SourceGraph instance directly. A private instance blocks anonymous access with a 401, so an ordinary web-fetch tool reads nothing — this skill performs a browser form login once on its own, using the Edge or Chrome already installed on the machine, and caches the session for reuse, which removes the step of copying cookies out of DevTools. It explains why the downloadable cache browser is avoided (on corporate machines a security agent blocks the ms-playwright executable, and the browser then hangs without even painting a blank page), the install that ends with merging .claude into the project root, three lines in SourceGraph.md and npm install, the standard Sourcegraph query filters, and the local-first rule with the [SG repo/file:line] citation convention. Two prohibitions are nailed down — never commit the credentials file or the session cache, and never retry a failed login, because repeated password failures lock the account. A generalized zip with all organization-specific values stripped is available for download.",
-  "relations": [
-   {
-    "target": "skl-overview",
-    "type": "prerequisite",
-    "evidenceRef": "The article skips what a skill physically is and how it triggers, covering only folder merging and invocation — it delegates the question of what a skill is to that document",
-    "source": "human"
-   }
-  ]
+  "detail": "A skill that lets Claude Code query an in-house SourceGraph instance directly. A private instance blocks anonymous access with a 401, so an ordinary web-fetch tool reads nothing — this skill performs a browser form login once on its own, using the Edge or Chrome already installed on the machine, and caches the session for reuse, which removes the step of copying cookies out of DevTools. It explains why the downloadable cache browser is avoided (on corporate machines a security agent blocks the ms-playwright executable, and the browser then hangs without even painting a blank page), the install that ends with merging .claude into the project root, three lines in SourceGraph.md and npm install, the standard Sourcegraph query filters, and the local-first rule with the [SG repo/file:line] citation convention. Two prohibitions are nailed down — never commit the credentials file or the session cache, and never retry a failed login, because repeated password failures lock the account. A generalized zip with all organization-specific values stripped is available for download."
  },
  {
   "name": "sks-popular-2026h2",
@@ -879,12 +917,8 @@
     "evidenceRef": "The grill-me section points to a seven-line SKILL.md that calls another skill (grilling) as an example of that document's description of a skill as 'a reusable unit made of one markdown file'"
    },
    {
-    "target": "skl-context",
-    "evidenceRef": "The introduction states in one line that the frontmatter description decides when a skill is pulled in, leaves the mechanics to that document, and moves on to rankings and usage"
-   },
-   {
-    "target": "skl-install",
-    "evidenceRef": "The 'What to check' section only notes that skills run with the agent's permissions and leaves how to check what a skill runs and where it connects to that document"
+    "target": "plc-popular-2026h2",
+    "evidenceRef": "The ranking section of the popular-plugins article hands the top two (Frontend Design, Superpowers), which are skills inside, to the popular-skills article and starts from third place"
    }
   ]
  },
@@ -892,27 +926,7 @@
   "name": "sks-graphify",
   "title": "graphify — A Skill That Turns a Codebase into a Knowledge Graph So Agents Query Instead of Grep",
   "summary": "graphify is a skill that turns a folder's code, docs, PDFs, images and video into a knowledge graph with one /graphify . so the agent fetches a subgraph instead of whole files. This analysis covers installation, the PreToolUse hook, and how vendor benchmarks differ from independent measurements.",
-  "detail": "An analysis, from the official repository (README, ARCHITECTURE, BENCHMARKS, skill.md) and outside verification, of a skill that turns the code, docs, PDFs, images and video in a folder into one knowledge graph with a single /graphify . and then has the agent fetch only the relevant subgraph through graphify query, path and explain instead of reading whole files. Code is parsed locally with tree-sitter and no LLM (about 40 languages), every edge carries an EXTRACTED, INFERRED (five levels from 0.95 to 0.55) or AMBIGUOUS confidence tag, and Leiden community detection finds subsystems. The page covers installation (uv tool install graphifyy, graphify install), a command table, the PreToolUse hook that steps in before Read, Grep and cat so the agent looks at the graph first (with a strict mode), git hooks, the MCP server and export formats. Benchmarks are read in two columns: the vendor's own (LOCOMO recall@10 0.497 against mem0 0.048) and the widely quoted 71.5x token saving (one query on a 52-file corpus) next to independent session-level measurements (7 to 8% saved, quality 44 vs 45), to show where the gain is (orientation and impact analysis in large repositories) and where it is not (small projects, focused edits). It notes the Windows forced-SMB-authentication fix of 2026-11-21 and the privacy items, and compares the tool's graph with this wiki's document graph in principle and in use.",
-  "relations": [
-   {
-    "target": "skl-overview",
-    "type": "prerequisite",
-    "evidenceRef": "The article does not cover what a skill is or how it triggers, only the SKILL.md that graphify install places and how it is invoked; what a skill is is delegated to that document",
-    "source": "human"
-   },
-   {
-    "target": "skills",
-    "type": "prerequisite",
-    "evidenceRef": "Section 4's PreToolUse hook and MCP server (graphify-mcp) go straight into behavior, assuming the hook and MCP concepts",
-    "source": "human"
-   },
-   {
-    "target": "kgs-edges",
-    "type": "prerequisite",
-    "evidenceRef": "Section 7 compares graphify's edge principles with this wiki's three layers (shared concepts, citation backlinks, typed relations), assuming a reader who knows them",
-    "source": "human"
-   }
-  ]
+  "detail": "An analysis, from the official repository (README, ARCHITECTURE, BENCHMARKS, skill.md) and outside verification, of a skill that turns the code, docs, PDFs, images and video in a folder into one knowledge graph with a single /graphify . and then has the agent fetch only the relevant subgraph through graphify query, path and explain instead of reading whole files. Code is parsed locally with tree-sitter and no LLM (about 40 languages), every edge carries an EXTRACTED, INFERRED (five levels from 0.95 to 0.55) or AMBIGUOUS confidence tag, and Leiden community detection finds subsystems. The page covers installation (uv tool install graphifyy, graphify install), a command table, the PreToolUse hook that steps in before Read, Grep and cat so the agent looks at the graph first (with a strict mode), git hooks, the MCP server and export formats. Benchmarks are read in two columns: the vendor's own (LOCOMO recall@10 0.497 against mem0 0.048) and the widely quoted 71.5x token saving (one query on a 52-file corpus) next to independent session-level measurements (7 to 8% saved, quality 44 vs 45), to show where the gain is (orientation and impact analysis in large repositories) and where it is not (small projects, focused edits). It notes the Windows forced-SMB-authentication fix of 2026-11-21 and the privacy items, and compares the tool's graph with this wiki's document graph in principle and in use."
  },
  {
   "name": "news-20260901-whose-usage",
@@ -920,10 +934,6 @@
   "summary": "Three early-September items about Claude usage: an infostealer that copied login session cookies to spend other people's limits, the September 14 change to Claude Code's weekly limit (a net drop of roughly 17% against today's limit), and the /usage additions and new hooks in Claude Code 2.1.251.",
   "detail": "Three early-September items about Claude usage, bound into one frame. An infostealer copied login session cookies and spent other people's limits (two-factor authentication guards only the moment of logging in; Anthropic signed accounts out, deleted saved payment methods and refunded charges identified as unauthorized; the named families are Vidar, LummaC2, StealC, RedLine and Acreed plus Atomic Stealer on a small number of Macs; signing out does not remove the malware). On September 14 Claude Code's weekly limit replaces a temporary 50% boost with a permanent 25% increase, a net drop of roughly 17% against today's limit, which is why the same change is written as both +25% and -17%. Claude Code 2.1.251 added a spend-limit bar and a per-session prompt-cache line to /usage plus PreModelSwitch and PostModelSwitch hooks. Three sides of one meter: who spends it, how much is left, and what shows it",
   "relations": [
-   {
-    "target": "ccb-manage",
-    "evidenceRef": "The section on the harness reporting what it spent assumes a reader who already knows /usage, sessions and the prompt cache, and covers only what changed — the operating screens themselves are left to that document"
-   },
    {
     "target": "news-20260820-who-makes-the-call",
     "evidenceRef": "The closing section supports that article's argument about delegated credentials with a case where the delegation broke one layer below the approval screen, at the session cookie"
@@ -941,14 +951,6 @@
   "detail": "Fable 5.1 and Mythos 5.1 are one model with identical capabilities, specs and pricing; only access differs. Fable 5.1 is open to every customer, Mythos 5.1 only to approved Project Glasswing participants, and Mythos 5.1 does not run the history-editing check (1M context, 128k output, adaptive thinking always on, 30-day retention). One cell in the price table moved: cache reads from $1 to $0.25 per million tokens, a multiplier of 0.025 times base input where it used to be 0.1 (base input $10, output $50, cache writes and the 512-token minimum unchanged), and the 25% and 45% savings reported at launch all come from that line. The same release changed three things about the call: forcing a tool returns a 400 (thinking is always on, and forcing a call skips it so the working-out leaks into the tool arguments and their quality drops; use strict: true plus a prompt instruction instead), thinking blocks are readable only by the model that produced them or a newer one, and editing the preceding system prompt, tools or history invalidates every later block (enforced by default only for accounts created on or after 2026-08-31, testable via prefix_mismatch_behavior and input_transformations). Keeping the cache warm and keeping thinking blocks valid are the same discipline: the discount is the reward, the check is the penalty Three weeks later, on 22 September, Opus 5.5 brought the same terms to the model you get by default: the specs match at 1M and 128k, but the price fell on the base rate rather than on cache reads ($4 input, $20 output against Opus 5's $5 and $25, with cache reads at $0.20, 5% of input). Three of its four breaking changes are Fable 5.1's; the fourth rejects the older computer use tool on the Claude API and Google Cloud while Bedrock keeps working. Two changes that fail nothing are the more dangerous pair: the default effort dropped from high to medium, so swapping the model ID silently buys less thinking, and the notes written between tool calls now arrive as thinking blocks, so progress displays go quiet at the default setting. Thinking survives only on the way up, Opus 5 to Opus 5.5 to Fable 5.1. The same day, Claude Code 2.1.280 made Opus 5.5 the default Opus model and switched Pro and Team Standard from Sonnet to Opus, so these terms now ride on the model you get without choosing. On 24 September Anthropic confirmed that for token-billed workloads Opus 5.5 costs about 40% less to run than Opus 5, from the 20% price cut, the 60% cached-read cut and fewer turns (only the price cut on well-scoped tasks); its March to September 2026 Claude Code data shows work per prompt up 3.3 times, context per request up 2.6 times and the input-to-output ratio moving from 189:1 to 324:1, which makes the cache-read price the body of the bill. In October the rest of the 5.5 generation arrived: Sonnet 5.5 (28 September) keeps the $2 and $10 base rates and cut only cache reads, from $0.20 to $0.10 (5% of input) on 7 October, and Haiku 5.5 (7 October) at $0.10 and $0.50 costs a tenth of Haiku 4.5 but bills the whole request at $0.50 and $2.50 once its prompt, cache reads included, passes 100,000 tokens, and its tokenizer counts about 30% more tokens, so the average saving is about 75%. The same calling rules (no forced tool calls, history binding, the computer-use toolset, and between_tools to turn off thinking on Sonnet 5.5) reached the lower tiers, and thinking blocks are now tied to the account that produced them. Prices converged with competitors (Sonnet 5.5, GPT-6.1 Sol and the Gemini 4 Argon introductory price at $2 and $10 with $0.10 cache reads; Haiku 5.5 and GPT-6 Luna at $0.10 and $0.50). On 6 October the Cyber Verification Program merged with Glasswing into three tiers, Defense, Red Team and Specialized, all using Opus 5.5, Sonnet 5.5 and Mythos 5.1: on 50 CyScenarioBench attempts with Opus 5.5, everything was blocked without CVP, 46 were blocked in the Defense tier, and the Red Team tier blocked none and completed 34, so the door opens differently at each panel",
   "relations": [
    {
-    "target": "skills",
-    "evidenceRef": "The section on conditions attached to the call assumes a reader who already knows tool_choice, tool definitions and system messages, and covers only what changed — tool use itself is left to that document"
-   },
-   {
-    "target": "news-20260724-claude-opus-5",
-    "evidenceRef": "The pricing section repeats the official guidance to start most workloads on Opus 5 and move to Fable 5.1 when that falls short, which rests on the price-and-character comparison that article set up"
-   },
-   {
     "target": "news-20260820-who-makes-the-call",
     "evidenceRef": "The closing section supports that article's argument about delegated judgment with the opposite case: given the same capability, a person verifies the organization before the door opens, as Mythos 5.1 ships through Project Glasswing"
    },
@@ -964,14 +966,6 @@
   "summary": "Reads Anthropic's AI-Native SDLC playbook, published 2026-08-21, and intent.md, the file committed before any code that records what is wanted, why and under which constraints. It covers how intent.md differs from CLAUDE.md, four ways to wire it in since it is not auto-loaded, and the critiques.",
   "detail": "A read of Anthropic's AI-Native SDLC playbook, published 2026-08-21, and intent.md at its starting line. intent.md is committed before any code and records what is wanted, why, and under which constraints, in five suggested sections (Problem, Proposed outcome, Affected users and systems, Constraints, Open questions). A table separates the layers: CLAUDE.md holds rules that are always true, intent.md a reason true for one change only. Crucially intent.md is not among the files loaded automatically at session start (CLAUDE.md, CLAUDE.local.md, .claude/rules/ and the auto-memory index), a point checked against the official memory documentation, so four ways to wire it are compared by cost and certainty: one line of guidance in CLAUDE.md, an @ import, a skill, a hook. Guidance raises the odds; hooks decide. Six stages (plan, design, build, test, deploy, maintain) each commit one artifact - intent.md, spec.md, plan.md, code and tests, REVIEW.md and review findings, the incident record - forming a loop whose commits are the audit trail, with skills making violations rare, hooks making them close to impossible, and evals over 20 to 50 real tasks regression-testing the configuration itself. The intent/ folder holds one folder per change and one artifact per pull request, so merging is the approval. The critiques are included: no measurement layer, thin requirements engineering, and only three deterministic controls (plan mode, a PreToolUse hook, the eval suite), so at every other joint a wrong translation flows downstream wearing the shape of a well-formed artifact",
   "relations": [
-   {
-    "target": "ccb-overview",
-    "evidenceRef": "The section on how it differs from CLAUDE.md assumes a reader who already knows where CLAUDE.md sits and how far it applies, and covers only the difference in layer from intent.md"
-   },
-   {
-    "target": "skills",
-    "evidenceRef": "Two of the four ways to wire intent.md to an agent are a skill and a hook; how those two work is left to that document"
-   },
    {
     "target": "kgs-gates",
     "evidenceRef": "The section on how this wiki does it supports the argument that guidance raises the odds while gates decide, using this wiki's own practice of writing rules in CLAUDE.md and leaving the actual blocking to eight stages of gates"
@@ -997,10 +991,6 @@
   "detail": "The public repository best-of-Agent-Harnesses re-scores 167 agent harnesses across 12 categories every week and, beyond a ranked table for people, ships an MCP server so agents can call the list as a tool. Cloned and checked by hand: harnesses.json is a single 421KB file with 167 entries and all 21 fields filled, the commit history carries a weekly rescore line every Sunday, and the 8 tools in mcp/server.py filter by headless autonomy and resumable recovery and return per-axis ratings with an evidence URL and research date (deep dives on 87 of 167). The recommendation, though, is not semantic search but shared-word count times three plus the base-ten log of stars, and one reason string counted the word that. The headline claim, the same weights going from 30% to 95.5% on ARC-AGI-3, is the weakest link in its own evidence table: 30.2% is Opus 5's official leaderboard entry, 95.5% is self-reported with no reproduction material, and the official board has since moved to GPT-6 Astra at 62.7%, so the 65-point gap is two differently configured runs. The other measurements in that table hold up (SWE-bench Pro 23 to 52 and 15 to 36, Cursor 46 to 80, Harness-Bench rank correlation near -0.05). Set against this wiki's machine layer axis by axis, the sign-post, self-contained data, build discipline and gates overlap; this wiki has directed typed relations and the catalog has a call door, which is the one door this wiki has not opened",
   "relations": [
    {
-    "target": "hns-overview",
-    "evidenceRef": "The opening sums a harness up in one line as the runtime that closes the loop between a stateless model and the outside world, leaves the anatomy to that document, and moves straight to the problem of choosing one"
-   },
-   {
     "target": "kgs-ai-layer",
     "evidenceRef": "The side-by-side section takes the three doors that document defines (sign-post, self-contained graph, traversal contract) as its axes and drops an outside catalog into the same cells — the catalog is an external instance of the same pattern over different data, and the comparison is what exposes the missing call door"
    }
@@ -1012,10 +1002,6 @@
   "summary": "Write MCP, launched on 2026-10-13 by accounting SaaS company Digits, lets agents edit the ledger. It explains Locked Periods, where edits to a closed period post only after admin approval, compares where QuickBooks, Xero, NetSuite and others place control, and adds an ERP vendor design checklist.",
   "detail": "On 2026-10-13 the accounting SaaS company Digits launched Write MCP, widening the free MCP server it opened on April 21 as read-only by design so that agents customers bring (Claude, ChatGPT, Cursor and others) can edit transactions (recategorize, fix split lines, write journal entries), bills, invoices and the chart of accounts. The safeguards are inherited user permissions and Locked Periods: edits touching a closed period post only after an admin approves them in a review queue (the lock cascades to earlier months), while open periods apply edits immediately. The company argues that warning popups and shared passwords (such as the QuickBooks closing-date password) cannot stop an agent; every safety claim rests on its press release alone. Industry comparison: QuickBooks' official open-source server is read-write by default (control left to the client); Xero's open-source server writes invoices, manual journals and payments while its hosted connection is read-only; NetSuite's AI Connector relies on role permissions and refuses administrator roles; the Dynamics 365 ERP MCP server offers data-entity CRUD with role security, Cowork's up-front plan approval and 0.1 Copilot Credits per call from outside agents; finance writes for SAP and Sage Intacct are unconfirmed; Douzone Bizon's ONE AI PE uses MCP-based integration with permission checks and execution history. Control sits in one of three places: client, roles or ledger. Five open questions (unreviewed writes in open periods, agent identity, segregation of duties and amount thresholds, reversal and evidence, prompt injection inside invoices), practitioner notes that the PCAOB has no AI-specific standard, and a design checklist for ERP vendors (agents stop at draft vouchers and people approve, reversing entries, outside text treated only as data)",
   "relations": [
-   {
-    "target": "news-20260814-auto-mode-stateless-mcp",
-    "evidenceRef": "The opening defines MCP in one line as the standard protocol agents use to call outside systems as tools, leaves recent changes to the spec to that article, and moves straight to the read-only versus write question for accounting and ERP servers"
-   },
    {
     "target": "news-20260820-who-makes-the-call",
     "evidenceRef": "The section on where the industry puts the control compares three seats (client, role permissions, ledger) and treats Digits putting the period lock in the data layer as that article's observation, that judgment doesn't disappear but changes seats, applied to accounting"
@@ -1045,10 +1031,6 @@
     "evidenceRef": "The 'How this wiki reads it' section presents Duet as Claude Tag's model-chosen 'when to step in' widened to the user's whole day, and its split of judgment across a classifier, phone approval requests and a deny list as a new case of that article's observation that judgment does not disappear but moves"
    },
    {
-    "target": "news-20260814-auto-mode-stateless-mcp",
-    "evidenceRef": "The 'What it does alone' section introduces the auto mode classifier on every Duet action only as the same safeguard as Claude Code, and leaves how it became the default to that article"
-   },
-   {
     "target": "news-20261014-ledger-write-mcp",
     "evidenceRef": "The 'How this wiki reads it' section cites Duet's off-limits tier (securities trading, transfers between accounts) as another instance of the design that article saw in period locks: some writes are closed one layer above the approval button"
    }
@@ -1058,13 +1040,7 @@
   "name": "news-20261030-ai-training-optout",
   "title": "Opting Out of AI Training in One robots.txt Line — The Shared Token Four Companies Back, and This Wiki's Choice",
   "summary": "An individual IETF draft of October 30 proposes a shared token, __usage_ai-training, for stating AI-training preferences in one robots.txt group. It covers pledges from Google, Microsoft and OpenAI, company timelines, the limits, and how this wiki used the same signal to welcome AI training.",
-  "detail": "An individual IETF draft (Machine-Readable Training Preference Signal) submitted on October 30 by an Anthropic engineer proposes a shared token, __usage_ai-training, for stating AI-training preferences in a single robots.txt group, and Google, Microsoft and OpenAI said the same day they would honor it. It replaces blocking each company's crawler name (GPTBot, Google-Extended, ClaudeBot, meta-externalagent) with one named use; it adds no new directive, but User-agent: * does not match it and a file without the group reads as 'no preference'. It is a preference, not a crawl ban, is not retroactive, and company-specific rules come first (Google treats a shared-token refusal as a Google-Extended block). Covered: a diagram of how crawlers read it, a support-timeline chart by company (Anthropic implementing from 10/30, OpenAI 'in the coming months', Google early 2027, Microsoft honoring it from 2027-02-01 with a 3/1 grounding deadline, no announcement from Meta) with a comparison table, Microsoft's separate grounding setting, and the IETF AIPREF working group's vocabulary and Content-Usage work alongside the draft's status. This wiki used the same signal the other way: on November 2 it added __usage_ai-training Allow: / to robots.txt to say AI training is welcome too, not just crawling, with the lines written by the build_ai_export.py generator",
-  "relations": [
-   {
-    "target": "kgs-ai-layer",
-    "evidenceRef": "The 'This wiki's case' section leaves the background that robots.txt is generated from the knowledge index to that document and explains only the change that added the token group to the generator"
-   }
-  ]
+  "detail": "An individual IETF draft (Machine-Readable Training Preference Signal) submitted on October 30 by an Anthropic engineer proposes a shared token, __usage_ai-training, for stating AI-training preferences in a single robots.txt group, and Google, Microsoft and OpenAI said the same day they would honor it. It replaces blocking each company's crawler name (GPTBot, Google-Extended, ClaudeBot, meta-externalagent) with one named use; it adds no new directive, but User-agent: * does not match it and a file without the group reads as 'no preference'. It is a preference, not a crawl ban, is not retroactive, and company-specific rules come first (Google treats a shared-token refusal as a Google-Extended block). Covered: a diagram of how crawlers read it, a support-timeline chart by company (Anthropic implementing from 10/30, OpenAI 'in the coming months', Google early 2027, Microsoft honoring it from 2027-02-01 with a 3/1 grounding deadline, no announcement from Meta) with a comparison table, Microsoft's separate grounding setting, and the IETF AIPREF working group's vocabulary and Content-Usage work alongside the draft's status. This wiki used the same signal the other way: on November 2 it added __usage_ai-training Allow: / to robots.txt to say AI training is welcome too, not just crawling, with the lines written by the build_ai_export.py generator"
  },
  {
   "name": "news-20261119-gemini-tool-retrieval",
