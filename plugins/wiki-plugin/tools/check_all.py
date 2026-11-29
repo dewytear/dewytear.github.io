@@ -14,8 +14,8 @@ after every edit and regeneration, exactly as CI will.
 
 Green here == green on the CI validate-all job (same scripts, same order,
 same flags). The two browser jobs (diagram-bounds · i18n-render) are separate
-CI jobs and need a headless Chromium — run them per their headers when you
-touched diagrams or UI strings; this script reminds you when to.
+CI jobs and need a headless Chromium — `tools/browser_check.sh` starts the
+server and browser and runs them; this script reminds you when to.
 
 Diff gates (worklog·cachebuster·translation·plugin version) compare COMMITS
 (base...HEAD) — uncommitted edits are invisible to them. So this script refuses
@@ -88,8 +88,8 @@ def main():
         print('→ 고친 뒤 다시 python3 tools/check_all.py — 마지막 편집 이후에 다시 도는 것이 핵심')
         return 1
     print('OK: CI validate-all의 파이썬 게이트 %d단계 전부 초록' % (len(STEPS) - 1))
-    print('· 도식을 만졌다면:  node tools/check_diagram_bounds.mjs  (CI diagram-bounds 잡)')
-    print('· UI 문구를 만졌다면: node tools/check_i18n_render.mjs   (CI i18n-render 잡)')
+    print('· 도식을 만졌다면:  tools/browser_check.sh bounds [route ...]  (CI diagram-bounds 잡)')
+    print('· UI 문구를 만졌다면: tools/browser_check.sh i18n               (CI i18n-render 잡)')
     return 0
 
 

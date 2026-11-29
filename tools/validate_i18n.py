@@ -34,6 +34,82 @@ def _f(level, check, name, message):
     return {'level': level, 'check': check, 'name': name, 'message': message}
 
 
+# ── 본문 구조 대조 (2026-11-29) ─────────────────────────────────────────
+# 번역본은 원문과 **같은 뼈대**여야 한다. 파일이 있고 한글이 안 새는 것만으로는
+# 문단·표의 행·도식 하나가 통째로 빠진 번역을 못 잡는다 — 등재 때마다 태그
+# 수를 손으로 대조하던 것을 두 번 하고 나서 게이트로 옮겼다(wl-20261129-ops).
+# 등급은 실측으로 정했다: 도입 시점 89편×2언어에서 태그 수·링크 불일치는 0건
+# (→ ERROR), 도식 좌표 차이는 15건(언어별로 박스를 넓힌 의도된 차이 → INFO),
+# 숫자 차이는 표기 차이가 섞여 있어 INFO다.
+PARITY_TAGS = ('h2', 'h3', 'h4', 'p', 'ul', 'ol', 'li', 'table', 'tr', 'th', 'td',
+               'pre', 'figure', 'img', 'svg', 'text', 'rect', 'line', 'circle',
+               'polygon', 'polyline', 'path')
+_GEOM_EL = re.compile(r'<(svg|rect|line|circle|polygon|polyline|path|text)\b([^>]*)>')
+_GEOM_ATTR = re.compile(r'\b(?:viewBox|x|y|x1|x2|y1|y2|width|height|cx|cy|r|rx|points|d|class|text-anchor)="[^"]*"')
+_NUM_RE = re.compile(r'\d[\d,.]*\d|\d')
+
+
+def _tag_counts(html):
+    return {t: len(re.findall(r'<%s[\s>]' % t, html)) for t in PARITY_TAGS}
+
+
+def _geometry(html):
+    return [m.group(1) + ' ' + ' '.join(sorted(_GEOM_ATTR.findall(m.group(2))))
+            for m in _GEOM_EL.finditer(html)]
+
+
+def _hrefs(html):
+    return sorted(re.findall(r'href="([^"]+)"', html))
+
+
+def _numbers(html):
+    text = re.sub(r'<svg.*?</svg>', ' ', html, flags=re.S)
+    text = re.sub(r'<[^>]+>', ' ', text)
+    return {n.replace(',', '').rstrip('.') for n in _NUM_RE.findall(text)}
+
+
+def body_parity(root, lang, name, rel, drift=False):
+    """ko 원문과 번역본의 뼈대 대조 findings.
+
+    drift=True면 참고 신호 두 가지(도식 좌표·숫자 차이)도 낸다. 둘 다 정상인
+    경우가 대부분이라(언어별로 넓힌 박스, 만→million 환산) 기본 실행에서는
+    감춘다 — 상시 30건의 INFO가 진짜 신호를 가리기 때문. 번역을 검수할 때
+    `python3 tools/validate_i18n.py --drift`로 켠다."""
+    try:
+        ko = open(os.path.join(root, 'docs', 'ko', rel), encoding='utf-8').read()
+        tr = open(os.path.join(root, 'docs', lang, rel), encoding='utf-8').read()
+    except OSError:
+        return []
+    out = []
+    ck, ct = _tag_counts(ko), _tag_counts(tr)
+    diff = ['<%s> ko %d / %s %d' % (t, ck[t], lang, ct[t]) for t in PARITY_TAGS if ck[t] != ct[t]]
+    if diff:
+        out.append(_f('ERROR', 'body-structure-parity', name,
+                      'docs/%s/%s 의 태그 수가 원문과 다르다 — %s (문단·행·도식이 빠졌거나 '
+                      '더해졌다; 번역은 뼈대를 그대로 두고 글만 옮긴다 — tools/i18n.md)'
+                      % (lang, rel, '; '.join(diff[:6]))))
+    hk, ht = _hrefs(ko), _hrefs(tr)
+    if hk != ht:
+        only_ko = sorted(set(hk) - set(ht))[:3]
+        only_tr = sorted(set(ht) - set(hk))[:3]
+        out.append(_f('ERROR', 'body-link-parity', name,
+                      'docs/%s/%s 의 링크가 원문과 다르다 — 원문에만 %s / 번역에만 %s '
+                      '(같은 링크의 개수가 다른 경우도 포함)' % (lang, rel, only_ko, only_tr)))
+    if not drift:
+        return out
+    if not diff and _geometry(ko) != _geometry(tr):
+        out.append(_f('INFO', 'diagram-geometry-drift', name,
+                      'docs/%s/%s 의 도식 좌표·크기가 원문과 다르다 (라벨 폭 때문에 언어별로 '
+                      '박스를 넓힌 것이면 정상)' % (lang, rel)))
+    missing = sorted(n for n in _numbers(ko) - _numbers(tr) if len(n) >= 3)
+    if missing:
+        out.append(_f('INFO', 'body-number-drift', name,
+                      'docs/%s/%s 에 원문의 숫자가 보이지 않는다 — %s (만·億 같은 단위 환산이면 '
+                      '정상, 아니면 수치 누락)' % (lang, rel, ', '.join(missing[:5]))))
+    return out
+
+
+
 def read_langs_ready(root):
     """i18n.js의 `var LANGS_READY = [...]` — 실제로 켜진 언어 목록(정본)."""
     try:
@@ -237,7 +313,7 @@ def extract_strings_keys(index_html_text):
     return result or None
 
 
-def run(root):
+def run(root, drift=False):
     findings = []
     docs, branches, load_findings = load_list(root)
     findings.extend(load_findings)
@@ -281,6 +357,13 @@ def run(root):
                                     "list node has label_%s but docs/%s/%s is missing "
                                     "(번역 라벨만 달고 본문을 빼면 그 언어인 척하는 "
                                     "한국어 문서가 된다 — tools/i18n.md)" % (lang, lang, rel)))
+
+    # 3a. 본문 구조 대조 — 번역본이 원문과 같은 뼈대인지(위 body_parity 주석).
+    for lang in tr_langs:
+        for n in docs:
+            rel = n.get('path', n['name'])
+            if rel in ko_files and rel in lang_files[lang]:
+                findings.extend(body_parity(root, lang, n['name'], rel, drift))
 
     # 3b. branch-label-parity: 폴더(브랜치) 노드의 번역 라벨은 언어들 사이에서
     # 대칭이어야 한다. 브랜치는 `name`이 없어 위 검사가 통째로 건너뛰던 사각이라
@@ -595,10 +678,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     default_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser.add_argument('--repo', default=default_repo)
+    parser.add_argument('--drift', action='store_true',
+                        help='번역 검수용 참고 신호(도식 좌표·숫자 차이)도 출력')
     args = parser.parse_args()
 
     sys.stdout.reconfigure(encoding='utf-8')
-    findings = run(args.repo)
+    findings = run(args.repo, args.drift)
     findings.sort(key=lambda f: (LEVEL_ORDER.get(f['level'], 9), f['check'], f['name']))
     for f in findings:
         print('[%s] %s | %s | %s' % (f['level'], f['check'], f['name'], f['message']))

@@ -73,13 +73,8 @@ jobs:
         with:
           node-version: "22"
       - name: Serve, launch Chrome, check diagram bounds
-        run: |
-          python3 -m http.server 8799 >/dev/null 2>&1 &
-          CHROME="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium-browser || command -v chromium)"
-          echo "using browser: $CHROME"
-          "$CHROME" --headless=new --remote-debugging-port=9333 --no-sandbox --disable-gpu about:blank >/dev/null 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:9333/json/version >/dev/null && break; sleep 1; done
-          node tools/check_diagram_bounds.mjs
+        # 준비 절차(서버·브라우저·포트 대기)는 로컬과 같은 스크립트 한 곳에 있다
+        run: tools/browser_check.sh bounds
 
   # 화면에 한국어가 새는지 실렌더로 확인 — 파일 대조 게이트(STRINGS 패리티·
   # 라벨·오버레이·개념 사전)가 전부 초록인데도 일본어 화면에 한국어가 나오던
@@ -93,10 +88,4 @@ jobs:
         with:
           node-version: "22"
       - name: Serve, launch Chrome, check rendered i18n
-        run: |
-          python3 -m http.server 8799 >/dev/null 2>&1 &
-          CHROME="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium-browser || command -v chromium)"
-          echo "using browser: $CHROME"
-          "$CHROME" --headless=new --remote-debugging-port=9333 --no-sandbox --disable-gpu about:blank >/dev/null 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:9333/json/version >/dev/null && break; sleep 1; done
-          node tools/check_i18n_render.mjs
+        run: tools/browser_check.sh i18n

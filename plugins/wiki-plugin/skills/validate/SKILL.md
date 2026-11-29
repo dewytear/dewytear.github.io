@@ -15,8 +15,8 @@ python3 tools/check_all.py                                   # 머지 판정 —
 python3 tools/validate_all.py                                # (디버깅) 상태 검사 5종 일괄
 python3 tools/check_worklog.py --base origin/master          # (디버깅) PR 게이트: 날짜 로그 추가·갱신 동반
 python3 tools/check_cachebuster.py --base origin/master      # (디버깅) PR 게이트: ?v 자산 변경 시 index.html ?v 상향
-node tools/check_diagram_bounds.mjs                          # 도식을 만졌다면 — 실렌더 경계 전수
-node tools/check_i18n_render.mjs                             # UI 문구를 만졌다면 — 언어별 화면 실렌더
+tools/browser_check.sh bounds [route ...]                    # 도식을 만졌다면 — 실렌더 경계 전수(서버·브라우저 자동)
+tools/browser_check.sh i18n                                  # UI 문구를 만졌다면 — 언어별 화면 실렌더
 ```
 `check_all.py`는 커밋하지 않은 변경이 남아 있으면 판정을 거부한다 — diff 게이트는 커밋된 것만 보기 때문이다.
 
