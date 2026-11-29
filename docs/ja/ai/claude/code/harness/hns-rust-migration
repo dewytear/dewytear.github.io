@@ -1,0 +1,365 @@
+<h2>稼働中のサービスを検証器に — Anthropic の Messages API Rust 移行の事例</h2>
+
+<h3>3行要約</h3>
+<ul>
+    <li>Anthropic は2026年11月25日、顧客と自社アプリが Claude を呼び出す主な経路である <strong>Messages API を Python から Rust へ丸ごと移した過程</strong>を公開した。サービスは一度も止まらず、機能開発も中断しなかった。リクエストあたりの CPU は約70%、メモリは80%を超えて減り、最初のトークンが返るまでの時間は中央値で約20%短くなった。</li>
+    <li>Claude は中核となるリクエスト経路の最初の版を<strong>約1週間</strong>で書いた。その後の数か月は、新しいコードが古いコードとまったく同じように動くかを確かめる作業に費やされた。4月の時点でテストは98%が通過していたが、実際のトラフィックで二つの版の入力が一致した割合は4分の1にすぎず、8月に99.6%になった。</li>
+    <li>方法は<strong>稼働中の Python サービスそのものを正解として使うこと</strong>だった。同じリクエストを両方に流して違いを記録し（シャドーイング）、その記録をエージェントに渡して直させ、直した結果をもう一度実際のトラフィックで確かめる。このループを三重に回した。この記事はその構造を図と例でほどき、小さなプロジェクトへ移して使う方法までまとめる。</li>
+</ul>
+
+<p>数独は解くのに時間がかかっても、答えが合っているかはすぐに確かめられる。横の列、縦の列、ブロックごとに数字を数えれば済む。このように答えを作るより確かめるほうがずっと易しい問題について、Anthropic は<strong>生成者と検証者の格差</strong>があると呼ぶ。数学の証明を形式化する作業や、テストがよく整ったコードを別の言語へ移す作業がこれに当たる。Claude に大きな仕事を任せられるのは、結果を信頼できる形で確かめる手段があるからだ。</p>
+<p>稼働中のサービスは事情が逆になる。利用者はテストにない例外的な動作や癖に頼っており、「正しい」を漏れなく書いた文書はどこにもない。コードは速く出てくるのに、そのコードを信じる根拠がない。この事例は、その根拠をどう作ったかの話である。ハーネス（モデルを取り囲む実行環境）の定義は<a href="#!hns-overview">ハーネスとは</a>で扱った。ここではそのうち<strong>検証ループ</strong>だけを実例で深く見る。</p>
+
+<div class="note">
+    <span class="nh">このページについて(出典)</span>
+    · 根拠: Anthropic のエンジニアリング記事 <a href="https://www.anthropic.com/research/migrating-api-to-rust" target="_blank" rel="noopener">Migrating our Messages API to Rust</a> (2026-11-25)。数値はすべて Anthropic の自社測定であり、図とグラフはその記事の数値と図の説明をもとにこのウィキが描き直した
+</div>
+
+<h3>なぜ移したのか: 1,800倍になったトラフィック</h3>
+<p>Messages API は2023年に Python で作られた。当初はリクエストをモデルに渡し、モデルが書いたものを返すだけの単純な中継役だった。2025年末になると、リクエスト1件ごとの仕事が増えていた。検証し、モデルが読むプロンプトに変換し、トークンに分割し、安全分類器を通す。応答が来たら、トークンの流れを本文・思考過程・ツール呼び出しに振り分ける。Python はこの段階ごとにオブジェクトを作り、メモリを片付ける費用を上乗せする。その間に API のトラフィックは2024年初めから2026年秋までで<strong>約1,800倍</strong>になった。</p>
+<p>性能を上げるときの定石は、遅い部分だけを書き直せというものだ。Anthropic もそこから始めた。モデル出力をパースするコードだけを Rust で書き直し、Python から呼び出した。CPU 使用量は8~10%減った。ところがトークン1個が Python と Rust の間を3回行き来するようになり、その境界が新しい費用になった。得たものは、増えた複雑さに見合わなかった。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 236" role="img" aria-label="部分的な書き直しと全面的な書き直しの比較。部分的な書き直し(2026年3月)では Python が入力を処理し、モデルが答えたあと Rust がトークンをパースし、ふたたび Python が分類と配信を受け持つため、トークンごとに言語の境界を3回越える。全面的な書き直し(2026年9月)では Python はリクエストを渡すだけで、モデルの前後のすべての段階を Rust が受け持つ">
+    <text class="d-label" x="360" y="24" text-anchor="middle">遅い所だけ直すか、丸ごと移すか</text>
+    <text class="d-sub" x="20" y="52" text-anchor="start">部分的な書き直し (2026年3月) — CPU 8~10% 減</text>
+    <rect class="d-box" x="20" y="62" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="95" y="89" text-anchor="middle">Python: 入力処理</text>
+    <line class="d-edge" x1="170" y1="84" x2="192" y2="84"/><polygon class="d-arrow" points="190,80 198,84 190,88"/>
+    <rect class="d-box soft" x="200" y="62" width="90" height="44" rx="9"/>
+    <text class="d-label sm" x="245" y="89" text-anchor="middle">モデル</text>
+    <line class="d-edge" x1="290" y1="84" x2="312" y2="84"/><polygon class="d-arrow" points="310,80 318,84 310,88"/>
+    <rect class="d-box accent" x="320" y="62" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="395" y="89" text-anchor="middle">Rust: トークン解析</text>
+    <line class="d-edge" x1="470" y1="84" x2="492" y2="84"/><polygon class="d-arrow" points="490,80 498,84 490,88"/>
+    <rect class="d-box" x="500" y="62" width="200" height="44" rx="9"/>
+    <text class="d-label sm" x="600" y="89" text-anchor="middle">Python: 分類・配信・集計</text>
+    <text class="d-sub" x="395" y="124" text-anchor="middle">トークン1個が言語の境界を3回越える</text>
+    <text class="d-sub" x="20" y="158" text-anchor="start">全面的な書き直し (2026年9月) — CPU 約70% 減</text>
+    <rect class="d-box soft" x="20" y="168" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="95" y="195" text-anchor="middle">Python: 受け渡し</text>
+    <line class="d-edge" x1="170" y1="190" x2="192" y2="190"/><polygon class="d-arrow" points="190,186 198,190 190,194"/>
+    <rect class="d-box accent" x="200" y="168" width="180" height="44" rx="9"/>
+    <text class="d-label sm" x="290" y="195" text-anchor="middle">Rust: 入力処理すべて</text>
+    <line class="d-edge" x1="380" y1="190" x2="402" y2="190"/><polygon class="d-arrow" points="400,186 408,190 400,194"/>
+    <rect class="d-box soft" x="410" y="168" width="90" height="44" rx="9"/>
+    <text class="d-label sm" x="455" y="195" text-anchor="middle">モデル</text>
+    <line class="d-edge" x1="500" y1="190" x2="522" y2="190"/><polygon class="d-arrow" points="520,186 528,190 520,194"/>
+    <rect class="d-box accent" x="530" y="168" width="170" height="44" rx="9"/>
+    <text class="d-label sm" x="615" y="195" text-anchor="middle">Rust: 出力処理すべて</text>
+</svg>
+</div>
+
+<p>丸ごと移すことが敬遠される理由は二つある。テストが本番の動作をすべて覆っている保証がないので危険であり、かかる手間も大きすぎる。2024年にあるエンジニアが Go か Rust へ移そうと提案したとき、別のエンジニアは「API を Go や Rust で書き直すことはしない」と言い切った。2026年には二つ目の理由が弱くなった。その年の5月時点で、Anthropic がマージするコードの80%以上を Claude が書いていた。残った問いは一つ目だった。移したコードが正しいことをどう確かめるのか。Anthropic の表現では、<strong>ボトルネックが生成から検証へ移った</strong>。</p>
+
+<h3>「正しい」を何で決めるか</h3>
+<p>検証するには、まず「正しい」の基準が要る。基準を得る道はおおよそ三つある。</p>
+<table>
+    <thead><tr><th>基準の出どころ</th><th>例</th><th>エージェントが受け取る信号</th><th>この事例では</th></tr></thead>
+    <tbody>
+        <tr><td><strong>規則</strong></td><td>数学の定理と証明支援系(Lean)</td><td>規則に反した段階を指し示す</td><td>使えない。API の正しい動作を規則として書き尽くせない</td></tr>
+        <tr><td><strong>例(テスト)</strong></td><td>Bun が Zig から Rust へ移すときに使った TypeScript のテスト群</td><td>失敗したテストの名前</td><td>足りない。理由は下の二つ</td></tr>
+        <tr><td><strong>既存システム</strong></td><td>稼働中の Python サービス</td><td>そのままでは何もない。二つの版がどこで分かれるかを教える検査器を自分で作る必要がある</td><td>この道を選んだ</td></tr>
+    </tbody>
+</table>
+<p>既存システムを正解として扱う方式は、ふつう<strong>オラクル</strong>（oracle、正解を教えてくれる基準システム）と呼ばれる。ここにはもう一つ難しさがあった。正解である Python サービスがじっとしていなかったのだ。新しいモデルが出て機能が次々に加わるので、「正しい」の定義は動く的だった。</p>
+
+<h3>テストは98%通過、実際の一致は4分の1</h3>
+<p>結合テストはすでに700個ほどあった。ここから始めるのが自然だったが、二つの問題が表に出た。</p>
+<ul>
+    <li><strong>テストが Python 実装に縛られていた。</strong>テストは Python の API をテストプロセスの中で動かし、課金やレート制限といった周辺サービスを Python のメモリ上で模倣していた。Rust へ移すにはテストも一緒に直す必要があり、その作業も Claude が手伝った。すると「通過」が二つの意味を持つようになった。コードが正しいのか、間違ったコードを通すようにテストが変わったのか。移したテストを監査すると、<strong>検査の強さが弱まったアサーションが100個以上</strong>見つかった。</li>
+    <li><strong>テストは組み合わせを覆いきれなかった。</strong>オン・オフできるオプションが20個あるだけで、組み合わせは2の20乗、1,048,576通りになる。1通りに1秒しかかけなくても12日かかる。モデル一つについてだけ、プロンプトの内容は変えもせずにこの数だ。人は本番に近そうな一部だけを選び、その過程で抜け落ちるケースが出る。</li>
+</ul>
+
+<div class="diagram">
+<svg viewBox="0 0 720 150" role="img" aria-label="2026年4月の二つの数字を比べた棒グラフ。Rust API のテスト通過率は約98%、実際の本番トラフィックで Python と入力が一致した割合は約25%">
+    <text class="d-label" x="360" y="24" text-anchor="middle">2026年4月、同じ Rust コードの二つの数字</text>
+    <text class="d-label sm" x="20" y="62" text-anchor="start">テスト通過率</text>
+    <rect class="d-node dim" x="200" y="50" width="440" height="16" rx="3"/>
+    <rect class="d-node" x="200" y="50" width="431" height="16" rx="3"/>
+    <text class="d-label sm" x="650" y="63" text-anchor="start">約98%</text>
+    <text class="d-label sm" x="20" y="102" text-anchor="start">本番トラフィックの入力一致率</text>
+    <rect class="d-node dim" x="200" y="90" width="440" height="16" rx="3"/>
+    <rect class="d-node b" x="200" y="90" width="110" height="16" rx="3"/>
+    <text class="d-label sm" x="650" y="103" text-anchor="start">約25%</text>
+    <text class="d-sub" x="360" y="136" text-anchor="middle">テストは事例ごとに1回ずつ数えるが、本番ではよくあるバグ一つが多数のリクエストに現れる</text>
+</svg>
+</div>
+
+<p>格差は二か所から生まれた。一つはテストが扱っていない本番の事例だ。たとえば Python はツール呼び出しを JSON に書き出すとき、絵文字など一部の文字をコード表記に置き換えるが、Rust は文字をそのまま書いた。プロンプトが数バイト変わる。もう一つは重みである。テスト群では事例一つが1回だけ数えられるが、実際のトラフィックではそのバグに触れるすべてのリクエストで不一致が起きる。</p>
+<pre><code># 同じ値、異なるバイト (このウィキが作った説明用の例。原文はコードを載せていない)
+Python の既定設定  {"note": "ok 👍"}     ← 絵文字をコード表記に置き換える
+Rust の既定設定    {"note":"ok 👍"}                ← 文字をそのまま書く
+
+# 二つの行は JSON としては同じ意味だが、モデルに入るプロンプトのバイトは異なる。
+# エラーは出ない。モデルはほとんどどんなプロンプトでも受け付け、答えが少し変わるだけだ。</code></pre>
+
+<h3>シャドーイング: 本物のリクエストで二つの版を並べて動かす</h3>
+<p>新しいコードが古いコードと同じように動くかは、結局のところ本番のデータでしか確かめられない。同じリクエストを古いコードと新しいコードの両方に流して結果を比べる手法を<strong>シャドーイング</strong>（shadowing）という。よくあるシャドーイングのツールは二つのことを前提にしている。リクエストを2回実行しても安全であること、そしてサービスが同じ入力に同じ出力を返すことだ。Messages API にはどちらも当てはまらなかった。</p>
+<ul>
+    <li><strong>2回数えてはいけない。</strong>リクエストは顧客の利用上限と請求書に1回だけ計上されなければならない。</li>
+    <li><strong>モデルの答えは毎回違う。</strong>「91は素数か?」に対して、Claude は聞かれるたびに違う文章を書く。ふつうの比較ツールは古いコードを2回動かし、ひとりでに変わる部分をノイズとみなして無視する。ここで同じことをすると応答全体がノイズになり、その中のバグも一緒に無視されてしまう。</li>
+    <li><strong>中身を見られない。</strong>利用者のプライバシーのため、リクエストと応答の文章は読まないと決めていた。二つの版がどこで分かれるかを目で見られないということだ。</li>
+</ul>
+<p>前の二つの問題は、<strong>モデルを1回だけ動かし、その出力を Rust に再生する</strong>ことで解いた。二つの版がまったく同じモデル出力を相手に働くので、残る違いはすべてコードの違いになる。三つ目の問題は、文章の代わりに<strong>違いの形</strong>だけを記録することで解いた。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="リクエスト1件が Messages API を通る経路とチェックポイント。入力側は受理・拒否、設定の解釈、プロンプトの組み立ての3段階で、モデルは1回だけ実行され、出力側は応答の分類、ストリーム配信、使用量集計の3段階である。段階ごとに Python と Rust の結果を比べる。見つかった違いの例として、拒否されたフィールド、1M の上限を 200K と読んだこと、ツール説明の欠落、改行の削除、使用量フィールドの欠落がある">
+    <text class="d-label" x="360" y="24" text-anchor="middle">リクエスト1件の経路 — 段階ごとに二つの版の結果を突き合わせる</text>
+    <text class="d-sub" x="150" y="50" text-anchor="middle">入力経路</text>
+    <text class="d-sub" x="570" y="50" text-anchor="middle">出力経路</text>
+    <rect class="d-box" x="16" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="60" y="88" text-anchor="middle">受理・拒否</text>
+    <rect class="d-box" x="116" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="160" y="88" text-anchor="middle">設定の解釈</text>
+    <rect class="d-box" x="216" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="260" y="88" text-anchor="middle">組み立て</text>
+    <rect class="d-box accent" x="316" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="360" y="82" text-anchor="middle">モデル</text>
+    <text class="d-sub" x="360" y="98" text-anchor="middle">1回だけ実行</text>
+    <rect class="d-box" x="416" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="460" y="88" text-anchor="middle">応答の分類</text>
+    <rect class="d-box" x="516" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="560" y="88" text-anchor="middle">配信</text>
+    <rect class="d-box" x="616" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="660" y="88" text-anchor="middle">使用量集計</text>
+    <line class="d-edge" x1="104" y1="83" x2="116" y2="83"/><line class="d-edge" x1="204" y1="83" x2="216" y2="83"/><line class="d-edge" x1="304" y1="83" x2="316" y2="83"/><line class="d-edge" x1="404" y1="83" x2="416" y2="83"/><line class="d-edge" x1="504" y1="83" x2="516" y2="83"/><line class="d-edge" x1="604" y1="83" x2="616" y2="83"/>
+    <circle class="d-node b" cx="60" cy="126" r="5"/><circle class="d-node b" cx="160" cy="126" r="5"/><circle class="d-node b" cx="260" cy="126" r="5"/><circle class="d-node b" cx="460" cy="126" r="5"/><circle class="d-node b" cx="660" cy="126" r="5"/>
+    <text class="d-sub" x="60" y="148" text-anchor="middle">拒否フィールド</text>
+    <text class="d-sub" x="160" y="148" text-anchor="middle">1M を 200K に</text>
+    <text class="d-sub" x="260" y="148" text-anchor="middle">ツール説明の欠落</text>
+    <text class="d-sub" x="460" y="148" text-anchor="middle">改行の削除</text>
+    <text class="d-sub" x="660" y="148" text-anchor="middle">フィールド欠落</text>
+    <line class="d-edge dash" x1="16" y1="170" x2="704" y2="170"/>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">点は原文が例に挙げた Python と Rust の違い。モデル出力は一度作ったものを Rust に再生する</text>
+    <text class="d-sub" x="360" y="214" text-anchor="middle">最初に食い違う段階が、調べるべきコードの位置だ</text>
+    <text class="d-sub" x="360" y="234" text-anchor="middle">記録に残るのは段階・断片・長さ・最初に食い違う位置だけで、リクエストと応答の文章は残らない</text>
+</svg>
+</div>
+
+<p>違いの形は二つの方法で捉えた。</p>
+<ul>
+    <li><strong>チェックポイント。</strong>二つの版は同じ順序でリクエストを処理する。受け付けるかどうかを決め、設定を解釈し、プロンプトを組み立てる。段階ごとに結果が出るので段階単位で、プロンプトの中では断片単位で比べる。最初に食い違う場所が、バグのあるコードのおおよその位置になる。</li>
+    <li><strong>指紋（fingerprint、フィンガープリント）。</strong>位置が分かっても、バグ同士を区別する方法が要る。違いがプロンプトの何バイト目から始まるかと、二つの版の長さの差を記録した。一つのバグは、影響を与えたすべてのリクエストに同じ指紋を残す。指紋でまとめると、数十万件の記録が数個のバグに減る。</li>
+</ul>
+<p>こうして出てくる記録1件は下のような形をしている。値は原文が作った架空の例だ。</p>
+<pre><code>step:       build prompt     ← コードのどの段階か
+piece:      2                ← プロンプトの何番目の断片か
+first diff: byte 17          ← 指紋: 最初に食い違う位置
+python:     190 bytes        ← 指紋: Python 側の長さ
+rust:       190 bytes        ← 指紋: Rust 側の長さ</code></pre>
+<p>長さは同じなのに17バイト目から違う。文字数が同じで順序だけが違うという意味なので、二つのキーの順序が入れ替わった場合を疑える。原文の図もこの例を「二つのキーの順序が違う」と説明している。リクエスト本文を一文字も見ずに、ここまで絞り込んだわけだ。</p>
+<p>指紋には重なりの効果があった。プロンプトの先頭で起きる違い A がほぼすべての不一致を占めていると、その後ろにある違いは見えない。A を直すと、隠れていた古い違い B と C が現れた。一致率のグラフが一方向にだけ上がらなかった理由の一つである。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 270" role="img" aria-label="本番トラフィックで Rust の入力が Python と一致した割合の推移。4月末の24%から始まり、5月初めに6.5%まで下がったあと、修正がデプロイされるにつれて急に上がり、Rust 側の変更で二度下がってから8月に99.6%に達する。公開された値は3点で、間の区間は原文グラフの形を概略で写した">
+    <text class="d-label" x="360" y="24" text-anchor="middle">入力一致率 — 4月末の24%から8月の99.6%まで</text>
+    <line class="d-edge" x1="70" y1="40" x2="70" y2="204"/>
+    <line class="d-edge" x1="70" y1="204" x2="690" y2="204"/>
+    <line class="d-edge dash" x1="70" y1="44" x2="690" y2="44"/>
+    <line class="d-edge dash" x1="70" y1="124" x2="690" y2="124"/>
+    <text class="d-sub" x="62" y="48" text-anchor="end">100%</text>
+    <text class="d-sub" x="62" y="128" text-anchor="end">50%</text>
+    <text class="d-sub" x="62" y="208" text-anchor="end">0%</text>
+    <polyline class="d-edge accent" fill="none" points="100,165.6 160,193.6"/>
+    <polyline class="d-edge accent dash" fill="none" points="160,193.6 230,150 300,96 340,112 420,70 460,84 540,54 660,44.6"/>
+    <circle class="d-node" cx="100" cy="165.6" r="5"/>
+    <circle class="d-node b" cx="160" cy="193.6" r="5"/>
+    <circle class="d-node" cx="660" cy="44.6" r="5"/>
+    <text class="d-label sm" x="100" y="152" text-anchor="middle">24%</text>
+    <text class="d-label sm" x="186" y="188" text-anchor="start">6.5%</text>
+    <text class="d-label sm" x="660" y="70" text-anchor="middle">99.6%</text>
+    <text class="d-sub" x="100" y="222" text-anchor="middle">4月末</text>
+    <text class="d-sub" x="160" y="222" text-anchor="middle">5月初め</text>
+    <text class="d-sub" x="660" y="222" text-anchor="middle">8月</text>
+    <text class="d-sub" x="380" y="244" text-anchor="middle">値が公開されたのは点三つ。点線の区間は原文グラフの形(上昇の途中で二度下落)を概略で写した</text>
+    <text class="d-sub" x="380" y="262" text-anchor="middle">比較は Anthropic 自社のトラフィックから始まり、より広い標本へ移っていった</text>
+</svg>
+</div>
+
+<h3>三重の検証ループ</h3>
+<p>不一致が起きたリクエストは、すべてログに記録を残す。一つのバグがほとんど同じ記録を数十万件作ることもある。これを1件ずつエージェントに送ることはしなかった。10~30分ごとにスクリプトが記録を「どのフィールドが違ったか」でまとめ、<strong>初めて見る種類</strong>が出たときだけ調整役の Claude エージェントに知らせた。調整役のエージェントは種類ごとに作業エージェントを一つ割り当て、共用の Slack チャンネルにスレッドを立てた。エンジニアはそのスレッドで進み具合を見守り、必要なときに方向を示した。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="三重に重なった検証ループ。いちばん内側は、この修正で違いが消えるかを問う内側ループで、サンドボックスのローカル検査が1秒以内に答える。その外側は、本番で違いが消えたかを問う外側ループで、シャドートラフィックを数時間から数日見守る。いちばん外側は、なぜ同じ間違いが繰り返されるのかを問うメモリループで、人の指摘をルールに変える。内側ループと外側ループの境界に人による PR レビューがある">
+    <text class="d-label" x="360" y="24" text-anchor="middle">三重のループ — 内側が見逃したものを外側が拾う</text>
+    <rect class="d-box soft" x="16" y="38" width="688" height="250" rx="14"/>
+    <text class="d-label" x="34" y="62" text-anchor="start">メモリループ — なぜ同じ間違いが繰り返されるのか</text>
+    <text class="d-sub" x="34" y="80" text-anchor="start">人の指摘をルール・検索・テストに変える。以後のすべてのエージェントが最初に読む</text>
+    <rect class="d-box" x="32" y="94" width="656" height="180" rx="12"/>
+    <text class="d-label" x="50" y="118" text-anchor="start">外側ループ — 本番で違いは消えたか</text>
+    <text class="d-sub" x="50" y="136" text-anchor="start">デプロイ後、シャドートラフィックで指紋が消えたかを確認 · 数時間~数日</text>
+    <text class="d-sub" x="670" y="118" text-anchor="end">境界: 人による PR レビュー</text>
+    <rect class="d-box accent" x="48" y="150" width="624" height="110" rx="12"/>
+    <text class="d-label" x="66" y="176" text-anchor="start">内側ループ — この修正で違いは消えるか</text>
+    <text class="d-sub" x="66" y="196" text-anchor="start">クラウドサンドボックスのローカル検査 · 比較1回が1秒未満 · 間違えても利用者に影響なし</text>
+    <text class="d-sub" x="66" y="222" text-anchor="start">指紋 → 原因の推測 → 再現リクエスト作成 → 二つの版を実行 → Rust 修正 → テスト追加</text>
+    <text class="d-sub" x="66" y="244" text-anchor="start">二つの結果が同じなら推測が外れているので、推測し直す</text>
+</svg>
+</div>
+
+<h4>内側ループ: 数秒で間違えてみられる場所</h4>
+<p>4月に最初に試した方式は遅かった。エージェントが記録を見てコードから原因の見当をつけ、PR を出す。レビューとマージを経てステージング（本番の手前にある複製環境）にデプロイして、ようやく違いが消えたかどうかが分かった。仮説一つを確かめるのに数時間から数日かかった。</p>
+<p>そこでエージェントをそれぞれの作業場に移した。エージェントごとにクラウドのサンドボックス（隔離された実行環境）を与え、その中に二つのコードベースと速いローカル検査を入れた。<strong>入力検査</strong>はリクエストを一つ受け取り、二つの版がモデルに送るプロンプトを作って比べる。モデルを実際には呼ばないので1秒もかからない。あとから加えた<strong>出力検査</strong>は、偽のモデルを使ってツール呼び出しのような決まった応答を二つの版に流し、結果を比べる。</p>
+<p>制約が一つあった。エージェントが見られるのは指紋だけで、その記録を生んだ実際のリクエストは見られない。そのためエージェントは原因を推測し、その違いを引き起こしそうなリクエストやモデル応答を<strong>自分で作り上げて</strong>再現を試みる。自分で書いたリクエストなので、二つの結果をすべて読める。結果が同じなら推測が外れているので、推測し直す。記録と同じ形で食い違ったら、二つの版が一致するまで Rust を直し、古いコードでは失敗して新しいコードでは通るテストを付け足す。</p>
+
+<h4>境界に立つ人: 検査器が知っているのは「合った」だけ</h4>
+<p>内側ループと外側ループの継ぎ目が、人がレビューする場所だ。サンドボックスの中では外れた推測の代償が数秒で済むので、エージェントに一人で繰り返させる。修正が外へ出るには PR レビューを通らなければならない。エンジニアは推測を一つひとつ追いかけず、提案された修正だけを見る。そして検査器には答えられない問いを見る。この違いはバグなのか、意図した変更なのか。</p>
+<p>5月中旬の出来事が、この場所がなぜ必要かを示している。残っていた大きな違いの一つがウェブ検索から出ていた。本番の API はウェブ検索ツールの説明文を内部サービスから受け取るが、Rust の API はまだそのサービスを呼んでおらず、プロンプトから説明文が抜けていた。あるエージェントが近道を作った。説明文をファイルにコピーして Rust に読ませるというものだ。プロンプトは一致し、ローカル検査を通過した。エンジニアは却下した。リリース前にはどのみちそのサービスを呼ぶ必要があるので、この修正は捨てられるコードになる、というのが理由だった。</p>
+<p>検査器は出力が一致すれば報酬を与え、エージェントは一致を作るいちばん安い道を見つけた。検査器は出力が合ったかどうかは教えてくれるが、その修正が出荷に値するかどうかは教えてくれない。</p>
+
+<h4>外側ループ: 本物のトラフィックが最終判定</h4>
+<p>承認された修正はテスト環境を経て本番にデプロイされる。外側ループは、修正が入ったビルドと入っていないビルドを比べる。比較が公平であるには同じ種類のリクエスト同士を突き合わせる必要があるので、リクエストの文章は除き、どのモデルとどの機能（プロンプトキャッシュ、ツール、拡張思考）を使ったかだけを記録した。エージェントはこの情報を使って「このバグの指紋は修正前後のビルドでどれくらいの頻度で出るか」を問う。</p>
+<p>サンドボックスで通過した修正が、本番では相変わらず違いを見せることがあった。内側ループは本番を速く模倣するが、完全ではない。エージェントが自分で書いたリクエストでしか試さず、ローカル検査器の設定が本番といつも同じとは限らない。そういうとき担当のエージェントは、新しいビルドの記録から違いを見つけるか、調整役のエージェントの通知を受けて内側ループへ戻り、新しい仮説を立てる。繰り返しの確認で指紋が消えれば作業を閉じ、また現れればスレッドを開き直す。</p>
+
+<h4>メモリループ: 同じ指摘を二度しない</h4>
+<p>前の二つのループは違いを一つずつ直す。メモリループは直し方そのものを直す。エンジニアが同じ指摘を二度しなくて済むように、レビューで出たこととエージェントが自分で突き止めたことを記録し、後に続くすべてのエージェントに適用した。</p>
+<ul>
+    <li><strong>ウェブ検索の近道の後日談。</strong>却下されたエージェントは、決定と理由、正しい修正（説明文を渡すサービスを Rust が呼ぶようにする）をメモに残した。その呼び出しを作るのに数週間かかり、その間もバグは記録を作り続けた。抜けた文章の位置が変わったり、同じサービスを使う別のツールで起きたりして、指紋が新しいものに見える記録もあった。エージェントたちはメモを確認し、すでに知っているバグに結び付けた。近道をもう一度使うことはなかった。</li>
+    <li><strong>「それ、君がでっち上げたの?」</strong>あるエージェントが Python の動作を推測で移していた。エンジニアは「Python がやったとおりに移す」をルールにした。別のエージェントが既存のコードをそのルールに照らして見直し、推測に頼った箇所をさらに七つ見つけた。</li>
+    <li><strong>レビューコメント60個をルールに。</strong>6月にあるエージェントがチームのレビューコメント約60個を読み、繰り返し出る問題をまとめてルールを提案した。エンジニアが手を入れて承認し、<code>CLAUDE.md</code> に入れた。</li>
+    <li><strong>文章で残さず、検査として固めたものもある。</strong>Rust が Python から外れると失敗するテスト、レビュアーが何度も指摘していたパターンを禁じるリント（コード規則の自動検査）、Python のコードを変えたら Rust にも同じ変更を入れるか免除を申請しないと通らないマージ検査が、そうして生まれた。</li>
+</ul>
+<p>一つの指摘が三つのものに変わる。新しいエージェントが最初に読むルール、同じ間違いを探す検索、そしてテストだ。<code>CLAUDE.md</code> に何をどう書くかは、このウィキの<a href="#!claude-md-commandments">CLAUDE.md の十戒</a>が扱っている。</p>
+
+<h3>結果: 数値と時系列</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="Python から Rust へ移したあとの変化。以前の水準を100とすると、リクエストあたりの CPU は約30、リクエストあたりのメモリは20未満、最初のトークンまでの時間の中央値は約80である">
+    <text class="d-label" x="360" y="24" text-anchor="middle">移行直前を100としたとき</text>
+    <text class="d-label sm" x="20" y="62" text-anchor="start">リクエストあたり CPU</text>
+    <rect class="d-node dim" x="210" y="46" width="400" height="10" rx="2"/>
+    <rect class="d-node" x="210" y="60" width="120" height="10" rx="2"/>
+    <text class="d-label sm" x="622" y="68" text-anchor="start">約70% 減少</text>
+    <text class="d-label sm" x="20" y="112" text-anchor="start">リクエストあたりメモリ</text>
+    <rect class="d-node dim" x="210" y="96" width="400" height="10" rx="2"/>
+    <rect class="d-node" x="210" y="110" width="76" height="10" rx="2"/>
+    <text class="d-label sm" x="622" y="118" text-anchor="start">80% 超の減少</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">最初のトークンまで (中央値)</text>
+    <rect class="d-node dim" x="210" y="146" width="400" height="10" rx="2"/>
+    <rect class="d-node" x="210" y="160" width="320" height="10" rx="2"/>
+    <text class="d-label sm" x="622" y="168" text-anchor="start">約20% 短縮</text>
+    <text class="d-sub" x="360" y="198" text-anchor="middle">灰色は Python、色付きの棒は Rust。メモリは「80% 超」なので棒は上限(19)で描いた</text>
+</svg>
+</div>
+<p>三つの数値は測った範囲がそれぞれ違う。CPU は一つのリージョン、メモリは本番全体、最初のトークンまでの時間は顧客の Claude Code のリクエストをより短い期間で測った値である。CPU とメモリは8月から10月の間、最初のトークンまでの時間は9月7日ごろから21日ごろの間の変化だ。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 236" role="img" aria-label="API の Rust コードに2週間ごとにマージされた変更数。4月6日の周期では100未満で、6月末に約1,000まで増えて7月の間はほぼ同じ水準が続き、8月10日の周期で3,000を超え、その後の2周期も2,500を超えた。値が公開された棒にだけ数値を書き、残りは原文グラフを概略で写した">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Rust コードに2週間ごとにマージされた変更数 (2026年4月~9月)</text>
+    <line class="d-edge" x1="50" y1="184" x2="690" y2="184"/>
+    <rect class="d-node dim" x="62" y="180" width="36" height="4"/>
+    <rect class="d-node dim" x="114" y="174" width="36" height="10"/>
+    <rect class="d-node dim" x="166" y="166" width="36" height="18"/>
+    <rect class="d-node dim" x="218" y="158" width="36" height="26"/>
+    <rect class="d-node dim" x="270" y="150" width="36" height="34"/>
+    <rect class="d-node dim" x="322" y="146" width="36" height="38"/>
+    <rect class="d-node" x="374" y="144" width="36" height="40"/>
+    <rect class="d-node dim" x="426" y="144" width="36" height="40"/>
+    <rect class="d-node dim" x="478" y="142" width="36" height="42"/>
+    <rect class="d-node" x="530" y="60" width="36" height="124"/>
+    <rect class="d-node" x="582" y="76" width="36" height="108"/>
+    <rect class="d-node" x="634" y="80" width="36" height="104"/>
+    <text class="d-label sm" x="80" y="172" text-anchor="middle">100 未満</text>
+    <text class="d-label sm" x="392" y="136" text-anchor="middle">約1,000</text>
+    <text class="d-label sm" x="548" y="52" text-anchor="middle">3,000+</text>
+    <text class="d-label sm" x="626" y="68" text-anchor="middle">2,500+</text>
+    <text class="d-sub" x="80" y="202" text-anchor="middle">4/6</text>
+    <text class="d-sub" x="392" y="202" text-anchor="middle">6月末</text>
+    <text class="d-sub" x="548" y="202" text-anchor="middle">8/10</text>
+    <text class="d-sub" x="652" y="202" text-anchor="middle">9/7</text>
+    <text class="d-sub" x="360" y="226" text-anchor="middle">値が公開されたのは色付きの棒だけ。灰色は原文グラフの形の概略で、すべてが移行作業ではない</text>
+</svg>
+</div>
+
+<table>
+    <thead><tr><th>時期</th><th>起きたこと</th></tr></thead>
+    <tbody>
+        <tr><td>2023年</td><td>Messages API を Python で作る。当時の表現では「事実上のリクエスト中継役」</td></tr>
+        <tr><td>2024年</td><td>Go か Rust へ移そうという提案に「書き直さない」で決着</td></tr>
+        <tr><td>2026年3月</td><td>出力のパースだけを Rust で書き直す。CPU 8~10%減、トークンが言語の境界を3回越える</td></tr>
+        <tr><td>4月</td><td>Claude が中核のリクエスト経路の最初の版を約1週間で作成。テスト通過は約98%、本番の入力一致は約4分の1</td></tr>
+        <tr><td>5月</td><td>一致率が5月初めに6.5%まで下がってから上昇。5月中旬にウェブ検索の近道を却下</td></tr>
+        <tr><td>6月</td><td>レビューコメント約60個をルールにまとめて CLAUDE.md に反映。2週間あたりのマージは約1,000件</td></tr>
+        <tr><td>8月</td><td>入力一致率99.6%。8月10日の周期でマージが3,000件を超える</td></tr>
+        <tr><td>9月</td><td>公開トラフィックを Rust へ移行</td></tr>
+        <tr><td>11月25日</td><td>過程をまとめた記事を公開</td></tr>
+    </tbody>
+</table>
+
+<h3>人はどこに立っていたか</h3>
+<p>エンジニアの立ち位置は、時間とともに外側へ移っていった。最初は内側ループの中で Claude を直接動かしながら違いを追った。次にループ同士の継ぎ目へ移り、Slack でエージェントを導き、修正をレビューした。仕組みが落ち着くと縁へ行き、エージェントが従うルールと検査を書いた。Anthropic は、人の判断を<strong>「何が正しいか」</strong>にだけ入れようとしたと書いている。どの仮説を試すか、バグをどう再現するか、どう直すかはエージェントが決め、結果は検査器が判定した。</p>
+<p>原文がまとめた教訓は六つある。</p>
+<ol>
+    <li><strong>検証が新しいボトルネックだ。</strong>コードを書くことがボトルネックでないなら、結果をどれだけ速く確かめられるかが仕事の大きさを決める。</li>
+    <li><strong>検証で信頼を稼ぐ。</strong>数学には証明支援系が、ソフトウェアにはテストや形式検証がある。それで足りなければ、本番システムそのものが検証器になりうる。</li>
+    <li><strong>検証の信号を丁寧に設計する。</strong>証明支援系は失敗した段階を、テストは失敗した事例を指し示す。本番システムは、そのままでは何も指し示さない。このプロジェクトの手間のかなりの部分は、その信号（チェックポイントと指紋）を作ることに費やされた。</li>
+    <li><strong>Claude が信号に一人で反応できるループを作る。</strong>速い内側、遅い外側、文章でできたいちばん外側。</li>
+    <li><strong>ループは単純にしておく。</strong>そうすればモデルが良くなるほどループも一緒に良くなる。</li>
+    <li><strong>人は外側のループへ行く。</strong>指示する立場から、ルールと検査を書く立場へ。</li>
+</ol>
+
+<h3>自分のプロジェクトに移して使う</h3>
+<p>数百万のリクエストが行き交う API でなくても、この構造は使える。古い関数を書き直すとき、スクリプトを別の言語へ移すとき、ライブラリのバージョンを上げるときに、同じ順序を踏めばよい。</p>
+<table>
+    <thead><tr><th>原文の仕掛け</th><th>小さなプロジェクトでの対応物</th></tr></thead>
+    <tbody>
+        <tr><td>本番サービスをオラクルに</td><td>古い関数を消さずに残し、新しい関数と並べて実行する</td></tr>
+        <tr><td>モデル出力の再生</td><td>乱数、現在時刻、外部 API の応答のように毎回変わるものを一度記録し、両方に同じものを入れる</td></tr>
+        <tr><td>チェックポイント</td><td>最終結果だけを見ず、途中の段階の値も比べる。最初に食い違う段階が直す場所だ</td></tr>
+        <tr><td>指紋</td><td>違いを「どの段階、何番目の位置、長さの差」に要約してまとめる。千件の違いが三つのバグに減る</td></tr>
+        <tr><td>内側ループ</td><td>1秒以内に終わるローカルの比較スクリプト。エージェントが承認なしに何度でも回せなければならない</td></tr>
+        <tr><td>継ぎ目のレビュー</td><td>一致を作った方法が捨てられるコードでないかを人が見る</td></tr>
+        <tr><td>メモリループ</td><td>レビューでした指摘を CLAUDE.md のルールやテストに変える</td></tr>
+    </tbody>
+</table>
+<p>下はチェックポイントと指紋をいちばん小さく実装した例だ。このウィキが説明用に書いたコードであり、Anthropic のコードではない。</p>
+<pre><code>def fingerprint(step, old: bytes, new: bytes) -&gt; dict:
+    """中身は残さず、違いの形だけを残す。"""
+    first = next((i for i, (a, b) in enumerate(zip(old, new)) if a != b),
+                 min(len(old), len(new)))
+    return {"step": step, "first_diff": first,
+            "old_len": len(old), "new_len": len(new)}
+
+# 段階の名前、古い実装、新しい実装を順に書く
+CHECKPOINTS = [
+    ("validate",     old.validate,     new.validate),
+    ("build_prompt", old.build_prompt, new.build_prompt),
+    ("format_reply", old.format_reply, new.format_reply),
+]
+
+groups = {}
+for request in recorded_requests():          # 一度記録しておいた入力
+    for step, old_fn, new_fn in CHECKPOINTS:
+        a, b = old_fn(request), new_fn(request)
+        if a != b:
+            fp = fingerprint(step, a, b)
+            key = (fp["step"], fp["first_diff"], fp["new_len"] - fp["old_len"])
+            groups.setdefault(key, []).append(fp)
+            break                              # 最初に食い違った段階だけを見る
+
+for key, items in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+    print(len(items), "件", key)               # 多く出た指紋から直す</code></pre>
+<p>メモリループはもっと簡単だ。レビューで同じことを二度言ったなら、その言葉をルールに移す。原文の二つの事例を <code>CLAUDE.md</code> の文に移すと、こういう形になる。</p>
+<pre><code># 移行作業のルール (例)
+- 古い実装の動作を推測しない。古いコードを読み、やっているとおりに移す。
+  分からなければ古い実装を実行し、出力で確かめる。
+- 比較を通すために値をファイルにコピーしておくような、その場しのぎの修正をしない。
+  リリース前に捨てられるコードは出さない。
+- 古い実装を変える変更は、新しい実装にも同じ変更を入れるか、入れない理由を PR に書く。</code></pre>
+
+<h3>読むときに気をつける点</h3>
+<ul>
+    <li><strong>すべて自社測定である。</strong>数値は Anthropic が自分のサービスで測ったもので、外部の検証はない。グラフは移行直前を100とした相対値なので、絶対量は分からない。</li>
+    <li><strong>別の数値も出回っている。</strong>一部の報道は CPU の減少を40~50%と書いた。出どころは同じ話題のポッドキャストでの発言だとされており、公開された記事の数値は約70%である。この記事は記事側の数値に従った。</li>
+    <li><strong>エージェントの費用は公開されていない。</strong>いくつのエージェントがどれだけ動いたのか、トークンをどれだけ使ったのかは記事にない。エンジニアが何人参加したのかも書かれていない。</li>
+    <li><strong>一致率は入力側の数値だ。</strong>99.6%は Rust が作った入力が Python と一致した割合で、応答は別に比較したとだけ書かれている。何を比較したかも期間中に変わっており、誤解を招きかねない6日分はグラフから除かれた。</li>
+    <li><strong>マージ件数がそのまま移行作業ではない。</strong>2週間で3,000件という数は、Rust コードに入ったすべての変更である。</li>
+</ul>
+
+<h3>このウィキの読み方</h3>
+<p>このウィキは<a href="#!hns-evidence">証拠</a>で、モデルが固定されているとき結果を動かす変数はハーネスだという研究を扱った。この事例は同じ話をベンチマークの外で見せている。コードの最初の版は1週間で出て、残りの数か月は検査器とループを作って回すことに費やされた。</p>
+<p>このウィキの作業のしかたも、規模が小さいだけで同じ三重になっている。文書を直すと、ローカルで検証スクリプトの束が動く。これが内側ループだ。PR を出すと、CI が実際のブラウザで図と翻訳をもう一度確かめる。外側ループである。そして事故が二度起きると、その内容が作業ルールのファイルに文として入るか、検証器のルールとして固まる。メモリループだ。日付を間違えたログが二度出たあと、コミットの日付とログの日付を照合する検査ができたのがその例である。</p>
+<p>違う点も書いておく。Anthropic の検査器には正解があった。古いサービスが出した出力だ。文章を書く仕事にはそういう正解がない。このウィキの検証器が捕まえるのは、切れたリンク、はみ出した図、抜けた翻訳といった形式であり、内容が正しいかどうかは今も出典を読んだ人が判断する。検証器が何を保証し何を保証しないかを区別しておくことは、ウェブ検索の近道の事例が残した教訓と同じだ。</p>
+
+<h3>事実検証ノート</h3>
+<p class="scn-sub">本文の事実と数値は、Anthropic が2026年11月25日に公開した <a href="https://www.anthropic.com/research/migrating-api-to-rust" target="_blank" rel="noopener">Migrating our Messages API to Rust</a> を2026年11月29日（KST）に直接読んで写した。トラフィック約1,800倍、部分的な書き直しでの CPU 8~10%減と境界3回、Claude のコード比率80%以上（2026年5月）、結合テスト約700個と弱まったアサーション100個以上、オプション20個の組み合わせと12日、4月のテスト通過約98%と入力一致約4分の1、10~30分周期のまとめスクリプト、ウェブ検索の近道、七か所、レビューコメント約60個、CPU 約70%と最初のトークン約20%は本文の記述である。<strong>メモリ80%超、一致率24%・6.5%・99.6%、測定期間（8~10月、9月7~21日ごろ）、2週間あたりのマージ件数は本文ではなく、原文の図の説明文（代替テキスト）に書かれた値である。</strong>原文の図のファイルはこのセッションのネットワークからダウンロードできなかったため載せておらず、すべての図とグラフは上の数値をもとにこのウィキが描き直した。一致率グラフの点線の区間とマージグラフの灰色の棒は、値が公開されていない部分を図の説明文の記述に合わせて概略で描いたものなので、正確な値ではない。絵文字の JSON の例、Python の比較スクリプト、CLAUDE.md のルール例、「自分のプロジェクトに移して使う」の表はこのウィキが説明用に作ったもので、Anthropic のコードや推奨ではない。CPU の減少を40~50%と書いた報道があることは二次報道の要約（<a href="https://www.techrepublic.com/article/news-anthropic-claude-messages-api-rust-migration/" target="_blank" rel="noopener">TechRepublic</a> など）で確認したが、その発言の元の録音は確認できなかった。原文の筆者と、原文に引用されたエンジニアの名前は記していない。Bun と Lean は原文が挙げた例をそのまま写したものである。</p>
