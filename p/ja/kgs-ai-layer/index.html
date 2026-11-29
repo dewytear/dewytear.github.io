@@ -47,7 +47,7 @@
  },
  "isAccessibleForFree": true,
  "datePublished": "2026-07-11T19:47:53+09:00",
- "dateModified": "2026-11-02T08:17:03+09:00"
+ "dateModified": "2026-11-29T23:16:45+09:00"
 }
 </script>
 <style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
@@ -102,6 +102,20 @@
 
 <p>実際の 2 ホップ巡回を例にすると（この節を書いた 2026 年 8 月のグラフ基準）: <a href="/p/ja/hns-install/">ハーネスを実行する</a>から出発すると、1 ホップで隣の 4 編、2 ホップなら<strong>6 編</strong>に届きます。AI はこうして到達した文書の集合について、<strong>共有概念（shared）</strong>を根拠に「これらの文書がなぜひとまとまりなのか」を説明しながら分析できます — 単票の検索では不可能な、<strong>関係ベース</strong>の読み方です。ここに <code>relations</code> が加われば、単に「関連がある」を超えて<strong>先行・実装・根拠といった関係の種類と向き</strong>まで読み、「何を先に読むべきか」「どの文書がどの主張の根拠か」を押さえて分析できます。</p>
 
+<h3>ツールで尋ねる客のための扉 — MCP サーバー</h3>
+<p>上の扉は、客がファイルを自分で取得できることを前提にしています。それができないエージェントや、ファイルを丸ごと読むより尋ねて探したいエージェントのために、<strong>読み取り専用の MCP サーバー</strong>をもう一つ開きました(2026-11-29)。MCP はエージェントを外部サービスにつなぐ標準の規約です。サーバーは独自のデータを持たず、上の生成物をそのまま取得して答えるので、ドリフトのゲートの保証がここまで届きます。</p>
+<pre><code>claude mcp add --transport http wiki https://dewytear-wiki.youngjinkwak-5ee.workers.dev/mcp</code></pre>
+<table>
+<thead><tr><th>ツール</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>search_docs</code></td><td>キーワードで文書を探します。概念・題名・セクション・要約を見ます(本文の全文は見ません)</td></tr>
+<tr><td><code>get_doc</code></td><td>文書一編をテキストで返します。冒頭にページの URL・作成日・ライセンスが付き、図は説明文に置き換わります</td></tr>
+<tr><td><code>related_docs</code></td><td>一つの文書の <code>related</code>・<code>relations</code>・入ってくる関係を、根拠の文とともに返します</td></tr>
+<tr><td><code>list_sections</code></td><td>セクションとその中の文書を読む順に並べます</td></tr>
+</tbody>
+</table>
+<p>サーバーはスキルも二つ配ります。<code>cite-wiki</code> は、探して、読んで、ページの URL とファクトチェックのメモにある限定の書き方を守って引用する手順です。<code>traverse-graph</code> は三種類のつながり(<code>related</code>・<code>relations</code>・<code>citedBy</code>)を区別してたどる方法です。サーバーがスキルを載せる仕組みは <a href="/p/ja/skl-mcp-skills/">MCP サーバーが配るスキル</a>が説明します。規約は MCP 2026-07-28 版で、それ以前の初期化方式も受け付けます。スキル拡張はまだベータなので、クライアントによってはツールだけが見えます。</p>
+
 <h3>絶対にずれないように — ドリフトのゲート</h3>
 <p>機械可読ファイルが実際の知識とずれてしまえば、ないほうがましです。だからこれらのファイルは手で書かず<strong>知識インデックスから自動生成</strong>され（robots.txt もフィードもすべて生成物）、CI の <code>--check</code> ゲートが「文書を追加・修正して再生成しなければマージ不可」を強制します。フィードの時刻さえビルド時刻ではなく git 履歴（<code>doc-dates.json</code>）から来るので、再生成しても結果が揺れません。結果: <strong>文書が増えた瞬間に llms.txt・llms-full.txt・フィード・グラフ JSON・sitemap・静的スナップショットがつねに一緒に最新</strong>になります。スナップショットのゲートはもう一歩進んで、<strong>もう生成されない古いスナップショット（stale）</strong>まで捕まえます — 文書の名前が変わると古いページが幽霊のように残り、検索エンジンに露出しつづけるからです。この文書を書いた時点（2026 年 7 月）の検証では 97 ノードの URL がすべて実ファイルと一致し、切れた参照（dangling）が 0 であることを機械的に確認しました。</p>
 
@@ -110,7 +124,7 @@
     プロンプトに一行あれば十分です — <em>「dewytear.github.io/llms.txt をまず読み、knowledge-graph.json の関連（related・relations・concepts）をたどって分析せよ。」</em> スキーマの詳細と巡回のルールは <a href="/p/ja/ai-guide/">AI 巡回ガイド</a>が契約として保証します。こうした知識管理の構造のおかげで、ウィキが大きくなるほど AI の分析半径も自動で一緒に大きくなります。
 </div>
 </article>
-<p class="pr-meta"><span class="pr-k">分類</span> AI · Wiki · 知識体系 &middot; <span class="pr-k">作成日</span> 2026-07-11 &middot; <span class="pr-k">更新日</span> 2026-11-02</p>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · Wiki · 知識体系 &middot; <span class="pr-k">作成日</span> 2026-07-11 &middot; <span class="pr-k">更新日</span> 2026-11-29</p>
 
 <nav class="pr-rel"><h2>関連文書</h2>
 <ul><li><a href="/p/ja/kgs-accuracy/">このウィキはどれだけ当てるのか — 検索とグラフ巡回を測ってみた</a></li><li><a href="/p/ja/news-20260922-harness-catalog/">呼べるリスト — ハーネス167種のランキングを取得して解剖した</a></li><li><a href="/p/ja/kgs-overview/">知識はどう積み上がるのか — 4 階層の知識階層と登録パイプライン</a></li></ul>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>영화 줄거리로 영화 찾기 — Neo4j 샌드박스에서 만드는 첫 벡터 리트리버</title>
-<meta name="description" content="개념 편에 이어 손을 움직이는 실습기 — 설치 없이 Neo4j 샌드박스로 그래프 DB를 빌리고(MovieLens 계열 Recommendations 데이터: Movie·Genre·Actor·Director·User 노드와 데이터를 품은 RATED 관계), 사이퍼 몇 줄로 데이터를 산책한 뒤, 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 plotEmbedding 속성에 심고, CREATE VECTOR INDEX(코사인 유사도)로 색인을 달고, neo4j-graphrag의 VectorRetriever(드라이버·인덱스·임베더·반환 속성 4개 파라미터)로 검색기를 조립한다. 토이 스토리 줄거리를 요약해 던지면 제목 없이도 그 영화가 1위로 돌아오는 것까지 — 단어가 아니라 이야기가 닮아서 찾아지는 벡터 검색의 감각과, 벡터로 건지고 그래프로 걷는 GraphRAG로의 다음 걸음을 잇는다">
+<meta name="description" content="Neo4j 샌드박스에서 첫 벡터 리트리버를 만드는 실습기. 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 색인을 달고 neo4j-graphrag의 VectorRetriever로 검색기를 조립하면, 줄거리 요약만으로 토이 스토리가 1위로 돌아온다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/gdb-vector-retriever/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/gdb-vector-retriever/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="영화 줄거리로 영화 찾기 — Neo4j 샌드박스에서 만드는 첫 벡터 리트리버">
-<meta property="og:description" content="개념 편에 이어 손을 움직이는 실습기 — 설치 없이 Neo4j 샌드박스로 그래프 DB를 빌리고(MovieLens 계열 Recommendations 데이터: Movie·Genre·Actor·Director·User 노드와 데이터를 품은 RATED 관계), 사이퍼 몇 줄로 데이터를 산책한 뒤, 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 plotEmbedding 속성에 심고, CREATE VECTOR INDEX(코사인 유사도)로 색인을 달고, neo4j-graphrag의 VectorRetriever(드라이버·인덱스·임베더·반환 속성 4개 파라미터)로 검색기를 조립한다. 토이 스토리 줄거리를 요약해 던지면 제목 없이도 그 영화가 1위로 돌아오는 것까지 — 단어가 아니라 이야기가 닮아서 찾아지는 벡터 검색의 감각과, 벡터로 건지고 그래프로 걷는 GraphRAG로의 다음 걸음을 잇는다">
+<meta property="og:description" content="Neo4j 샌드박스에서 첫 벡터 리트리버를 만드는 실습기. 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 색인을 달고 neo4j-graphrag의 VectorRetriever로 검색기를 조립하면, 줄거리 요약만으로 토이 스토리가 1위로 돌아온다.">
 <meta property="og:url" content="https://dewytear.github.io/p/gdb-vector-retriever/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="영화 줄거리로 영화 찾기 — Neo4j 샌드박스에서 만드는 첫 벡터 리트리버">
-<meta name="twitter:description" content="개념 편에 이어 손을 움직이는 실습기 — 설치 없이 Neo4j 샌드박스로 그래프 DB를 빌리고(MovieLens 계열 Recommendations 데이터: Movie·Genre·Actor·Director·User 노드와 데이터를 품은 RATED 관계), 사이퍼 몇 줄로 데이터를 산책한 뒤, 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 plotEmbedding 속성에 심고, CREATE VECTOR INDEX(코사인 유사도)로 색인을 달고, neo4j-graphrag의 VectorRetriever(드라이버·인덱스·임베더·반환 속성 4개 파라미터)로 검색기를 조립한다. 토이 스토리 줄거리를 요약해 던지면 제목 없이도 그 영화가 1위로 돌아오는 것까지 — 단어가 아니라 이야기가 닮아서 찾아지는 벡터 검색의 감각과, 벡터로 건지고 그래프로 걷는 GraphRAG로의 다음 걸음을 잇는다">
+<meta name="twitter:description" content="Neo4j 샌드박스에서 첫 벡터 리트리버를 만드는 실습기. 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 색인을 달고 neo4j-graphrag의 VectorRetriever로 검색기를 조립하면, 줄거리 요약만으로 토이 스토리가 1위로 돌아온다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "영화 줄거리로 영화 찾기 — Neo4j 샌드박스에서 만드는 첫 벡터 리트리버",
- "description": "개념 편에 이어 손을 움직이는 실습기 — 설치 없이 Neo4j 샌드박스로 그래프 DB를 빌리고(MovieLens 계열 Recommendations 데이터: Movie·Genre·Actor·Director·User 노드와 데이터를 품은 RATED 관계), 사이퍼 몇 줄로 데이터를 산책한 뒤, 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 plotEmbedding 속성에 심고, CREATE VECTOR INDEX(코사인 유사도)로 색인을 달고, neo4j-graphrag의 VectorRetriever(드라이버·인덱스·임베더·반환 속성 4개 파라미터)로 검색기를 조립한다. 토이 스토리 줄거리를 요약해 던지면 제목 없이도 그 영화가 1위로 돌아오는 것까지 — 단어가 아니라 이야기가 닮아서 찾아지는 벡터 검색의 감각과, 벡터로 건지고 그래프로 걷는 GraphRAG로의 다음 걸음을 잇는다",
+ "description": "Neo4j 샌드박스에서 첫 벡터 리트리버를 만드는 실습기. 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 색인을 달고 neo4j-graphrag의 VectorRetriever로 검색기를 조립하면, 줄거리 요약만으로 토이 스토리가 1위로 돌아온다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/gdb-vector-retriever/",
  "mainEntityOfPage": "https://dewytear.github.io/#!gdb-vector-retriever",

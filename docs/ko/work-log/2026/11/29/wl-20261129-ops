@@ -1,0 +1,55 @@
+            <h2>2026-11-29 — 운영·도구</h2>
+
+            <h3>최근 등재 문서의 내용을 위키 자체에 적용 — 실행 계획과 순서</h3>
+            <p>
+                최근 한 달에 등재한 문서 가운데 이 위키에 적용할 만한 것을 다섯 가지로 추렸고, 기록과 소스를 분석해 직접 실행하라는 지시를 받았다. 순서는 작은 것부터다. ①번역 구조 대조 검사와 ②브라우저 검사 스크립트(이 절 아래 두 항목), ③요약 길이 정리, ④위키 MCP 서버, ⑤Claude Ship 관찰 모드. ⑤는 Team·Enterprise 요금제와 GitHub 앱 설치가 전제라 저장소에서 할 수 있는 일이 없어 보류했다.
+            </p>
+
+            <h3>번역 구조 대조를 게이트로 — body-structure-parity · body-link-parity</h3>
+            <p>
+                근거는 <a href="#!hns-rust-migration">Rust 이전 사례</a>의 메모리 루프다. 같은 지적을 두 번 했다면 규칙이나 검사로 옮긴다. 11월 25일과 29일 등재에서 번역본을 확인하려고 한국어 원문과 태그 수를 손으로 대조했고, 두 번째에는 하위 에이전트 여섯에게 같은 대조를 시켰다. 변경 유형은 TOOL + PLUGIN.
+            </p>
+            <ul>
+                <li><strong>실측 후 등급 결정.</strong> 시제품을 문서 89편의 영어·일본어 번역 178건에 돌렸다. 블록 태그 수 불일치 0건, 링크 불일치 0건이라 둘은 처음부터 ERROR로 넣었다. 도식 좌표 차이는 15건인데 전부 언어별로 박스를 넓힌 의도된 차이였고, 숫자 차이 16건은 만→million 환산과 표기 차이였다.</li>
+                <li><strong>참고 신호는 기본으로 감췄다.</strong> 좌표와 숫자 차이를 INFO로 상시 출력했더니 매 실행에 30줄이 나와 진짜 신호를 가렸다. <code>python3 tools/validate_i18n.py --drift</code>를 줄 때만 나오게 바꿨다.</li>
+                <li><strong>확인.</strong> 일본어 번역 한 편에서 <code>&lt;p&gt;</code> 하나를 지우고 돌려 <code>body-structure-parity</code> ERROR가 나는 것을 본 뒤 되돌렸다.</li>
+                <li><strong>문서 반영.</strong> CLAUDE.md 다국어 규칙, <code>tools/i18n.md</code> 검증 체크리스트, <a href="#!kgs-gates">위키는 어떻게 스스로를 지키는가</a> 3언어의 게이트 표에 한 행씩 더했다.</li>
+            </ul>
+
+            <h3>브라우저 검사를 한 줄로 — tools/browser_check.sh</h3>
+            <p>
+                근거는 <a href="#!tip-commands">명령어 20선</a>이 다룬 "띄우는 법을 기록해 둔다"는 생각이다. 도식 경계 검사와 번역 렌더 검사의 준비 절차(서버, 브라우저, 디버깅 포트 대기)가 CI 워크플로의 두 잡에만 복사돼 있었고 로컬에는 없었다. 세션마다 임시 스크립트를 다시 짰고, 브라우저를 주소 없이 띄워 탭이 없는 상태에서 검사가 죽는 같은 문제에 매번 걸렸다.
+            </p>
+            <ul>
+                <li><strong>스크립트.</strong> <code>tools/browser_check.sh bounds [route ...]</code>, <code>i18n</code>, <code>all</code>. 이미 떠 있는 서버나 브라우저가 있으면 그대로 쓰고, 자기가 띄운 것만 종료 시 정리한다. 브라우저는 <code>CHROME</code> 환경변수, 시스템 Chrome·Chromium, Playwright가 받아 둔 Chromium 순으로 찾는다.</li>
+                <li><strong>CI도 같은 파일을 부른다.</strong> <code>.github/workflows/validate.yml</code>의 두 잡에 있던 인라인 셸을 이 스크립트 호출로 바꿨다. 준비 절차가 한 곳에만 있게 됐다.</li>
+                <li><strong>안내 갱신.</strong> <code>check_all.py</code>의 마지막 안내, CLAUDE.md, <code>tools/change-types.md</code>, 플러그인 validate 스킬의 명령을 새 것으로 바꿨다.</li>
+            </ul>
+
+            <h3>요약을 한두 문장으로 되돌리기 — summary 상한과 detail 칸</h3>
+            <p>
+                근거는 <a href="#!news-20261119-gemini-tool-retrieval">Gemini API Tool Retrieval</a>에서 정리한 "이름과 짧은 설명이 곧 검색 품질"이다. 처음에는 짧은 설명 칸을 새로 만들 생각이었는데, 소스를 보니 그럴 필요가 없었다. 스키마 문서는 <code>summary</code>를 처음부터 "1문장 요약"으로 정의하고 있었고 86편의 중앙값은 128자였다. 그런데 9월 이후 등재분 20편이 600자를 넘었고 가장 긴 것은 2,068자였다. 상한이 없어서 요약이 불어난 것이다. 이 칸은 페이지 메타 설명, 호버 미리보기, <code>llms.txt</code>, 피드에 그대로 나간다. 변경 유형은 SCHEMA + TOOL + ENGINE + CONTENT + PLUGIN.
+            </p>
+            <ul>
+                <li><strong>설계.</strong> <code>summary</code>는 한두 문장으로 되돌리고, 긴 글은 지우지 않고 새 선택 칸 <code>detail</code>로 옮겼다. 필드 추가라 스키마 규칙상 하위 호환이고 <code>schemaVersion</code>은 그대로 2다.</li>
+                <li><strong>누가 어느 칸을 쓰나.</strong> 메타 설명·호버·<code>llms.txt</code>·피드는 <code>summary</code>만 쓴다. <code>knowledge-graph.json</code>과 지식 인덱스는 둘 다 싣고, 사이트 검색(<code>search.js</code>)은 둘을 이어 붙여 색인한다. 검색에 걸리던 단어가 줄지 않게 하려는 것이다.</li>
+                <li><strong>게이트.</strong> <code>validate_docs</code>에 <code>summary-too-long</code>(ERROR)을 넣었다. 상한은 ko·ja 200자, en 320자다. 영어는 같은 뜻에 글자가 약 두 배 들어 따로 잡았다. 새로 쓴 41편은 ko·ja 최대 160자, en 최대 300자로 상한 안쪽에 여유를 뒀다.</li>
+                <li><strong>다시 쓴 요약.</strong> 세 언어 중 하나라도 상한을 넘던 41편의 짧은 요약을 3언어로 새로 썼다(123개 문장). 하위 에이전트에 맡기면서 기존 긴 요약에 있는 사실만 쓰고 수치를 바꾸지 말라고 지시했고, 길이와 금지 문자는 스크립트로 확인했다.</li>
+                <li><strong>확인.</strong> <code>llms.txt</code>가 87KB에서 53KB로 줄었다. 검색 정확도 측정(<code>tools/eval/retrieval.mjs</code>)을 변경 전 트리와 변경 후 트리에 각각 돌려 출력을 대조했고 한 줄도 다르지 않았다.</li>
+                <li><strong>문서 반영.</strong> <code>tools/schema.md</code>, <code>tools/curator.md</code>, CLAUDE.md 본문 추가 규칙, 플러그인 add-doc 스킬, <a href="#!ai-guide">AI 순회 가이드</a> 3언어의 노드 스키마. <code>search.js</code>의 <code>?v</code>를 12로 올렸다.</li>
+            </ul>
+
+            <h3>위키를 MCP 서버로 — 도구 4개와 스킬 2개</h3>
+            <p>
+                근거는 <a href="#!skl-mcp-skills">MCP 서버가 주는 스킬</a>이다. 이 위키는 <code>llms.txt</code>와 그래프 JSON을 발행하지만, 그것을 쓰려면 에이전트가 파일을 직접 가져와 읽어야 한다. 좋아요·조회수용으로 이미 있는 Cloudflare Worker에 <code>POST /mcp</code> 경로를 더해 읽기 전용 MCP 서버를 만들었다. 변경 유형은 ENGINE + TOOL.
+            </p>
+            <ul>
+                <li><strong>계획에서 바꾼 것.</strong> 처음에는 플러그인의 스킬 네 개(add-doc 등)를 MCP로 내놓자고 했는데 틀린 생각이었다. 그 스킬들은 로컬 스크립트를 실행해야 하고, MCP 스킬에서는 <code>allowed-tools</code>와 <code>!</code> 명령이 꺼진다. 내놓을 것은 읽는 쪽 스킬이다.</li>
+                <li><strong>규약 확인.</strong> MCP 저장소의 2026-07-28 명세 원문(변경 내역, 버전 협상, Streamable HTTP, 도구, schema.ts)과 Skills 확장 베타 명세를 GitHub에서 직접 읽고 구현했다. 새 방식은 요청마다 <code>_meta</code>에 규약 판을 싣고, 서버는 <code>MCP-Protocol-Version</code>·<code>Mcp-Method</code>·<code>Mcp-Name</code> 헤더가 본문과 맞는지 대조해야 한다. 이전의 <code>initialize</code> 핸드셰이크도 함께 받는다.</li>
+                <li><strong>구조.</strong> <code>worker/mcp.js</code> 한 파일, 의존성 없음. 데이터를 복제하지 않고 발행된 정적 파일을 가져와 10분간 보관한다. D1은 쓰지 않는다. 도구는 <code>search_docs</code>·<code>get_doc</code>·<code>related_docs</code>·<code>list_sections</code>이고 모두 읽기 전용이다. <code>get_doc</code>은 본문 조각을 텍스트로 바꾸면서 도식은 설명문으로, 코드는 들여쓰기를 지킨 블록으로 남긴다.</li>
+                <li><strong>스킬.</strong> <code>cite-wiki</code>(찾고 읽고, 페이지 주소와 사실검증 노트의 한정 표기를 지켜 인용)와 <code>traverse-graph</code>(related·relations·citedBy를 구분해 따라가기). 원본은 <code>worker/skills/</code>이고, Worker에는 파일 시스템이 없어 <code>tools/build_mcp_skills.py</code>가 본문·SHA-256·크기를 담은 <code>worker/skills.generated.js</code>를 만든다. <code>--check</code>를 <code>check_all</code>과 CI에 넣었다.</li>
+                <li><strong>검사.</strong> <code>node tools/check_mcp.mjs</code>가 네트워크 없이 처리기에 직접 요청을 넣어 70가지를 본다. 규약 오류 응답(400·404·405·413과 오류 코드), 이전 방식, 네 도구의 실제 데이터 응답, 스킬 다이제스트가 내주는 바이트와 맞는지, 스킬이 언급한 도구가 실제로 있는지. CI에 <code>mcp-contract</code> 잡을 추가했다. 첫 실행에서 넷이 실패했다. 셋은 테스트의 가정이 틀렸고(워크로그는 그래프에 없음 등), 하나는 코드 블록의 들여쓰기가 지워지는 변환기 버그라 고쳤다.</li>
+                <li><strong>방어.</strong> 요청 본문 64KB 상한, IP당 10초 60회 스로틀(메모리에만), POST 외 405. 공개 읽기 전용 서버라 Origin은 가리지 않는다.</li>
+                <li><strong>이 세션에서 확인하지 못한 것.</strong> 실제 배포본에 대한 호출과 Claude Code 연결은 해 보지 못했다. 이 세션의 네트워크에서 <code>dewytear.github.io</code>와 Worker 주소가 열리지 않고, MCP 스킬은 클라우드 세션에서 지원되지 않는다. 머지 뒤 로컬에서 <code>claude mcp add --transport http wiki &lt;Worker 주소&gt;/mcp</code>로 붙여 <code>/mcp</code>의 Protocol 줄과 <code>/skills</code>의 <code>wiki:cite-wiki</code>를 확인해야 한다. 절차는 <code>worker/README.md</code>에 적었다.</li>
+                <li><strong>문서 반영.</strong> <a href="#!kgs-ai-layer">AI가 이 위키를 읽는 법</a> 3언어에 "도구로 묻는 손님을 위한 문 — MCP 서버" 절, <code>llms.txt</code>에 서버 주소 한 줄.</li>
+            </ul>

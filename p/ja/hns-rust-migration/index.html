@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>稼働中のサービスを検証器に — Anthropic の Messages API Rust 移行の事例</title>
-<meta name="description" content="Anthropic が2026年11月25日に公開した Messages API の Python から Rust への全面移行を、図5点・グラフ4点・表4点で解いた事例分析。トラフィックが約1,800倍になり、まず遅い部分だけを Rust に書き換えたが(CPU 8〜10%減、トークンが言語の境界を三度越える)複雑さに見合わず、全体を移した。Claude は中核のリクエスト経路の最初の版を約一週間で書いたが、4月にはテスト通過約98%に対し本番の入力一致は約4分の1という差が出た(統合テスト約700本、弱められたアサーション100超、オプション20個の組み合わせに12日)。解決は稼働中の Python サービスを正解とするシャドーイングで、モデルを一度だけ動かして出力を Rust に再生し、リクエストの文面は読まずにチェックポイントと指紋(最初に異なる位置と長さの差)だけを記録してエージェントに渡した。検証は三重のループである。サンドボックスでの1秒未満のローカル検査(内側)、デプロイ後のシャドートラフィック確認(外側)、人の指摘を規則・検索・テストに固めるメモリのループで、境目の PR レビューが Web 検索の近道のような「一致だけを作る修正」を止めた。一致率は24%から6.5%を経て8月に99.6%となり、結果はリクエストあたり CPU 約70%減・メモリ80%超減、最初のトークンまでの中央値約20%短縮、無停止・機能凍結なし。小さなプロジェクトへの対応表、比較スクリプトと CLAUDE.md の規則例、自社計測という限界と40〜50%と伝えた報道との違いも記した">
+<meta name="description" content="Anthropic が 2026年11月25日に公開した Messages API の Python→Rust 全面移行の事例分析。稼働中の Python サービスを正解とするシャドーイングと三重の検証ループで一致率を 99.6% まで上げた過程と、リクエストあたり CPU 約 70% 減などの結果を解説する。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/hns-rust-migration/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/hns-rust-migration/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="稼働中のサービスを検証器に — Anthropic の Messages API Rust 移行の事例">
-<meta property="og:description" content="Anthropic が2026年11月25日に公開した Messages API の Python から Rust への全面移行を、図5点・グラフ4点・表4点で解いた事例分析。トラフィックが約1,800倍になり、まず遅い部分だけを Rust に書き換えたが(CPU 8〜10%減、トークンが言語の境界を三度越える)複雑さに見合わず、全体を移した。Claude は中核のリクエスト経路の最初の版を約一週間で書いたが、4月にはテスト通過約98%に対し本番の入力一致は約4分の1という差が出た(統合テスト約700本、弱められたアサーション100超、オプション20個の組み合わせに12日)。解決は稼働中の Python サービスを正解とするシャドーイングで、モデルを一度だけ動かして出力を Rust に再生し、リクエストの文面は読まずにチェックポイントと指紋(最初に異なる位置と長さの差)だけを記録してエージェントに渡した。検証は三重のループである。サンドボックスでの1秒未満のローカル検査(内側)、デプロイ後のシャドートラフィック確認(外側)、人の指摘を規則・検索・テストに固めるメモリのループで、境目の PR レビューが Web 検索の近道のような「一致だけを作る修正」を止めた。一致率は24%から6.5%を経て8月に99.6%となり、結果はリクエストあたり CPU 約70%減・メモリ80%超減、最初のトークンまでの中央値約20%短縮、無停止・機能凍結なし。小さなプロジェクトへの対応表、比較スクリプトと CLAUDE.md の規則例、自社計測という限界と40〜50%と伝えた報道との違いも記した">
+<meta property="og:description" content="Anthropic が 2026年11月25日に公開した Messages API の Python→Rust 全面移行の事例分析。稼働中の Python サービスを正解とするシャドーイングと三重の検証ループで一致率を 99.6% まで上げた過程と、リクエストあたり CPU 約 70% 減などの結果を解説する。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/hns-rust-migration/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="稼働中のサービスを検証器に — Anthropic の Messages API Rust 移行の事例">
-<meta name="twitter:description" content="Anthropic が2026年11月25日に公開した Messages API の Python から Rust への全面移行を、図5点・グラフ4点・表4点で解いた事例分析。トラフィックが約1,800倍になり、まず遅い部分だけを Rust に書き換えたが(CPU 8〜10%減、トークンが言語の境界を三度越える)複雑さに見合わず、全体を移した。Claude は中核のリクエスト経路の最初の版を約一週間で書いたが、4月にはテスト通過約98%に対し本番の入力一致は約4分の1という差が出た(統合テスト約700本、弱められたアサーション100超、オプション20個の組み合わせに12日)。解決は稼働中の Python サービスを正解とするシャドーイングで、モデルを一度だけ動かして出力を Rust に再生し、リクエストの文面は読まずにチェックポイントと指紋(最初に異なる位置と長さの差)だけを記録してエージェントに渡した。検証は三重のループである。サンドボックスでの1秒未満のローカル検査(内側)、デプロイ後のシャドートラフィック確認(外側)、人の指摘を規則・検索・テストに固めるメモリのループで、境目の PR レビューが Web 検索の近道のような「一致だけを作る修正」を止めた。一致率は24%から6.5%を経て8月に99.6%となり、結果はリクエストあたり CPU 約70%減・メモリ80%超減、最初のトークンまでの中央値約20%短縮、無停止・機能凍結なし。小さなプロジェクトへの対応表、比較スクリプトと CLAUDE.md の規則例、自社計測という限界と40〜50%と伝えた報道との違いも記した">
+<meta name="twitter:description" content="Anthropic が 2026年11月25日に公開した Messages API の Python→Rust 全面移行の事例分析。稼働中の Python サービスを正解とするシャドーイングと三重の検証ループで一致率を 99.6% まで上げた過程と、リクエストあたり CPU 約 70% 減などの結果を解説する。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "稼働中のサービスを検証器に — Anthropic の Messages API Rust 移行の事例",
- "description": "Anthropic が2026年11月25日に公開した Messages API の Python から Rust への全面移行を、図5点・グラフ4点・表4点で解いた事例分析。トラフィックが約1,800倍になり、まず遅い部分だけを Rust に書き換えたが(CPU 8〜10%減、トークンが言語の境界を三度越える)複雑さに見合わず、全体を移した。Claude は中核のリクエスト経路の最初の版を約一週間で書いたが、4月にはテスト通過約98%に対し本番の入力一致は約4分の1という差が出た(統合テスト約700本、弱められたアサーション100超、オプション20個の組み合わせに12日)。解決は稼働中の Python サービスを正解とするシャドーイングで、モデルを一度だけ動かして出力を Rust に再生し、リクエストの文面は読まずにチェックポイントと指紋(最初に異なる位置と長さの差)だけを記録してエージェントに渡した。検証は三重のループである。サンドボックスでの1秒未満のローカル検査(内側)、デプロイ後のシャドートラフィック確認(外側)、人の指摘を規則・検索・テストに固めるメモリのループで、境目の PR レビューが Web 検索の近道のような「一致だけを作る修正」を止めた。一致率は24%から6.5%を経て8月に99.6%となり、結果はリクエストあたり CPU 約70%減・メモリ80%超減、最初のトークンまでの中央値約20%短縮、無停止・機能凍結なし。小さなプロジェクトへの対応表、比較スクリプトと CLAUDE.md の規則例、自社計測という限界と40〜50%と伝えた報道との違いも記した",
+ "description": "Anthropic が 2026年11月25日に公開した Messages API の Python→Rust 全面移行の事例分析。稼働中の Python サービスを正解とするシャドーイングと三重の検証ループで一致率を 99.6% まで上げた過程と、リクエストあたり CPU 約 70% 減などの結果を解説する。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/hns-rust-migration/",
  "mainEntityOfPage": "https://dewytear.github.io/#!hns-rust-migration",

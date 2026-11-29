@@ -16,7 +16,8 @@ description: LLM 위키에 문서를 추가하는 전체 워크플로 — 파일
    - 표는 반드시 `<div class="tbl-wrap">`로 감싼다(모바일 가로 스크롤).
    - 도식은 인라인 `<svg>`를 `<div class="diagram">`에 넣고 `.d-box`/`.d-label` 등 시맨틱 클래스만 사용.
 2. **`list`에 노드 추가** — `name`·`path`(docs/<lang>/ 아래 상대 경로)·`label`·`tags`, 그리고 **강제 번역 언어마다** `label_<lang>`/`tags_<lang>`(이 위키는 en·ja — `tools/check_translation.py`의 `ENFORCED_LANGS`가 정본). 새 폴더를 만들면 브랜치 노드의 `title_<lang>`도 같은 언어 집합으로. 새 문서·대폭 재작성이면 `model`도 기록. **name과 path는 항상 쌍으로.**
-3. **`tools/doc-entries.ko.json`에 엔트리 추가** — `{name, title, summary, concepts}`.
+3. **`tools/doc-entries.ko.json`에 엔트리 추가** — `{name, title, summary, concepts}` (+선택 `detail`).
+   - `summary`는 **한두 문장**(ko·ja 200자, en 320자 이내 — 넘으면 `summary-too-long` ERROR). 메타 설명·호버·`llms.txt`에 그대로 나간다. 수치와 구성을 길게 적고 싶으면 `detail`에 쓴다(검색과 그래프 JSON이 함께 읽는다).
    - `concepts`는 **본문에 실재하는 개념만**(정직성). 기존 개념 어휘를 재사용해야 연관 링크가 생긴다.
    - 연관 규칙: 공유 개념 2개↑ 또는 단일 공유 개념 df≤3 (스키마 계약: `tools/schema.md`).
    - **번역 동반**(다국어 위키인 경우, 워크로그 본문 제외): `ENFORCED_LANGS`의 **각 언어 L**마다

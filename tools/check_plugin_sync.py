@@ -49,7 +49,9 @@ PLUGIN_JSON = 'plugins/wiki-plugin/.claude-plugin/plugin.json'
 # 아니라 이 저장소의 플러그인 정합 검사일 뿐이라 번들하지 않는다).
 # eval/(검색 정확도 측정 세트)도 이 위키의 문서 이름에 묶인 데이터라 번들하지 않는다 —
 # 하위 폴더라 예전엔 번들도 제외도 아닌 채 조용히 빠져 있었다(2026-10-16 명시).
-EXCLUDE_EXACT = {'__pycache__', 'check_plugin_sync.py', 'clusters.json', 'eval'}
+# build_mcp_skills.py·check_mcp.mjs는 이 위키의 Worker(worker/)에 묶인 도구라 번들하지 않는다.
+EXCLUDE_EXACT = {'__pycache__', 'check_plugin_sync.py', 'clusters.json', 'eval',
+                 'build_mcp_skills.py', 'check_mcp.mjs'}
 
 
 def is_excluded(name):

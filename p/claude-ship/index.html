@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Ship — PR을 머지까지 데려가는 세 에이전트, 쓰는 법과 장점</title>
-<meta name="description" content="Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서 기준으로 해설한다. 풀 리퀘스트(PR)가 열린 뒤 머지까지 세 에이전트가 이어받는다 — Code Review는 찾기·검증·순위·게시의 네 단계로 리뷰를 달고(중요·사소·기존 결함 세 등급, Quick·Standard·Deep), PR Steward는 실패한 검사·충돌·리뷰 코멘트를 고쳐 다시 올리되 승인·머지는 못 하며, Claude Approvals는 .claude/approvals.yml의 규칙으로 &#x27;누가 몇 명 승인해야 하는가&#x27;를 판정한다(observe로 시작해 enforce로). 개발자 쪽에서는 Claude Code의 /ship 한 줄이 커밋·푸시·PR 생성·Steward 감시까지 묶고, 조직 쪽에서는 Code Review → Steward(수동) → Approvals observe → enforce 순으로 켜는 도입 순서와 CODEOWNERS를 대신하는 정책 파일 두 종의 시작 예시를 적었다. 장점(리뷰 대기 감소, 반복 수정의 자동화, 정책의 코드화, 사람 승인의 정량 배치)과 조심할 것(Team·Enterprise 한정 베타, ZDR·HIPAA 제외, 봇 승인 권한의 범위, 월 한도·저장소별 지출 상한, 자체 수치의 자사 측정)을 나누고, 이 위키의 PR 흐름과 견주었다">
+<meta name="description" content="Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서로 해설한다. Code Review, PR Steward, Claude Approvals 세 에이전트가 PR을 머지까지 이어받는 구조와 /ship 사용법, 조직 도입 순서, 장점과 주의점을 다룬다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/claude-ship/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/claude-ship/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Claude Ship — PR을 머지까지 데려가는 세 에이전트, 쓰는 법과 장점">
-<meta property="og:description" content="Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서 기준으로 해설한다. 풀 리퀘스트(PR)가 열린 뒤 머지까지 세 에이전트가 이어받는다 — Code Review는 찾기·검증·순위·게시의 네 단계로 리뷰를 달고(중요·사소·기존 결함 세 등급, Quick·Standard·Deep), PR Steward는 실패한 검사·충돌·리뷰 코멘트를 고쳐 다시 올리되 승인·머지는 못 하며, Claude Approvals는 .claude/approvals.yml의 규칙으로 &#x27;누가 몇 명 승인해야 하는가&#x27;를 판정한다(observe로 시작해 enforce로). 개발자 쪽에서는 Claude Code의 /ship 한 줄이 커밋·푸시·PR 생성·Steward 감시까지 묶고, 조직 쪽에서는 Code Review → Steward(수동) → Approvals observe → enforce 순으로 켜는 도입 순서와 CODEOWNERS를 대신하는 정책 파일 두 종의 시작 예시를 적었다. 장점(리뷰 대기 감소, 반복 수정의 자동화, 정책의 코드화, 사람 승인의 정량 배치)과 조심할 것(Team·Enterprise 한정 베타, ZDR·HIPAA 제외, 봇 승인 권한의 범위, 월 한도·저장소별 지출 상한, 자체 수치의 자사 측정)을 나누고, 이 위키의 PR 흐름과 견주었다">
+<meta property="og:description" content="Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서로 해설한다. Code Review, PR Steward, Claude Approvals 세 에이전트가 PR을 머지까지 이어받는 구조와 /ship 사용법, 조직 도입 순서, 장점과 주의점을 다룬다.">
 <meta property="og:url" content="https://dewytear.github.io/p/claude-ship/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Claude Ship — PR을 머지까지 데려가는 세 에이전트, 쓰는 법과 장점">
-<meta name="twitter:description" content="Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서 기준으로 해설한다. 풀 리퀘스트(PR)가 열린 뒤 머지까지 세 에이전트가 이어받는다 — Code Review는 찾기·검증·순위·게시의 네 단계로 리뷰를 달고(중요·사소·기존 결함 세 등급, Quick·Standard·Deep), PR Steward는 실패한 검사·충돌·리뷰 코멘트를 고쳐 다시 올리되 승인·머지는 못 하며, Claude Approvals는 .claude/approvals.yml의 규칙으로 &#x27;누가 몇 명 승인해야 하는가&#x27;를 판정한다(observe로 시작해 enforce로). 개발자 쪽에서는 Claude Code의 /ship 한 줄이 커밋·푸시·PR 생성·Steward 감시까지 묶고, 조직 쪽에서는 Code Review → Steward(수동) → Approvals observe → enforce 순으로 켜는 도입 순서와 CODEOWNERS를 대신하는 정책 파일 두 종의 시작 예시를 적었다. 장점(리뷰 대기 감소, 반복 수정의 자동화, 정책의 코드화, 사람 승인의 정량 배치)과 조심할 것(Team·Enterprise 한정 베타, ZDR·HIPAA 제외, 봇 승인 권한의 범위, 월 한도·저장소별 지출 상한, 자체 수치의 자사 측정)을 나누고, 이 위키의 PR 흐름과 견주었다">
+<meta name="twitter:description" content="Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서로 해설한다. Code Review, PR Steward, Claude Approvals 세 에이전트가 PR을 머지까지 이어받는 구조와 /ship 사용법, 조직 도입 순서, 장점과 주의점을 다룬다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "Claude Ship — PR을 머지까지 데려가는 세 에이전트, 쓰는 법과 장점",
- "description": "Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서 기준으로 해설한다. 풀 리퀘스트(PR)가 열린 뒤 머지까지 세 에이전트가 이어받는다 — Code Review는 찾기·검증·순위·게시의 네 단계로 리뷰를 달고(중요·사소·기존 결함 세 등급, Quick·Standard·Deep), PR Steward는 실패한 검사·충돌·리뷰 코멘트를 고쳐 다시 올리되 승인·머지는 못 하며, Claude Approvals는 .claude/approvals.yml의 규칙으로 '누가 몇 명 승인해야 하는가'를 판정한다(observe로 시작해 enforce로). 개발자 쪽에서는 Claude Code의 /ship 한 줄이 커밋·푸시·PR 생성·Steward 감시까지 묶고, 조직 쪽에서는 Code Review → Steward(수동) → Approvals observe → enforce 순으로 켜는 도입 순서와 CODEOWNERS를 대신하는 정책 파일 두 종의 시작 예시를 적었다. 장점(리뷰 대기 감소, 반복 수정의 자동화, 정책의 코드화, 사람 승인의 정량 배치)과 조심할 것(Team·Enterprise 한정 베타, ZDR·HIPAA 제외, 봇 승인 권한의 범위, 월 한도·저장소별 지출 상한, 자체 수치의 자사 측정)을 나누고, 이 위키의 PR 흐름과 견주었다",
+ "description": "Anthropic이 2026년 11월 23일 공개한 Claude Ship을 공식 문서로 해설한다. Code Review, PR Steward, Claude Approvals 세 에이전트가 PR을 머지까지 이어받는 구조와 /ship 사용법, 조직 도입 순서, 장점과 주의점을 다룬다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/claude-ship/",
  "mainEntityOfPage": "https://dewytear.github.io/#!claude-ship",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Ship — PR をマージまで連れていく三つのエージェント、使い方と利点</title>
-<meta name="description" content="Anthropic が2026年11月23日に公開した Claude Ship を公式文書に基づいて解説する。プルリクエスト（PR）が開かれたあと、マージまで三つのエージェントが引き継ぐ。Code Review は発見・検証・順位付け・投稿の四段階でレビューを付け（重要・些細・既存欠陥の三等級、Quick・Standard・Deep）、PR Steward は失敗した検査・競合・レビューコメントを直して再プッシュするが承認・マージはできず、Claude Approvals は .claude/approvals.yml の規則で「誰が何人承認すべきか」を判定する（observe で始めて enforce へ）。開発者側では Claude Code の /ship 一行がコミット・プッシュ・PR 作成・Steward の監視まで束ね、組織側では Code Review → Steward（手動）→ Approvals observe → enforce の順に有効化する導入順序と、CODEOWNERS に代わるポリシーファイル二種の出発例を載せた。利点（レビュー待ちの短縮、修正ループの自動化、ポリシーのコード化、人の承認の定量配置）と注意点（Team・Enterprise 限定ベータ、ZDR・HIPAA 除外、ボットの承認権限の範囲、月次上限とリポジトリ別支出上限、自社測定の数値）を分け、このウィキの PR の流れと比べた。">
+<meta name="description" content="Anthropic が 2026年11月23日に公開した Claude Ship を公式ドキュメントに基づいて解説する。Code Review、PR Steward、Claude Approvals の三つのエージェントが PR をマージまで引き継ぐ仕組みと /ship の使い方、組織での導入順、利点と注意点を扱う。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/claude-ship/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/claude-ship/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Claude Ship — PR をマージまで連れていく三つのエージェント、使い方と利点">
-<meta property="og:description" content="Anthropic が2026年11月23日に公開した Claude Ship を公式文書に基づいて解説する。プルリクエスト（PR）が開かれたあと、マージまで三つのエージェントが引き継ぐ。Code Review は発見・検証・順位付け・投稿の四段階でレビューを付け（重要・些細・既存欠陥の三等級、Quick・Standard・Deep）、PR Steward は失敗した検査・競合・レビューコメントを直して再プッシュするが承認・マージはできず、Claude Approvals は .claude/approvals.yml の規則で「誰が何人承認すべきか」を判定する（observe で始めて enforce へ）。開発者側では Claude Code の /ship 一行がコミット・プッシュ・PR 作成・Steward の監視まで束ね、組織側では Code Review → Steward（手動）→ Approvals observe → enforce の順に有効化する導入順序と、CODEOWNERS に代わるポリシーファイル二種の出発例を載せた。利点（レビュー待ちの短縮、修正ループの自動化、ポリシーのコード化、人の承認の定量配置）と注意点（Team・Enterprise 限定ベータ、ZDR・HIPAA 除外、ボットの承認権限の範囲、月次上限とリポジトリ別支出上限、自社測定の数値）を分け、このウィキの PR の流れと比べた。">
+<meta property="og:description" content="Anthropic が 2026年11月23日に公開した Claude Ship を公式ドキュメントに基づいて解説する。Code Review、PR Steward、Claude Approvals の三つのエージェントが PR をマージまで引き継ぐ仕組みと /ship の使い方、組織での導入順、利点と注意点を扱う。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/claude-ship/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Claude Ship — PR をマージまで連れていく三つのエージェント、使い方と利点">
-<meta name="twitter:description" content="Anthropic が2026年11月23日に公開した Claude Ship を公式文書に基づいて解説する。プルリクエスト（PR）が開かれたあと、マージまで三つのエージェントが引き継ぐ。Code Review は発見・検証・順位付け・投稿の四段階でレビューを付け（重要・些細・既存欠陥の三等級、Quick・Standard・Deep）、PR Steward は失敗した検査・競合・レビューコメントを直して再プッシュするが承認・マージはできず、Claude Approvals は .claude/approvals.yml の規則で「誰が何人承認すべきか」を判定する（observe で始めて enforce へ）。開発者側では Claude Code の /ship 一行がコミット・プッシュ・PR 作成・Steward の監視まで束ね、組織側では Code Review → Steward（手動）→ Approvals observe → enforce の順に有効化する導入順序と、CODEOWNERS に代わるポリシーファイル二種の出発例を載せた。利点（レビュー待ちの短縮、修正ループの自動化、ポリシーのコード化、人の承認の定量配置）と注意点（Team・Enterprise 限定ベータ、ZDR・HIPAA 除外、ボットの承認権限の範囲、月次上限とリポジトリ別支出上限、自社測定の数値）を分け、このウィキの PR の流れと比べた。">
+<meta name="twitter:description" content="Anthropic が 2026年11月23日に公開した Claude Ship を公式ドキュメントに基づいて解説する。Code Review、PR Steward、Claude Approvals の三つのエージェントが PR をマージまで引き継ぐ仕組みと /ship の使い方、組織での導入順、利点と注意点を扱う。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "Claude Ship — PR をマージまで連れていく三つのエージェント、使い方と利点",
- "description": "Anthropic が2026年11月23日に公開した Claude Ship を公式文書に基づいて解説する。プルリクエスト（PR）が開かれたあと、マージまで三つのエージェントが引き継ぐ。Code Review は発見・検証・順位付け・投稿の四段階でレビューを付け（重要・些細・既存欠陥の三等級、Quick・Standard・Deep）、PR Steward は失敗した検査・競合・レビューコメントを直して再プッシュするが承認・マージはできず、Claude Approvals は .claude/approvals.yml の規則で「誰が何人承認すべきか」を判定する（observe で始めて enforce へ）。開発者側では Claude Code の /ship 一行がコミット・プッシュ・PR 作成・Steward の監視まで束ね、組織側では Code Review → Steward（手動）→ Approvals observe → enforce の順に有効化する導入順序と、CODEOWNERS に代わるポリシーファイル二種の出発例を載せた。利点（レビュー待ちの短縮、修正ループの自動化、ポリシーのコード化、人の承認の定量配置）と注意点（Team・Enterprise 限定ベータ、ZDR・HIPAA 除外、ボットの承認権限の範囲、月次上限とリポジトリ別支出上限、自社測定の数値）を分け、このウィキの PR の流れと比べた。",
+ "description": "Anthropic が 2026年11月23日に公開した Claude Ship を公式ドキュメントに基づいて解説する。Code Review、PR Steward、Claude Approvals の三つのエージェントが PR をマージまで引き継ぐ仕組みと /ship の使い方、組織での導入順、利点と注意点を扱う。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/claude-ship/",
  "mainEntityOfPage": "https://dewytear.github.io/#!claude-ship",

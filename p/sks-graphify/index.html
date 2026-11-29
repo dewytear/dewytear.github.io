@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>graphify — 코드베이스를 지식 그래프로 바꿔 grep 대신 질의하게 하는 스킬</title>
-<meta name="description" content="폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 하나의 지식 그래프로 만들고, 이후 에이전트가 파일을 통째로 읽는 대신 graphify query·path·explain으로 필요한 부분 그래프만 받게 하는 스킬을 공식 저장소(README·ARCHITECTURE·BENCHMARKS·skill.md)와 외부 검증 글로 분석했다. 코드는 tree-sitter로 로컬에서 LLM 없이 파싱하고(약 40개 언어), 모든 간선에 EXTRACTED·INFERRED(0.95~0.55 다섯 단계)·AMBIGUOUS 신뢰 태그를 붙이며, Leiden 커뮤니티 검출로 하위 시스템을 찾는다. 설치(uv tool install graphifyy, graphify install)와 명령 표, Claude Code의 PreToolUse 훅이 Read·Grep·cat 직전에 끼어들어 그래프를 먼저 보게 하는 장치(strict 모드), git 훅과 MCP 서버, 내보내기 형식을 정리했다. 벤치마크는 자사 측정(LOCOMO recall@10 0.497, mem0 0.048)과 널리 퍼진 &#x27;토큰 71.5배 절감&#x27;(52개 파일 코퍼스의 질의당 값)을 독립 측정(세션 단위 7~8% 절감, 품질 44 대 45)과 나란히 놓아 어디서 이득이 나고 어디서 안 나는지(큰 저장소의 길잡이·영향 분석에 강하고 작은 프로젝트·집중 편집엔 약함) 가렸다. 2026-11-21의 Windows SMB 강제 인증 취약점 수정과 프라이버시 항목을 적고, 이 위키의 문서 그래프와 원칙·용도를 비교했다">
+<meta name="description" content="폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 지식 그래프로 만들고, 에이전트가 파일을 통째로 읽는 대신 필요한 부분 그래프만 받게 하는 스킬 graphify 분석. 설치와 명령, PreToolUse 훅, 자사 벤치마크와 독립 측정의 차이를 다룬다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/sks-graphify/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/sks-graphify/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="graphify — 코드베이스를 지식 그래프로 바꿔 grep 대신 질의하게 하는 스킬">
-<meta property="og:description" content="폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 하나의 지식 그래프로 만들고, 이후 에이전트가 파일을 통째로 읽는 대신 graphify query·path·explain으로 필요한 부분 그래프만 받게 하는 스킬을 공식 저장소(README·ARCHITECTURE·BENCHMARKS·skill.md)와 외부 검증 글로 분석했다. 코드는 tree-sitter로 로컬에서 LLM 없이 파싱하고(약 40개 언어), 모든 간선에 EXTRACTED·INFERRED(0.95~0.55 다섯 단계)·AMBIGUOUS 신뢰 태그를 붙이며, Leiden 커뮤니티 검출로 하위 시스템을 찾는다. 설치(uv tool install graphifyy, graphify install)와 명령 표, Claude Code의 PreToolUse 훅이 Read·Grep·cat 직전에 끼어들어 그래프를 먼저 보게 하는 장치(strict 모드), git 훅과 MCP 서버, 내보내기 형식을 정리했다. 벤치마크는 자사 측정(LOCOMO recall@10 0.497, mem0 0.048)과 널리 퍼진 &#x27;토큰 71.5배 절감&#x27;(52개 파일 코퍼스의 질의당 값)을 독립 측정(세션 단위 7~8% 절감, 품질 44 대 45)과 나란히 놓아 어디서 이득이 나고 어디서 안 나는지(큰 저장소의 길잡이·영향 분석에 강하고 작은 프로젝트·집중 편집엔 약함) 가렸다. 2026-11-21의 Windows SMB 강제 인증 취약점 수정과 프라이버시 항목을 적고, 이 위키의 문서 그래프와 원칙·용도를 비교했다">
+<meta property="og:description" content="폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 지식 그래프로 만들고, 에이전트가 파일을 통째로 읽는 대신 필요한 부분 그래프만 받게 하는 스킬 graphify 분석. 설치와 명령, PreToolUse 훅, 자사 벤치마크와 독립 측정의 차이를 다룬다.">
 <meta property="og:url" content="https://dewytear.github.io/p/sks-graphify/">
 <meta property="og:image" content="https://dewytear.github.io/assets/ai/claude/skills/sks-graphify/hero.webp">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="graphify — 코드베이스를 지식 그래프로 바꿔 grep 대신 질의하게 하는 스킬">
-<meta name="twitter:description" content="폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 하나의 지식 그래프로 만들고, 이후 에이전트가 파일을 통째로 읽는 대신 graphify query·path·explain으로 필요한 부분 그래프만 받게 하는 스킬을 공식 저장소(README·ARCHITECTURE·BENCHMARKS·skill.md)와 외부 검증 글로 분석했다. 코드는 tree-sitter로 로컬에서 LLM 없이 파싱하고(약 40개 언어), 모든 간선에 EXTRACTED·INFERRED(0.95~0.55 다섯 단계)·AMBIGUOUS 신뢰 태그를 붙이며, Leiden 커뮤니티 검출로 하위 시스템을 찾는다. 설치(uv tool install graphifyy, graphify install)와 명령 표, Claude Code의 PreToolUse 훅이 Read·Grep·cat 직전에 끼어들어 그래프를 먼저 보게 하는 장치(strict 모드), git 훅과 MCP 서버, 내보내기 형식을 정리했다. 벤치마크는 자사 측정(LOCOMO recall@10 0.497, mem0 0.048)과 널리 퍼진 &#x27;토큰 71.5배 절감&#x27;(52개 파일 코퍼스의 질의당 값)을 독립 측정(세션 단위 7~8% 절감, 품질 44 대 45)과 나란히 놓아 어디서 이득이 나고 어디서 안 나는지(큰 저장소의 길잡이·영향 분석에 강하고 작은 프로젝트·집중 편집엔 약함) 가렸다. 2026-11-21의 Windows SMB 강제 인증 취약점 수정과 프라이버시 항목을 적고, 이 위키의 문서 그래프와 원칙·용도를 비교했다">
+<meta name="twitter:description" content="폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 지식 그래프로 만들고, 에이전트가 파일을 통째로 읽는 대신 필요한 부분 그래프만 받게 하는 스킬 graphify 분석. 설치와 명령, PreToolUse 훅, 자사 벤치마크와 독립 측정의 차이를 다룬다.">
 <meta name="twitter:image" content="https://dewytear.github.io/assets/ai/claude/skills/sks-graphify/hero.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "graphify — 코드베이스를 지식 그래프로 바꿔 grep 대신 질의하게 하는 스킬",
- "description": "폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 하나의 지식 그래프로 만들고, 이후 에이전트가 파일을 통째로 읽는 대신 graphify query·path·explain으로 필요한 부분 그래프만 받게 하는 스킬을 공식 저장소(README·ARCHITECTURE·BENCHMARKS·skill.md)와 외부 검증 글로 분석했다. 코드는 tree-sitter로 로컬에서 LLM 없이 파싱하고(약 40개 언어), 모든 간선에 EXTRACTED·INFERRED(0.95~0.55 다섯 단계)·AMBIGUOUS 신뢰 태그를 붙이며, Leiden 커뮤니티 검출로 하위 시스템을 찾는다. 설치(uv tool install graphifyy, graphify install)와 명령 표, Claude Code의 PreToolUse 훅이 Read·Grep·cat 직전에 끼어들어 그래프를 먼저 보게 하는 장치(strict 모드), git 훅과 MCP 서버, 내보내기 형식을 정리했다. 벤치마크는 자사 측정(LOCOMO recall@10 0.497, mem0 0.048)과 널리 퍼진 '토큰 71.5배 절감'(52개 파일 코퍼스의 질의당 값)을 독립 측정(세션 단위 7~8% 절감, 품질 44 대 45)과 나란히 놓아 어디서 이득이 나고 어디서 안 나는지(큰 저장소의 길잡이·영향 분석에 강하고 작은 프로젝트·집중 편집엔 약함) 가렸다. 2026-11-21의 Windows SMB 강제 인증 취약점 수정과 프라이버시 항목을 적고, 이 위키의 문서 그래프와 원칙·용도를 비교했다",
+ "description": "폴더 안의 코드·문서·PDF·이미지·영상을 /graphify . 한 줄로 지식 그래프로 만들고, 에이전트가 파일을 통째로 읽는 대신 필요한 부분 그래프만 받게 하는 스킬 graphify 분석. 설치와 명령, PreToolUse 훅, 자사 벤치마크와 독립 측정의 차이를 다룬다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/sks-graphify/",
  "mainEntityOfPage": "https://dewytear.github.io/#!sks-graphify",

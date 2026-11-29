@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>あらすじで映画を探す — Neo4jサンドボックスで作る初めてのベクトルリトリーバー</title>
-<meta name="description" content="概念編に続く手を動かす実習記 — インストールなしでNeo4jサンドボックスからグラフDBを借り(MovieLens系Recommendationsデータ: Movie・Genre・Actor・Director・Userノードと、データを持つRATED関係)、Cypher数行でデータを散歩し、映画のあらすじ100本をOpenAI埋め込みモデルで1,536次元ベクトルに変えてplotEmbeddingプロパティに植え込み、CREATE VECTOR INDEX(コサイン類似度)で索引を付け、neo4j-graphragのVectorRetriever(ドライバー・インデックス・エンベダー・返却プロパティの4パラメータ)で検索機を組み立てる。トイ・ストーリーのあらすじを要約して投げれば、タイトルを一度も口にしなくてもその映画が1位で返ってくる — 言葉ではなく物語が似ているから見つかるベクトル検索の感覚と、ベクトルですくいグラフで歩くGraphRAGへの次の一歩をつなぐ">
+<meta name="description" content="Neo4j サンドボックスで初めてのベクトルリトリーバーを作る実習記。映画のあらすじ 100 本を OpenAI 埋め込みモデルで 1,536 次元ベクトルに変えて索引を付け、neo4j-graphrag の VectorRetriever で検索機を組み立てると、あらすじの要約だけでトイ・ストーリーが 1 位で返る。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/gdb-vector-retriever/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/gdb-vector-retriever/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="あらすじで映画を探す — Neo4jサンドボックスで作る初めてのベクトルリトリーバー">
-<meta property="og:description" content="概念編に続く手を動かす実習記 — インストールなしでNeo4jサンドボックスからグラフDBを借り(MovieLens系Recommendationsデータ: Movie・Genre・Actor・Director・Userノードと、データを持つRATED関係)、Cypher数行でデータを散歩し、映画のあらすじ100本をOpenAI埋め込みモデルで1,536次元ベクトルに変えてplotEmbeddingプロパティに植え込み、CREATE VECTOR INDEX(コサイン類似度)で索引を付け、neo4j-graphragのVectorRetriever(ドライバー・インデックス・エンベダー・返却プロパティの4パラメータ)で検索機を組み立てる。トイ・ストーリーのあらすじを要約して投げれば、タイトルを一度も口にしなくてもその映画が1位で返ってくる — 言葉ではなく物語が似ているから見つかるベクトル検索の感覚と、ベクトルですくいグラフで歩くGraphRAGへの次の一歩をつなぐ">
+<meta property="og:description" content="Neo4j サンドボックスで初めてのベクトルリトリーバーを作る実習記。映画のあらすじ 100 本を OpenAI 埋め込みモデルで 1,536 次元ベクトルに変えて索引を付け、neo4j-graphrag の VectorRetriever で検索機を組み立てると、あらすじの要約だけでトイ・ストーリーが 1 位で返る。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/gdb-vector-retriever/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="あらすじで映画を探す — Neo4jサンドボックスで作る初めてのベクトルリトリーバー">
-<meta name="twitter:description" content="概念編に続く手を動かす実習記 — インストールなしでNeo4jサンドボックスからグラフDBを借り(MovieLens系Recommendationsデータ: Movie・Genre・Actor・Director・Userノードと、データを持つRATED関係)、Cypher数行でデータを散歩し、映画のあらすじ100本をOpenAI埋め込みモデルで1,536次元ベクトルに変えてplotEmbeddingプロパティに植え込み、CREATE VECTOR INDEX(コサイン類似度)で索引を付け、neo4j-graphragのVectorRetriever(ドライバー・インデックス・エンベダー・返却プロパティの4パラメータ)で検索機を組み立てる。トイ・ストーリーのあらすじを要約して投げれば、タイトルを一度も口にしなくてもその映画が1位で返ってくる — 言葉ではなく物語が似ているから見つかるベクトル検索の感覚と、ベクトルですくいグラフで歩くGraphRAGへの次の一歩をつなぐ">
+<meta name="twitter:description" content="Neo4j サンドボックスで初めてのベクトルリトリーバーを作る実習記。映画のあらすじ 100 本を OpenAI 埋め込みモデルで 1,536 次元ベクトルに変えて索引を付け、neo4j-graphrag の VectorRetriever で検索機を組み立てると、あらすじの要約だけでトイ・ストーリーが 1 位で返る。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "あらすじで映画を探す — Neo4jサンドボックスで作る初めてのベクトルリトリーバー",
- "description": "概念編に続く手を動かす実習記 — インストールなしでNeo4jサンドボックスからグラフDBを借り(MovieLens系Recommendationsデータ: Movie・Genre・Actor・Director・Userノードと、データを持つRATED関係)、Cypher数行でデータを散歩し、映画のあらすじ100本をOpenAI埋め込みモデルで1,536次元ベクトルに変えてplotEmbeddingプロパティに植え込み、CREATE VECTOR INDEX(コサイン類似度)で索引を付け、neo4j-graphragのVectorRetriever(ドライバー・インデックス・エンベダー・返却プロパティの4パラメータ)で検索機を組み立てる。トイ・ストーリーのあらすじを要約して投げれば、タイトルを一度も口にしなくてもその映画が1位で返ってくる — 言葉ではなく物語が似ているから見つかるベクトル検索の感覚と、ベクトルですくいグラフで歩くGraphRAGへの次の一歩をつなぐ",
+ "description": "Neo4j サンドボックスで初めてのベクトルリトリーバーを作る実習記。映画のあらすじ 100 本を OpenAI 埋め込みモデルで 1,536 次元ベクトルに変えて索引を付け、neo4j-graphrag の VectorRetriever で検索機を組み立てると、あらすじの要約だけでトイ・ストーリーが 1 位で返る。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/gdb-vector-retriever/",
  "mainEntityOfPage": "https://dewytear.github.io/#!gdb-vector-retriever",

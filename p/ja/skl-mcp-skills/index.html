@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ</title>
-<meta name="description" content="2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める">
+<meta name="description" content="2026年11月24日に公開ベータとなった Skills over MCP の解説。MCP サーバーがツールと一緒にスキルを配る拡張規約（skill:// リソース、skills/list・skills/get）、Claude Code での呼び出し方、四つに分かれる承認とセキュリティ上の義務を整理する。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/skl-mcp-skills/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/skl-mcp-skills/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ">
-<meta property="og:description" content="2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める">
+<meta property="og:description" content="2026年11月24日に公開ベータとなった Skills over MCP の解説。MCP サーバーがツールと一緒にスキルを配る拡張規約（skill:// リソース、skills/list・skills/get）、Claude Code での呼び出し方、四つに分かれる承認とセキュリティ上の義務を整理する。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/skl-mcp-skills/">
 <meta property="og:image" content="https://dewytear.github.io/assets/ai/claude/code/skill/skl-mcp-skills/hero.webp">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ">
-<meta name="twitter:description" content="2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める">
+<meta name="twitter:description" content="2026年11月24日に公開ベータとなった Skills over MCP の解説。MCP サーバーがツールと一緒にスキルを配る拡張規約（skill:// リソース、skills/list・skills/get）、Claude Code での呼び出し方、四つに分かれる承認とセキュリティ上の義務を整理する。">
 <meta name="twitter:image" content="https://dewytear.github.io/assets/ai/claude/code/skill/skl-mcp-skills/hero.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ",
- "description": "2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める",
+ "description": "2026年11月24日に公開ベータとなった Skills over MCP の解説。MCP サーバーがツールと一緒にスキルを配る拡張規約（skill:// リソース、skills/list・skills/get）、Claude Code での呼び出し方、四つに分かれる承認とセキュリティ上の義務を整理する。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/skl-mcp-skills/",
  "mainEntityOfPage": "https://dewytear.github.io/#!skl-mcp-skills",

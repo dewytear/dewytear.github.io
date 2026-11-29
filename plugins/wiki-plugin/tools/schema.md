@@ -38,7 +38,11 @@
   "name": "welcome",            // 불변 논리 ID = 해시 라우트(#!welcome) = 인덱스 키.
                                 //   물리 위치는 list 노드의 path가 정한다(항상 쌍으로 기록).
   "title": "Welcome",           // 표시 제목
-  "summary": "…",               // 1문장 요약 (LLM 큐레이션, doc-entries 원본)
+  "summary": "…",               // 한두 문장 요약 (LLM 큐레이션, doc-entries 원본).
+                                //   길이 상한: ko·ja 200자, en 320자 (validate_docs의 summary-too-long ERROR).
+                                //   메타 설명·호버 미리보기·llms.txt·피드가 이 칸을 그대로 쓴다.
+  "detail": "…",                // (선택, 2026-11-29 additive) 긴 요약 — 무엇을 어떤 수치·구성으로 다루는지.
+                                //   없으면 키 생략. 검색 색인과 knowledge-graph.json이 summary와 함께 쓴다.
   "concepts": ["Claude Code", "터미널", …],   // 본문에 실재하는 핵심 개념만(정직성 규칙)
   "section": "AI · Claude · Code · Introduction",  // list 트리 경로(' · ' 구분, 한국어 원본 타이틀)
   "related": [                  // 연관 문서 0~4개, 대부분 2~4개 (계산 필드 — 직접 쓰지 말 것)

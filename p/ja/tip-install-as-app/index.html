@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>アーティファクトをアプリとしてインストールする — Install as app の使い方と三段階の権限</title>
-<meta name="description" content="2026年11月24日にベータで出た Install as app を、使う順に整理した実用ガイド。Claude が作ったアーティファクトを Mac・Windows のアプリとしてインストールすると専用のアイコンとウィンドウを持ち、同じアーティファクトなので直せばアプリも変わり、Claude とコネクタをそのまま使う(パッケージ化・API キー不要、Claude Desktop 6.28899.0 以降、オンラインでのログインが必要)。作るときの例文三つ、インストールの四手順、macOS・Windows・Claude Desktop での開き方と完全な終了の仕方を扱う。権限は三段階(既定: ブラウザ相当 / アプリ権限: 通知・グローバルショートカット・ほかの窓の上への表示・メニューバーとトレイの項目 / フルアクセス: プログラムの実行とファイルの読み取り・変更・削除)で、許可はバージョンごとに再確認され拒否は残り、外部から読み込むコードは再確認なしに変わりえ、フルアクセスは個人プランでは実質的に自分で作ったアプリにしか与えられない。プラン別の既定値(Team はオンでフルアクセスだけオフ、Enterprise はすべてオフ、CMEK・組織全体の ZDR はオフで開始、HIPAA・ハイブリッドは不可)、組織の三つの設定とデバイスポリシー(MDM)の三つのキー、インストールしたアプリが ZDR の対象外であること、インストール・権限への答え・アプリの動作が Compliance API に記録されない監査の穴、Linux・Web・モバイル非対応とテンプレート由来のアーティファクトがインストールできない点、利用上限の消費まで押さえ、はじめての人向けの三段階の順序を添えた">
+<meta name="description" content="2026年11月24日にベータで出た Install as app の実用ガイド。Claude が作ったアーティファクトを Mac・Windows アプリとして入れて開く手順、権限の三段階（既定・アプリ権限・フルアクセス）、プラン別の既定値と組織の設定、ZDR の対象外であることや監査の穴といった注意点を整理した。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/tip-install-as-app/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/tip-install-as-app/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="アーティファクトをアプリとしてインストールする — Install as app の使い方と三段階の権限">
-<meta property="og:description" content="2026年11月24日にベータで出た Install as app を、使う順に整理した実用ガイド。Claude が作ったアーティファクトを Mac・Windows のアプリとしてインストールすると専用のアイコンとウィンドウを持ち、同じアーティファクトなので直せばアプリも変わり、Claude とコネクタをそのまま使う(パッケージ化・API キー不要、Claude Desktop 6.28899.0 以降、オンラインでのログインが必要)。作るときの例文三つ、インストールの四手順、macOS・Windows・Claude Desktop での開き方と完全な終了の仕方を扱う。権限は三段階(既定: ブラウザ相当 / アプリ権限: 通知・グローバルショートカット・ほかの窓の上への表示・メニューバーとトレイの項目 / フルアクセス: プログラムの実行とファイルの読み取り・変更・削除)で、許可はバージョンごとに再確認され拒否は残り、外部から読み込むコードは再確認なしに変わりえ、フルアクセスは個人プランでは実質的に自分で作ったアプリにしか与えられない。プラン別の既定値(Team はオンでフルアクセスだけオフ、Enterprise はすべてオフ、CMEK・組織全体の ZDR はオフで開始、HIPAA・ハイブリッドは不可)、組織の三つの設定とデバイスポリシー(MDM)の三つのキー、インストールしたアプリが ZDR の対象外であること、インストール・権限への答え・アプリの動作が Compliance API に記録されない監査の穴、Linux・Web・モバイル非対応とテンプレート由来のアーティファクトがインストールできない点、利用上限の消費まで押さえ、はじめての人向けの三段階の順序を添えた">
+<meta property="og:description" content="2026年11月24日にベータで出た Install as app の実用ガイド。Claude が作ったアーティファクトを Mac・Windows アプリとして入れて開く手順、権限の三段階（既定・アプリ権限・フルアクセス）、プラン別の既定値と組織の設定、ZDR の対象外であることや監査の穴といった注意点を整理した。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/tip-install-as-app/">
 <meta property="og:image" content="https://dewytear.github.io/assets/ai/claude/tip/tip-install-as-app/hero.webp">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="アーティファクトをアプリとしてインストールする — Install as app の使い方と三段階の権限">
-<meta name="twitter:description" content="2026年11月24日にベータで出た Install as app を、使う順に整理した実用ガイド。Claude が作ったアーティファクトを Mac・Windows のアプリとしてインストールすると専用のアイコンとウィンドウを持ち、同じアーティファクトなので直せばアプリも変わり、Claude とコネクタをそのまま使う(パッケージ化・API キー不要、Claude Desktop 6.28899.0 以降、オンラインでのログインが必要)。作るときの例文三つ、インストールの四手順、macOS・Windows・Claude Desktop での開き方と完全な終了の仕方を扱う。権限は三段階(既定: ブラウザ相当 / アプリ権限: 通知・グローバルショートカット・ほかの窓の上への表示・メニューバーとトレイの項目 / フルアクセス: プログラムの実行とファイルの読み取り・変更・削除)で、許可はバージョンごとに再確認され拒否は残り、外部から読み込むコードは再確認なしに変わりえ、フルアクセスは個人プランでは実質的に自分で作ったアプリにしか与えられない。プラン別の既定値(Team はオンでフルアクセスだけオフ、Enterprise はすべてオフ、CMEK・組織全体の ZDR はオフで開始、HIPAA・ハイブリッドは不可)、組織の三つの設定とデバイスポリシー(MDM)の三つのキー、インストールしたアプリが ZDR の対象外であること、インストール・権限への答え・アプリの動作が Compliance API に記録されない監査の穴、Linux・Web・モバイル非対応とテンプレート由来のアーティファクトがインストールできない点、利用上限の消費まで押さえ、はじめての人向けの三段階の順序を添えた">
+<meta name="twitter:description" content="2026年11月24日にベータで出た Install as app の実用ガイド。Claude が作ったアーティファクトを Mac・Windows アプリとして入れて開く手順、権限の三段階（既定・アプリ権限・フルアクセス）、プラン別の既定値と組織の設定、ZDR の対象外であることや監査の穴といった注意点を整理した。">
 <meta name="twitter:image" content="https://dewytear.github.io/assets/ai/claude/tip/tip-install-as-app/hero.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "アーティファクトをアプリとしてインストールする — Install as app の使い方と三段階の権限",
- "description": "2026年11月24日にベータで出た Install as app を、使う順に整理した実用ガイド。Claude が作ったアーティファクトを Mac・Windows のアプリとしてインストールすると専用のアイコンとウィンドウを持ち、同じアーティファクトなので直せばアプリも変わり、Claude とコネクタをそのまま使う(パッケージ化・API キー不要、Claude Desktop 6.28899.0 以降、オンラインでのログインが必要)。作るときの例文三つ、インストールの四手順、macOS・Windows・Claude Desktop での開き方と完全な終了の仕方を扱う。権限は三段階(既定: ブラウザ相当 / アプリ権限: 通知・グローバルショートカット・ほかの窓の上への表示・メニューバーとトレイの項目 / フルアクセス: プログラムの実行とファイルの読み取り・変更・削除)で、許可はバージョンごとに再確認され拒否は残り、外部から読み込むコードは再確認なしに変わりえ、フルアクセスは個人プランでは実質的に自分で作ったアプリにしか与えられない。プラン別の既定値(Team はオンでフルアクセスだけオフ、Enterprise はすべてオフ、CMEK・組織全体の ZDR はオフで開始、HIPAA・ハイブリッドは不可)、組織の三つの設定とデバイスポリシー(MDM)の三つのキー、インストールしたアプリが ZDR の対象外であること、インストール・権限への答え・アプリの動作が Compliance API に記録されない監査の穴、Linux・Web・モバイル非対応とテンプレート由来のアーティファクトがインストールできない点、利用上限の消費まで押さえ、はじめての人向けの三段階の順序を添えた",
+ "description": "2026年11月24日にベータで出た Install as app の実用ガイド。Claude が作ったアーティファクトを Mac・Windows アプリとして入れて開く手順、権限の三段階（既定・アプリ権限・フルアクセス）、プラン別の既定値と組織の設定、ZDR の対象外であることや監査の穴といった注意点を整理した。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/tip-install-as-app/",
  "mainEntityOfPage": "https://dewytear.github.io/#!tip-install-as-app",

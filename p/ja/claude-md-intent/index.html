@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>intent.md — コードより先に残す意図と、AI ネイティブ SDLC</title>
-<meta name="description" content="Anthropic が2026-08-21に公開した AI ネイティブ SDLC プレイブックと、その出発点である intent.md を整理した。intent.md はコードより先にコミットし、何を望むのか・なぜ・どんな制約の下でかを記すファイルで、推奨の書式は五つの節(Problem・Proposed outcome・Affected users and systems・Constraints・Open questions)である。CLAUDE.md はつねに真である規則、intent.md はこの変更にだけ真である理由という層の違いを表で分け、とりわけ intent.md はセッション開始時に自動で読み込まれる対象(CLAUDE.md・CLAUDE.local.md・.claude/rules/・自動メモリの索引)に含まれないことを公式のメモリ文書で確認し、つなぐ四つの方法(CLAUDE.md の一行の指示・@ インポート・スキル・フック)をコストと確実さで比べた — 指針は確率を上げ、フックは決める。六段階(計画・設計・ビルド・テスト・デプロイ・運用)がそれぞれ intent.md→spec.md→plan.md→コードとテスト→REVIEW.md とレビュー記録→障害記録をコミットして輪をなし、そのコミットが監査証跡になる。スキルは違反をまれにし、フックはほぼ不可能にし、評価(実際の作業20〜50件)は設定そのものを回帰検査する。intent/ フォルダは変更一つにフォルダ一つ・成果物一つにプルリクエスト一つで置き、マージが承認になる。批判も併せて収めた — 測定の層がなく、要求工学が薄く、決定論的な統制は計画モード・PreToolUse フック・評価の三箇所だけで、残りの継ぎ目では誤った翻訳が非の打ちどころのない成果物の姿で流れていく">
+<meta name="description" content="Anthropic が 2026-08-21 に公開した AI ネイティブ SDLC プレイブックと出発点の intent.md の整理。何を・なぜ・どんな制約の下で望むのかをコードより先にコミットする intent.md が CLAUDE.md とどう違うか、自動で読み込まれないため必要なつなぐ方法四つ、批判を扱う。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/claude-md-intent/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/claude-md-intent/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="intent.md — コードより先に残す意図と、AI ネイティブ SDLC">
-<meta property="og:description" content="Anthropic が2026-08-21に公開した AI ネイティブ SDLC プレイブックと、その出発点である intent.md を整理した。intent.md はコードより先にコミットし、何を望むのか・なぜ・どんな制約の下でかを記すファイルで、推奨の書式は五つの節(Problem・Proposed outcome・Affected users and systems・Constraints・Open questions)である。CLAUDE.md はつねに真である規則、intent.md はこの変更にだけ真である理由という層の違いを表で分け、とりわけ intent.md はセッション開始時に自動で読み込まれる対象(CLAUDE.md・CLAUDE.local.md・.claude/rules/・自動メモリの索引)に含まれないことを公式のメモリ文書で確認し、つなぐ四つの方法(CLAUDE.md の一行の指示・@ インポート・スキル・フック)をコストと確実さで比べた — 指針は確率を上げ、フックは決める。六段階(計画・設計・ビルド・テスト・デプロイ・運用)がそれぞれ intent.md→spec.md→plan.md→コードとテスト→REVIEW.md とレビュー記録→障害記録をコミットして輪をなし、そのコミットが監査証跡になる。スキルは違反をまれにし、フックはほぼ不可能にし、評価(実際の作業20〜50件)は設定そのものを回帰検査する。intent/ フォルダは変更一つにフォルダ一つ・成果物一つにプルリクエスト一つで置き、マージが承認になる。批判も併せて収めた — 測定の層がなく、要求工学が薄く、決定論的な統制は計画モード・PreToolUse フック・評価の三箇所だけで、残りの継ぎ目では誤った翻訳が非の打ちどころのない成果物の姿で流れていく">
+<meta property="og:description" content="Anthropic が 2026-08-21 に公開した AI ネイティブ SDLC プレイブックと出発点の intent.md の整理。何を・なぜ・どんな制約の下で望むのかをコードより先にコミットする intent.md が CLAUDE.md とどう違うか、自動で読み込まれないため必要なつなぐ方法四つ、批判を扱う。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/claude-md-intent/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="intent.md — コードより先に残す意図と、AI ネイティブ SDLC">
-<meta name="twitter:description" content="Anthropic が2026-08-21に公開した AI ネイティブ SDLC プレイブックと、その出発点である intent.md を整理した。intent.md はコードより先にコミットし、何を望むのか・なぜ・どんな制約の下でかを記すファイルで、推奨の書式は五つの節(Problem・Proposed outcome・Affected users and systems・Constraints・Open questions)である。CLAUDE.md はつねに真である規則、intent.md はこの変更にだけ真である理由という層の違いを表で分け、とりわけ intent.md はセッション開始時に自動で読み込まれる対象(CLAUDE.md・CLAUDE.local.md・.claude/rules/・自動メモリの索引)に含まれないことを公式のメモリ文書で確認し、つなぐ四つの方法(CLAUDE.md の一行の指示・@ インポート・スキル・フック)をコストと確実さで比べた — 指針は確率を上げ、フックは決める。六段階(計画・設計・ビルド・テスト・デプロイ・運用)がそれぞれ intent.md→spec.md→plan.md→コードとテスト→REVIEW.md とレビュー記録→障害記録をコミットして輪をなし、そのコミットが監査証跡になる。スキルは違反をまれにし、フックはほぼ不可能にし、評価(実際の作業20〜50件)は設定そのものを回帰検査する。intent/ フォルダは変更一つにフォルダ一つ・成果物一つにプルリクエスト一つで置き、マージが承認になる。批判も併せて収めた — 測定の層がなく、要求工学が薄く、決定論的な統制は計画モード・PreToolUse フック・評価の三箇所だけで、残りの継ぎ目では誤った翻訳が非の打ちどころのない成果物の姿で流れていく">
+<meta name="twitter:description" content="Anthropic が 2026-08-21 に公開した AI ネイティブ SDLC プレイブックと出発点の intent.md の整理。何を・なぜ・どんな制約の下で望むのかをコードより先にコミットする intent.md が CLAUDE.md とどう違うか、自動で読み込まれないため必要なつなぐ方法四つ、批判を扱う。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "intent.md — コードより先に残す意図と、AI ネイティブ SDLC",
- "description": "Anthropic が2026-08-21に公開した AI ネイティブ SDLC プレイブックと、その出発点である intent.md を整理した。intent.md はコードより先にコミットし、何を望むのか・なぜ・どんな制約の下でかを記すファイルで、推奨の書式は五つの節(Problem・Proposed outcome・Affected users and systems・Constraints・Open questions)である。CLAUDE.md はつねに真である規則、intent.md はこの変更にだけ真である理由という層の違いを表で分け、とりわけ intent.md はセッション開始時に自動で読み込まれる対象(CLAUDE.md・CLAUDE.local.md・.claude/rules/・自動メモリの索引)に含まれないことを公式のメモリ文書で確認し、つなぐ四つの方法(CLAUDE.md の一行の指示・@ インポート・スキル・フック)をコストと確実さで比べた — 指針は確率を上げ、フックは決める。六段階(計画・設計・ビルド・テスト・デプロイ・運用)がそれぞれ intent.md→spec.md→plan.md→コードとテスト→REVIEW.md とレビュー記録→障害記録をコミットして輪をなし、そのコミットが監査証跡になる。スキルは違反をまれにし、フックはほぼ不可能にし、評価(実際の作業20〜50件)は設定そのものを回帰検査する。intent/ フォルダは変更一つにフォルダ一つ・成果物一つにプルリクエスト一つで置き、マージが承認になる。批判も併せて収めた — 測定の層がなく、要求工学が薄く、決定論的な統制は計画モード・PreToolUse フック・評価の三箇所だけで、残りの継ぎ目では誤った翻訳が非の打ちどころのない成果物の姿で流れていく",
+ "description": "Anthropic が 2026-08-21 に公開した AI ネイティブ SDLC プレイブックと出発点の intent.md の整理。何を・なぜ・どんな制約の下で望むのかをコードより先にコミットする intent.md が CLAUDE.md とどう違うか、自動で読み込まれないため必要なつなぐ方法四つ、批判を扱う。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/claude-md-intent/",
  "mainEntityOfPage": "https://dewytear.github.io/#!claude-md-intent",

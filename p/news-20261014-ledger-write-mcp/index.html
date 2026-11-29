@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>장부에 쓰는 에이전트 — Digits Write MCP와 &#x27;마감 잠금&#x27;이라는 답</title>
-<meta name="description" content="회계 SaaS Digits가 2026-10-13 Write MCP를 냈다 — 4월 21일 &#x27;설계상 읽기 전용&#x27;으로 연 무료 MCP 서버를 반년 만에 쓰기로 넓혀, 고객이 가져온 에이전트(Claude·ChatGPT·Cursor 등)가 거래(재분류·분할 라인·분개 작성)·매입·매출·계정과목표를 고친다. 안전장치는 사용자 권한 상속과 Locked Periods: 마감된 기간에 닿는 수정은 검토 큐에서 관리자 승인 뒤에만 전기되고(잠금은 이전 달까지 연쇄), 열린 기간은 즉시 반영. 경고 팝업·공유 비밀번호(QuickBooks 마감일 비밀번호)는 에이전트를 못 막는다는 게 회사 주장이고 안전 주장은 모두 보도자료뿐이다. 업계 비교 — QuickBooks 공식 오픈소스는 기본값이 읽기·쓰기(통제는 클라이언트), Xero 오픈소스는 송장·수동 분개·지급까지 쓰고 호스팅 연결은 읽기 전용, NetSuite AI Connector는 역할 권한에 두고 관리자 역할 연결을 거부, Dynamics 365 ERP MCP는 데이터 엔터티 CRUD에 역할 보안·Cowork 사전 요약 승인·외부 에이전트 호출당 0.1 Copilot Credit, SAP·Sage Intacct의 재무 쓰기는 미확인, 더존비즈온 ONE AI PE는 MCP 기반 연계에 권한 확인·실행 이력 — 통제 위치는 클라이언트·역할·장부 셋으로 갈린다. 남은 질문 다섯(열린 기간의 무검토 쓰기, 에이전트 신원, 직무 분리·금액 기준, 되돌리기·증적, 송장 속 프롬프트 인젝션)과 PCAOB에 AI 전용 기준이 없다는 실무 해설, ERP 벤더용 설계 점검표(임시전표까지만·승인은 사람, 반대 분개, 외부 텍스트는 데이터로만)">
+<meta name="description" content="회계 SaaS Digits가 2026-10-13 낸 Write MCP 분석. 에이전트가 장부를 고치되 마감된 기간의 수정은 관리자 승인 뒤에만 전기되는 Locked Periods, QuickBooks·Xero·NetSuite 등과의 통제 위치 비교, ERP 벤더용 설계 점검표를 담았다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/news-20261014-ledger-write-mcp/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/news-20261014-ledger-write-mcp/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="장부에 쓰는 에이전트 — Digits Write MCP와 &#x27;마감 잠금&#x27;이라는 답">
-<meta property="og:description" content="회계 SaaS Digits가 2026-10-13 Write MCP를 냈다 — 4월 21일 &#x27;설계상 읽기 전용&#x27;으로 연 무료 MCP 서버를 반년 만에 쓰기로 넓혀, 고객이 가져온 에이전트(Claude·ChatGPT·Cursor 등)가 거래(재분류·분할 라인·분개 작성)·매입·매출·계정과목표를 고친다. 안전장치는 사용자 권한 상속과 Locked Periods: 마감된 기간에 닿는 수정은 검토 큐에서 관리자 승인 뒤에만 전기되고(잠금은 이전 달까지 연쇄), 열린 기간은 즉시 반영. 경고 팝업·공유 비밀번호(QuickBooks 마감일 비밀번호)는 에이전트를 못 막는다는 게 회사 주장이고 안전 주장은 모두 보도자료뿐이다. 업계 비교 — QuickBooks 공식 오픈소스는 기본값이 읽기·쓰기(통제는 클라이언트), Xero 오픈소스는 송장·수동 분개·지급까지 쓰고 호스팅 연결은 읽기 전용, NetSuite AI Connector는 역할 권한에 두고 관리자 역할 연결을 거부, Dynamics 365 ERP MCP는 데이터 엔터티 CRUD에 역할 보안·Cowork 사전 요약 승인·외부 에이전트 호출당 0.1 Copilot Credit, SAP·Sage Intacct의 재무 쓰기는 미확인, 더존비즈온 ONE AI PE는 MCP 기반 연계에 권한 확인·실행 이력 — 통제 위치는 클라이언트·역할·장부 셋으로 갈린다. 남은 질문 다섯(열린 기간의 무검토 쓰기, 에이전트 신원, 직무 분리·금액 기준, 되돌리기·증적, 송장 속 프롬프트 인젝션)과 PCAOB에 AI 전용 기준이 없다는 실무 해설, ERP 벤더용 설계 점검표(임시전표까지만·승인은 사람, 반대 분개, 외부 텍스트는 데이터로만)">
+<meta property="og:description" content="회계 SaaS Digits가 2026-10-13 낸 Write MCP 분석. 에이전트가 장부를 고치되 마감된 기간의 수정은 관리자 승인 뒤에만 전기되는 Locked Periods, QuickBooks·Xero·NetSuite 등과의 통제 위치 비교, ERP 벤더용 설계 점검표를 담았다.">
 <meta property="og:url" content="https://dewytear.github.io/p/news-20261014-ledger-write-mcp/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="장부에 쓰는 에이전트 — Digits Write MCP와 &#x27;마감 잠금&#x27;이라는 답">
-<meta name="twitter:description" content="회계 SaaS Digits가 2026-10-13 Write MCP를 냈다 — 4월 21일 &#x27;설계상 읽기 전용&#x27;으로 연 무료 MCP 서버를 반년 만에 쓰기로 넓혀, 고객이 가져온 에이전트(Claude·ChatGPT·Cursor 등)가 거래(재분류·분할 라인·분개 작성)·매입·매출·계정과목표를 고친다. 안전장치는 사용자 권한 상속과 Locked Periods: 마감된 기간에 닿는 수정은 검토 큐에서 관리자 승인 뒤에만 전기되고(잠금은 이전 달까지 연쇄), 열린 기간은 즉시 반영. 경고 팝업·공유 비밀번호(QuickBooks 마감일 비밀번호)는 에이전트를 못 막는다는 게 회사 주장이고 안전 주장은 모두 보도자료뿐이다. 업계 비교 — QuickBooks 공식 오픈소스는 기본값이 읽기·쓰기(통제는 클라이언트), Xero 오픈소스는 송장·수동 분개·지급까지 쓰고 호스팅 연결은 읽기 전용, NetSuite AI Connector는 역할 권한에 두고 관리자 역할 연결을 거부, Dynamics 365 ERP MCP는 데이터 엔터티 CRUD에 역할 보안·Cowork 사전 요약 승인·외부 에이전트 호출당 0.1 Copilot Credit, SAP·Sage Intacct의 재무 쓰기는 미확인, 더존비즈온 ONE AI PE는 MCP 기반 연계에 권한 확인·실행 이력 — 통제 위치는 클라이언트·역할·장부 셋으로 갈린다. 남은 질문 다섯(열린 기간의 무검토 쓰기, 에이전트 신원, 직무 분리·금액 기준, 되돌리기·증적, 송장 속 프롬프트 인젝션)과 PCAOB에 AI 전용 기준이 없다는 실무 해설, ERP 벤더용 설계 점검표(임시전표까지만·승인은 사람, 반대 분개, 외부 텍스트는 데이터로만)">
+<meta name="twitter:description" content="회계 SaaS Digits가 2026-10-13 낸 Write MCP 분석. 에이전트가 장부를 고치되 마감된 기간의 수정은 관리자 승인 뒤에만 전기되는 Locked Periods, QuickBooks·Xero·NetSuite 등과의 통제 위치 비교, ERP 벤더용 설계 점검표를 담았다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "장부에 쓰는 에이전트 — Digits Write MCP와 '마감 잠금'이라는 답",
- "description": "회계 SaaS Digits가 2026-10-13 Write MCP를 냈다 — 4월 21일 '설계상 읽기 전용'으로 연 무료 MCP 서버를 반년 만에 쓰기로 넓혀, 고객이 가져온 에이전트(Claude·ChatGPT·Cursor 등)가 거래(재분류·분할 라인·분개 작성)·매입·매출·계정과목표를 고친다. 안전장치는 사용자 권한 상속과 Locked Periods: 마감된 기간에 닿는 수정은 검토 큐에서 관리자 승인 뒤에만 전기되고(잠금은 이전 달까지 연쇄), 열린 기간은 즉시 반영. 경고 팝업·공유 비밀번호(QuickBooks 마감일 비밀번호)는 에이전트를 못 막는다는 게 회사 주장이고 안전 주장은 모두 보도자료뿐이다. 업계 비교 — QuickBooks 공식 오픈소스는 기본값이 읽기·쓰기(통제는 클라이언트), Xero 오픈소스는 송장·수동 분개·지급까지 쓰고 호스팅 연결은 읽기 전용, NetSuite AI Connector는 역할 권한에 두고 관리자 역할 연결을 거부, Dynamics 365 ERP MCP는 데이터 엔터티 CRUD에 역할 보안·Cowork 사전 요약 승인·외부 에이전트 호출당 0.1 Copilot Credit, SAP·Sage Intacct의 재무 쓰기는 미확인, 더존비즈온 ONE AI PE는 MCP 기반 연계에 권한 확인·실행 이력 — 통제 위치는 클라이언트·역할·장부 셋으로 갈린다. 남은 질문 다섯(열린 기간의 무검토 쓰기, 에이전트 신원, 직무 분리·금액 기준, 되돌리기·증적, 송장 속 프롬프트 인젝션)과 PCAOB에 AI 전용 기준이 없다는 실무 해설, ERP 벤더용 설계 점검표(임시전표까지만·승인은 사람, 반대 분개, 외부 텍스트는 데이터로만)",
+ "description": "회계 SaaS Digits가 2026-10-13 낸 Write MCP 분석. 에이전트가 장부를 고치되 마감된 기간의 수정은 관리자 승인 뒤에만 전기되는 Locked Periods, QuickBooks·Xero·NetSuite 등과의 통제 위치 비교, ERP 벤더용 설계 점검표를 담았다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/news-20261014-ledger-write-mcp/",
  "mainEntityOfPage": "https://dewytear.github.io/#!news-20261014-ledger-write-mcp",

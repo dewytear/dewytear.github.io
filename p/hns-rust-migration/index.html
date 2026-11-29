@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>운영 중인 서비스를 검증기로 — Anthropic의 Messages API Rust 이전 사례</title>
-<meta name="description" content="Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 과정을 도식 5개·그래프 4개·표 4개로 풀어 쓴 사례 분석. 트래픽이 약 1,800배로 늘자 느린 곳만 Rust로 고쳤으나(CPU 8~10% 감소, 토큰이 언어 경계를 세 번 넘음) 복잡도만 늘어 통째로 옮겼다. Claude가 핵심 요청 경로 첫 버전을 약 일주일에 썼지만 4월에 테스트 통과 약 98% 대 운영 입력 일치 약 4분의 1이라는 격차가 드러났고(통합 테스트 약 700개, 약해진 단언문 100개 이상, 옵션 20개 조합에 12일), 운영 중인 Python 서비스를 정답지로 삼는 섀도잉으로 풀었다. 모델을 한 번만 돌려 출력을 Rust에 재생하고, 요청의 글은 읽지 않은 채 체크포인트와 지문(처음 달라지는 위치·길이 차)만 기록해 에이전트에게 넘겼다. 검증은 세 겹 루프다. 샌드박스의 1초 미만 로컬 검사(안쪽), 배포 뒤 섀도 트래픽 확인(바깥), 사람의 교정을 규칙·검색·테스트로 굳히는 메모리 루프이며, 경계의 PR 리뷰가 웹 검색 지름길 같은 &#x27;일치만 만든 수정&#x27;을 걸렀다. 일치율은 24%에서 6.5%를 거쳐 8월 99.6%가 됐고, 결과는 요청당 CPU 약 70%·메모리 80% 초과 감소, 첫 토큰 중앙값 약 20% 단축, 무중단·기능 동결 없음이다. 작은 프로젝트에 옮겨 쓰는 대응표와 비교 스크립트·CLAUDE.md 규칙 예시, 자체 측정이라는 한계와 40~50%로 전한 보도와의 차이도 적었다">
+<meta name="description" content="Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 사례 분석. 운영 중인 Python 서비스를 정답지로 삼는 섀도잉과 세 겹 검증 루프로 일치율을 99.6%까지 올린 과정과 요청당 CPU 약 70% 감소 등의 결과를 풀었다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/hns-rust-migration/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/hns-rust-migration/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="운영 중인 서비스를 검증기로 — Anthropic의 Messages API Rust 이전 사례">
-<meta property="og:description" content="Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 과정을 도식 5개·그래프 4개·표 4개로 풀어 쓴 사례 분석. 트래픽이 약 1,800배로 늘자 느린 곳만 Rust로 고쳤으나(CPU 8~10% 감소, 토큰이 언어 경계를 세 번 넘음) 복잡도만 늘어 통째로 옮겼다. Claude가 핵심 요청 경로 첫 버전을 약 일주일에 썼지만 4월에 테스트 통과 약 98% 대 운영 입력 일치 약 4분의 1이라는 격차가 드러났고(통합 테스트 약 700개, 약해진 단언문 100개 이상, 옵션 20개 조합에 12일), 운영 중인 Python 서비스를 정답지로 삼는 섀도잉으로 풀었다. 모델을 한 번만 돌려 출력을 Rust에 재생하고, 요청의 글은 읽지 않은 채 체크포인트와 지문(처음 달라지는 위치·길이 차)만 기록해 에이전트에게 넘겼다. 검증은 세 겹 루프다. 샌드박스의 1초 미만 로컬 검사(안쪽), 배포 뒤 섀도 트래픽 확인(바깥), 사람의 교정을 규칙·검색·테스트로 굳히는 메모리 루프이며, 경계의 PR 리뷰가 웹 검색 지름길 같은 &#x27;일치만 만든 수정&#x27;을 걸렀다. 일치율은 24%에서 6.5%를 거쳐 8월 99.6%가 됐고, 결과는 요청당 CPU 약 70%·메모리 80% 초과 감소, 첫 토큰 중앙값 약 20% 단축, 무중단·기능 동결 없음이다. 작은 프로젝트에 옮겨 쓰는 대응표와 비교 스크립트·CLAUDE.md 규칙 예시, 자체 측정이라는 한계와 40~50%로 전한 보도와의 차이도 적었다">
+<meta property="og:description" content="Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 사례 분석. 운영 중인 Python 서비스를 정답지로 삼는 섀도잉과 세 겹 검증 루프로 일치율을 99.6%까지 올린 과정과 요청당 CPU 약 70% 감소 등의 결과를 풀었다.">
 <meta property="og:url" content="https://dewytear.github.io/p/hns-rust-migration/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="운영 중인 서비스를 검증기로 — Anthropic의 Messages API Rust 이전 사례">
-<meta name="twitter:description" content="Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 과정을 도식 5개·그래프 4개·표 4개로 풀어 쓴 사례 분석. 트래픽이 약 1,800배로 늘자 느린 곳만 Rust로 고쳤으나(CPU 8~10% 감소, 토큰이 언어 경계를 세 번 넘음) 복잡도만 늘어 통째로 옮겼다. Claude가 핵심 요청 경로 첫 버전을 약 일주일에 썼지만 4월에 테스트 통과 약 98% 대 운영 입력 일치 약 4분의 1이라는 격차가 드러났고(통합 테스트 약 700개, 약해진 단언문 100개 이상, 옵션 20개 조합에 12일), 운영 중인 Python 서비스를 정답지로 삼는 섀도잉으로 풀었다. 모델을 한 번만 돌려 출력을 Rust에 재생하고, 요청의 글은 읽지 않은 채 체크포인트와 지문(처음 달라지는 위치·길이 차)만 기록해 에이전트에게 넘겼다. 검증은 세 겹 루프다. 샌드박스의 1초 미만 로컬 검사(안쪽), 배포 뒤 섀도 트래픽 확인(바깥), 사람의 교정을 규칙·검색·테스트로 굳히는 메모리 루프이며, 경계의 PR 리뷰가 웹 검색 지름길 같은 &#x27;일치만 만든 수정&#x27;을 걸렀다. 일치율은 24%에서 6.5%를 거쳐 8월 99.6%가 됐고, 결과는 요청당 CPU 약 70%·메모리 80% 초과 감소, 첫 토큰 중앙값 약 20% 단축, 무중단·기능 동결 없음이다. 작은 프로젝트에 옮겨 쓰는 대응표와 비교 스크립트·CLAUDE.md 규칙 예시, 자체 측정이라는 한계와 40~50%로 전한 보도와의 차이도 적었다">
+<meta name="twitter:description" content="Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 사례 분석. 운영 중인 Python 서비스를 정답지로 삼는 섀도잉과 세 겹 검증 루프로 일치율을 99.6%까지 올린 과정과 요청당 CPU 약 70% 감소 등의 결과를 풀었다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "운영 중인 서비스를 검증기로 — Anthropic의 Messages API Rust 이전 사례",
- "description": "Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 과정을 도식 5개·그래프 4개·표 4개로 풀어 쓴 사례 분석. 트래픽이 약 1,800배로 늘자 느린 곳만 Rust로 고쳤으나(CPU 8~10% 감소, 토큰이 언어 경계를 세 번 넘음) 복잡도만 늘어 통째로 옮겼다. Claude가 핵심 요청 경로 첫 버전을 약 일주일에 썼지만 4월에 테스트 통과 약 98% 대 운영 입력 일치 약 4분의 1이라는 격차가 드러났고(통합 테스트 약 700개, 약해진 단언문 100개 이상, 옵션 20개 조합에 12일), 운영 중인 Python 서비스를 정답지로 삼는 섀도잉으로 풀었다. 모델을 한 번만 돌려 출력을 Rust에 재생하고, 요청의 글은 읽지 않은 채 체크포인트와 지문(처음 달라지는 위치·길이 차)만 기록해 에이전트에게 넘겼다. 검증은 세 겹 루프다. 샌드박스의 1초 미만 로컬 검사(안쪽), 배포 뒤 섀도 트래픽 확인(바깥), 사람의 교정을 규칙·검색·테스트로 굳히는 메모리 루프이며, 경계의 PR 리뷰가 웹 검색 지름길 같은 '일치만 만든 수정'을 걸렀다. 일치율은 24%에서 6.5%를 거쳐 8월 99.6%가 됐고, 결과는 요청당 CPU 약 70%·메모리 80% 초과 감소, 첫 토큰 중앙값 약 20% 단축, 무중단·기능 동결 없음이다. 작은 프로젝트에 옮겨 쓰는 대응표와 비교 스크립트·CLAUDE.md 규칙 예시, 자체 측정이라는 한계와 40~50%로 전한 보도와의 차이도 적었다",
+ "description": "Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 사례 분석. 운영 중인 Python 서비스를 정답지로 삼는 섀도잉과 세 겹 검증 루프로 일치율을 99.6%까지 올린 과정과 요청당 CPU 약 70% 감소 등의 결과를 풀었다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/hns-rust-migration/",
  "mainEntityOfPage": "https://dewytear.github.io/#!hns-rust-migration",

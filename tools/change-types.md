@@ -22,7 +22,7 @@
 | 유형 | 무엇을 바꿀 때 | 반영·검토 체크 | 게이트·재생성 | Work Log 프레임 |
 |---|---|---|---|---|
 | `ENGINE` | 뷰어 동작 JS — app.js·search.js·cosmos.js·graphviews.js 등 `?v` 자산 | 동작 방식이 바뀌면 자기기술 문서(`kgs-*`·`ai-guide`) 서술 검토 · 새 UI 문구는 `STR()` 키(하드코딩 금지) | `?v` 상향(`check_cachebuster --fix`) | ②기능 |
-| `STYLE` | style.css·디자인 체계·인라인 SVG 도식 | 디자인 규칙 준수(테마 토큰만·반투명 필 언어) · 도식이면 `check_diagram_bounds.mjs` 로컬 선실행 | `?v` 상향 | ③디자인·UI |
+| `STYLE` | style.css·디자인 체계·인라인 SVG 도식 | 디자인 규칙 준수(테마 토큰만·반투명 필 언어) · 도식이면 `tools/browser_check.sh bounds` 로컬 선실행 | `?v` 상향 | ③디자인·UI |
 | `TOOL` | `tools/` 빌드·검증·게이트 스크립트와 절차서 | 관련 절차서(i18n.md 등) 정합 · 새 게이트면 CI 스텝 추가 여부 | 번들 동기(`check_plugin_sync --fix`) + plugin.json version 상향 | ④운영·도구 |
 | `SCHEMA` | 인덱스·그래프 산출물의 필드·의미(빌드 도구의 출력 계약) | **schema.md를 같은 PR에서 갱신** · additive(하위호환)/파괴적(schemaVersion↑ + 소비자 이행) 판단 · 자기기술 문서(kgs-edges·kgs-ai-layer)·ai-guide 서술 검토 | 재생성(build_index·build_ai_export) + `--check` · 번들 동기 + version | ②기능 |
 | `PLUGIN` | `plugins/wiki-plugin/` 자체 — 스킬(SKILL.md)·plugin.json·marketplace | 스킬 문서가 번들 도구·실제 절차와 일치하는지 | plugin.json version 상향(PR 게이트 강제) | ④운영·도구 |

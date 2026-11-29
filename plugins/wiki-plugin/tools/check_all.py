@@ -14,8 +14,8 @@ after every edit and regeneration, exactly as CI will.
 
 Green here == green on the CI validate-all job (same scripts, same order,
 same flags). The two browser jobs (diagram-bounds · i18n-render) are separate
-CI jobs and need a headless Chromium — run them per their headers when you
-touched diagrams or UI strings; this script reminds you when to.
+CI jobs and need a headless Chromium — `tools/browser_check.sh` starts the
+server and browser and runs them; this script reminds you when to.
 
 Diff gates (worklog·cachebuster·translation·plugin version) compare COMMITS
 (base...HEAD) — uncommitted edits are invisible to them. So this script refuses
@@ -41,6 +41,8 @@ STEPS = [
     ('build_ai_export chk',   lambda b: ['tools/build_ai_export.py', '--check'],   False),
     ('build_prerender chk',   lambda b: ['tools/build_prerender.py', '--check'],   False),
     ('map fallbacks chk',     lambda b: ['tools/build_map_fallbacks.py', '--check'], False),
+    # MCP 서버가 내주는 스킬 번들(worker/skills.generated.js)의 신선도 — 이 저장소 전용.
+    ('mcp skills chk',        lambda b: ['tools/build_mcp_skills.py', '--check'],  False),
     ('check_plugin_sync',     lambda b: ['tools/check_plugin_sync.py', '--base', b], True),
     ('check_worklog',         lambda b: ['tools/check_worklog.py', '--base', b],   True),
     ('check_cachebuster',     lambda b: ['tools/check_cachebuster.py', '--base', b], True),
@@ -88,8 +90,10 @@ def main():
         print('→ 고친 뒤 다시 python3 tools/check_all.py — 마지막 편집 이후에 다시 도는 것이 핵심')
         return 1
     print('OK: CI validate-all의 파이썬 게이트 %d단계 전부 초록' % (len(STEPS) - 1))
-    print('· 도식을 만졌다면:  node tools/check_diagram_bounds.mjs  (CI diagram-bounds 잡)')
-    print('· UI 문구를 만졌다면: node tools/check_i18n_render.mjs   (CI i18n-render 잡)')
+    print('· 도식을 만졌다면:  tools/browser_check.sh bounds [route ...]  (CI diagram-bounds 잡)')
+    print('· UI 문구를 만졌다면: tools/browser_check.sh i18n               (CI i18n-render 잡)')
+    if os.path.isfile(os.path.join(REPO, 'tools', 'check_mcp.mjs')):
+        print('· worker/를 만졌다면:  node tools/check_mcp.mjs                    (CI mcp-contract 잡)')
     return 0
 
 
