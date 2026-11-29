@@ -298,6 +298,22 @@
     "type": "example-of",
     "evidenceRef": "「メモリのループ」節が、レビューコメント約60件を規則にまとめて CLAUDE.md に入れたことと「旧実装がしたとおりに移す」を規則にしたことを、その文書が扱う CLAUDE.md の書き方の実例として挙げ、「自分のプロジェクトに移す」節が同じ内容を CLAUDE.md の文例にする",
     "source": "human"
+   },
+   {
+    "target": "hns-rust-tools",
+    "evidenceRef": "Rust ツールの文書が「元を正解にする」方法、言語の境界のコスト、三重の検証ループをこの事例から説明なしに使い、最後の節でこの事例の仕組みと二つのツールのコマンドを表で対応させる"
+   }
+  ]
+ },
+ {
+  "name": "hns-rust-tools",
+  "title": "Rust へ移す二つのオープンソースツール — Rust Anything と Fast Anything",
+  "summary": "元のプログラムが実際に返した結果を記録して正解とし、コーディングエージェントが Rust に移したコードを照合する二つのオープンソースツール。Rust Anything は表口を立ててプログラム全体を一つずつ移し、Fast Anything は遅い関数だけを選んで置き換える。",
+  "detail": "Anthropic の Messages API Rust 移行事例が使った「元を正解に」という方法を汎用ツールにまとめた二つのプロジェクトを、各リポジトリの文書から整理した。Rust Anything（erkamyaman/rust-anything、MIT または Apache-2.0）は analyze・profile で計画し、record・app record で元の戻り値・エラー・出力・副作用（Webhook・メール・DB）を記録したうえで、Rust の表口（front-door）が要求を受けて移した単位は Rust が、残りは元のプログラムが処理するようにし、diff・fuzz・gate で照合して、元へ渡す割合が 0 になれば lift する。rules --add で人の修正を規則として残す。作者の実測は Prettier 2,360 ファイル 128.6 秒→6.9 秒（プロセス内では約 4.2 倍）、json-server のアイドル時メモリ 74MB→3.5MB。Fast Anything（EL4CTEO/fast-anything、MIT）は scan で関数ごとの時間を測って遅い関数だけを選び、実際の呼び出し最大 500 件と境界値を記録し、五件に一件はエージェントに見せず試験用に取っておき、結果が同じでより速いときだけ有効にする。いちばん外側のループを移して言語の境界を一度だけ越える。作者の実測は Python 116 倍（4.91 秒→42 ミリ秒）から C++ 2.7 倍まで。Claude Code・Codex のプラグイン、MCP サーバー、スキルとして使える。どちらを選ぶかの目安と、Anthropic 事例の三重の検証ループとの対応表を収める。",
+  "relations": [
+   {
+    "target": "hns-rust-migration",
+    "evidenceRef": "二つのツールがその事例の方法（元のプログラムの実際の結果を記録して正解とし、新しいコードを再生して照合する、人の修正を規則として残す、言語の境界を一度だけ越えるように移す）を汎用ツールとして実装する。「先の事例と照らして読む」節が三重の検証ループの各仕組みを二つのツールのコマンドに対応させる"
    }
   ]
  },

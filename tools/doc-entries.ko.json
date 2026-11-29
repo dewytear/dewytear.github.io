@@ -832,6 +832,38 @@
     "type": "example-of",
     "evidenceRef": "'메모리 루프' 절이 리뷰 댓글 약 60개를 규칙으로 묶어 CLAUDE.md에 넣고 '옛 구현이 한 그대로 옮긴다'를 규칙화한 일을 그 문서가 다루는 CLAUDE.md 작성의 실제 사례로 들고, '내 프로젝트에 옮겨 쓰기' 절이 같은 내용을 CLAUDE.md 문장 예시로 옮긴다",
     "source": "human"
+   },
+   {
+    "target": "hns-rust-tools",
+    "type": "prerequisite",
+    "evidenceRef": "Rust 도구 문서가 '원본을 정답지로 삼는' 방법과 언어 경계 비용, 세 겹 검증 루프를 이 사례에서 가져와 설명 없이 쓰고, 마지막 절에서 이 사례의 장치와 두 도구의 명령을 표로 맞춰 본다",
+    "source": "human"
+   }
+  ]
+ },
+ {
+  "name": "hns-rust-tools",
+  "title": "Rust로 옮기는 두 오픈소스 도구 — Rust Anything과 Fast Anything",
+  "summary": "원래 프로그램의 실제 결과를 기록해 정답지로 삼고 코딩 에이전트가 Rust로 옮긴 코드를 대조하는 오픈소스 도구 두 개. Rust Anything은 앞문을 세워 프로그램 전체를 한 조각씩 옮기고, Fast Anything은 느린 함수만 골라 바꾼다.",
+  "detail": "Anthropic의 Messages API Rust 이전 사례가 쓴 '원본을 정답지로' 방법을 범용 도구로 묶은 두 프로젝트를 각 저장소 문서로 정리했다. Rust Anything(erkamyaman/rust-anything, MIT 또는 Apache-2.0)은 analyze·profile로 계획하고 record·app record로 원본의 반환값·오류·출력·부수 효과(웹훅·메일·DB)를 기록한 뒤, Rust 앞문(front-door)이 요청을 받아 옮긴 단위는 Rust가, 나머지는 원본이 처리하게 하며 diff·fuzz·gate로 대조하고 원본으로 넘기는 비율이 0이 되면 lift한다. rules --add로 사람의 교정을 규칙으로 남긴다. 제작자 실측은 Prettier 2,360개 파일 128.6초→6.9초(프로세스 안에서는 약 4.2배), json-server 유휴 메모리 74MB→3.5MB. Fast Anything(EL4CTEO/fast-anything, MIT)은 scan으로 함수별 시간을 재 느린 함수만 고르고, 실제 호출 최대 500건과 경계값을 기록하되 다섯 건 중 한 건은 에이전트에게 숨겨 시험용으로 쓰며, 결과가 같고 더 빠를 때만 켠다. 가장 바깥 반복문을 옮겨 언어 경계를 한 번만 넘는다. 제작자 실측은 Python 116배(4.91초→42밀리초)부터 C++ 2.7배까지이며 Claude Code·Codex 플러그인, MCP 서버, 스킬로 쓴다. 두 도구의 선택 기준과 Anthropic 사례의 세 겹 검증 루프와의 대응표를 담았다.",
+  "concepts": [
+   "마이그레이션",
+   "섀도잉",
+   "검증",
+   "검증루프",
+   "코딩에이전트",
+   "플러그인",
+   "MCP",
+   "벤치마크",
+   "성능측정",
+   "프로파일링"
+  ],
+  "relations": [
+   {
+    "target": "hns-rust-migration",
+    "type": "implements",
+    "evidenceRef": "두 도구가 그 사례의 방법(원래 프로그램의 실제 결과를 기록해 정답지로 삼고 새 코드를 재생 대조하는 것, 사람의 교정을 규칙으로 남기는 것, 언어 경계를 한 번만 넘게 옮기는 것)을 범용 도구로 구현한다 — '앞 사례와 맞춰 읽기' 절이 세 겹 검증 루프의 각 장치를 두 도구의 명령에 대응시킨다",
+    "source": "human"
    }
   ]
  },
