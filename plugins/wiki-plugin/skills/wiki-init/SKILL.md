@@ -103,8 +103,9 @@ about은 내비에 등록하지 않는 특수 문서다(`validate_routes`의
 4. **`i18n.js`(또는 `index.html`)에 `var STRINGS = { ko: {…}, en: {…} }` 블록을 만든다** — 모든 언어의 키 집합이 같아야 한다(`LANGS_READY`에 켠 언어마다 사전 하나). 파싱 실패나 키 어긋남은 `validate_i18n`의 `strings-parity`가 잡는다. 새 UI 문구는 하드코딩 대신 이 STRINGS 키로 넣는다. 개념 표시명은 STRINGS가 아니라 `tools/concepts.<lang>.json`(`{note, labels}`, 키는 한국어 원본 그대로)에 둔다 — 빠뜨리면 그 언어에서만 개념 칩이 한국어로 보인다.
 5. `python3 tools/build_index.py && python3 tools/build_dates.py`로 data/ 생성 확인.
 6. `python3 tools/validate_all.py` — ERROR 0 확인.
+   - **WARN 래칫을 켠다**: `tools/warn-baseline.json`을 `{"accepted": []}`로 만든다. 이 파일이 있으면 등록되지 않은 WARN이 ERROR가 되어, 새 경고가 늘 떠 있는 검토 신호 사이에 묻히지 않는다. 처음 뜨는 WARN은 고치거나 `{"check", "name", "why"}`로 사유를 적어 등록한다. 파일을 만들지 않으면 래칫은 꺼진 채다(WARN이 머지를 막지 않음).
 7. CI: `.github/workflows/validate.yml`에 validate_all(push·PR) + check_worklog·check_cachebuster(PR) 스텝을 건다(레퍼런스 위키의 워크플로 참조). **checkout은 `fetch-depth: 0` 필수** — `check_worklog`(base와의 diff)·`build_dates.py`(git 이력의 최초 커밋 = 생성일)가 shallow clone에서는 오동작한다.
-8. 프로젝트 CLAUDE.md에 운영 규칙을 적는다 — 본문 추가 규칙(문서→list→doc-entries→인덱스→Work Log→검증), 빅 프레임 로그 규칙, 캐시버스터 규칙. 레퍼런스: https://github.com/dewytear/dewytear.github.io 의 CLAUDE.md.
+8. 프로젝트 CLAUDE.md에 운영 규칙을 적는다 — 본문 추가 규칙(문서→list→doc-entries→인덱스→Work Log→검증), 빅 프레임 로그 규칙, 캐시버스터 규칙, 그리고 게이트의 한계(초록은 형식이 맞다는 뜻 · 새 WARN은 등록하거나 고친다 · 선행지식은 먼저 읽을 문서 쪽에 적는다 · 열린 일은 Backlog에). 레퍼런스: https://github.com/dewytear/dewytear.github.io 의 CLAUDE.md.
 
 ## 3. 핵심 원칙 (레퍼런스 위키에서 검증된 것)
 

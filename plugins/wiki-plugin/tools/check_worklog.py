@@ -29,6 +29,16 @@ Work Log 문서를 추가한다 — 기준은 변경의 크기가 아니라 주�
     커밋 메시지 **줄 맨 앞**에 `Worklog-Backdated: <사유>`를 남기면 통지로
     낮춘다. 본문에서 규약을 언급만 해도 열리면 안 되므로 줄 시작으로 못박는다.
 
+판정 ③  로그에 적은 열린 일이 **Backlog에도** 올라갔는가 (check_backlog):
+  - 이 PR이 날짜 로그에 **새로 적은 줄**에 열린 일의 표지어(확인하지 못·보류·
+    남은 일·다음 할 일·추후 등)가 있는데 `work-log/wl-backlog`를 건드리지 않았으면
+    ERROR. 로그의 "확인하지 못한 것"은 그날의 스냅샷일 뿐이고, 열린 일의 정본은
+    Backlog 하나다(CLAUDE.md 본문 추가 규칙 4). 2026-11-29에 배포 확인과 보류 한 건을
+    로그와 대화에만 남기고 Backlog에 안 올린 것을 다음 날 전체 점검에서야 찾았다.
+  - Backlog에 올릴 것이 정말 없으면(이미 올라 있다, 표지어가 규칙 설명일 뿐이다)
+    커밋 메시지 **줄 맨 앞**에 `Backlog-Reviewed: <사유>`를 남긴다.
+  - Backlog 파일이 없는 위키에서는 이 판정을 건너뛴다.
+
 validate_all.py에 넣지 않은 이유: 다른 validate_*는 저장소의 현재
 상태를 검사하지만 이 체크는 diff 기준점(base)이 필요하다. CI의
 pull_request 이벤트에서만 base가 명확하므로 별도 스크립트로 분리하고
@@ -63,6 +73,15 @@ BACKDATE_TRAILER = 'Worklog-Backdated:'
 # **줄 맨 앞**에서만 인정한다 — 본문에서 이 규약을 설명하기만 해도 게이트가
 # 열리면 안 된다(이 게이트를 도입한 커밋 자신이 그 함정에 빠져 통과했다).
 BACKDATE_RE = re.compile(r'^\s*' + re.escape(BACKDATE_TRAILER) + r'\s*\S', re.M)
+
+# 판정 ③ — 열린 일의 정본은 Backlog 하나다.
+BACKLOG_PATH = 'docs/ko/work-log/wl-backlog'
+BACKLOG_TRAILER = 'Backlog-Reviewed:'
+BACKLOG_RE = re.compile(r'^\s*' + re.escape(BACKLOG_TRAILER) + r'\s*\S', re.M)
+# 로그에 "아직 안 끝난 일"을 적을 때 쓰는 말. 넓게 잡으면 매번 걸려 트레일러가
+# 습관이 되므로, 실제로 열린 일을 가리킬 때 쓰는 표현만 둔다.
+OPEN_ITEM_RE = re.compile(
+    r'확인하지 못|검증하지 못|보류|미해결|남은 일|남은 과제|다음 할 일|후속 과제|추후')
 
 
 def work_head(head):
@@ -172,6 +191,55 @@ def check_dates(touched_logs, base, head):
     sys.exit(1)
 
 
+def added_lines(paths, base, head):
+    """base...head에서 paths에 **새로 들어간 줄**만 (경로, 줄) 로 돌려준다."""
+    if not paths:
+        return []
+    out = subprocess.run(
+        ['git', 'diff', '-U0', f'{base}...{head}', '--'] + list(paths),
+        capture_output=True, text=True, check=True,
+    ).stdout
+    rows, cur = [], None
+    for line in out.splitlines():
+        if line.startswith('+++ '):
+            cur = line[6:] if line.startswith('+++ b/') else None
+        elif line.startswith('+') and cur:
+            rows.append((cur, line[1:]))
+    return rows
+
+
+def check_backlog(files, touched_logs, base, head):
+    """로그에 새로 적은 열린 일이 Backlog에도 올라갔는가 (판정 ③)."""
+    root = subprocess.run(['git', 'rev-parse', '--show-toplevel'],
+                          capture_output=True, text=True).stdout.strip()
+    if not os.path.isfile(os.path.join(root, BACKLOG_PATH)):
+        return   # Backlog를 쓰지 않는 위키
+    if any(p == BACKLOG_PATH for _, p in files):
+        return   # Backlog를 같이 고쳤다
+    dated = [p for p in touched_logs if DATED_LOG_RE.match(p)]
+    hits = []
+    for path, text in added_lines(dated, base, head):
+        plain = re.sub(r'<[^>]+>', '', text).strip()
+        m = OPEN_ITEM_RE.search(plain)
+        if m:
+            hits.append((path, m.group(0), plain))
+    if not hits:
+        return
+    if BACKLOG_RE.search(head_messages(base, head)):
+        print(f'NOTE: 로그에 열린 일의 표지어 {len(hits)}곳 — 커밋의 {BACKLOG_TRAILER} 사유로 허용')
+        return
+    print(f'[ERROR] worklog-backlog | - | 로그에 열린 일을 적었는데 Backlog({BACKLOG_PATH})를 '
+          f'건드리지 않았습니다 ({len(hits)}곳)')
+    for path, word, plain in hits[:8]:
+        i = plain.find(word)
+        print(f'  - {os.path.basename(path)}: …{plain[max(0, i - 30):i + 50]}…')
+    print('→ 열린 일은 Backlog "지금 할 일"이나 "아이디어 · 나중에"에 올리세요. '
+          '로그의 기록은 그날의 스냅샷이고 정본은 Backlog입니다.')
+    print(f'→ 올릴 것이 없으면(이미 올라 있다, 표지어가 설명일 뿐이다) 커밋 메시지에 '
+          f'"{BACKLOG_TRAILER} <사유>"를 남기세요.')
+    sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', default=os.environ.get('WORKLOG_BASE', 'origin/master'))
@@ -207,7 +275,9 @@ def main():
                      if s[:1] == 'A' and NEW_WORKLOG_RE.match(p)]
         kind = '신규' if added_new else '갱신'
         print(f'OK: Work Log {kind} 확인 — {", ".join(touched_logs[:5])}')
-        return check_dates(touched_logs, args.base, args.head)
+        check_dates(touched_logs, args.base, args.head)
+        check_backlog(files, touched_logs, args.base, args.head)
+        return
 
     if not substantive:
         print('OK: 기록·부산물 변경만 있음 (work-log/doc-dates) — 새 로그 불요')

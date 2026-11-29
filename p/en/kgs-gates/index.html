@@ -47,7 +47,7 @@
  },
  "isAccessibleForFree": true,
  "datePublished": "2026-07-11T23:17:32+09:00",
- "dateModified": "2026-11-29T22:52:58+09:00"
+ "dateModified": "2026-11-30T00:46:06+09:00"
 }
 </script>
 <style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
@@ -79,6 +79,9 @@
 <tr><td><code>check_plugin_sync</code></td><td>Tools bundled with the plugin must <strong>match the root <code>tools/</code> byte for byte</strong>, plus a <strong>version bump</strong> whenever the bundle changes</td><td>Real incident on 2026-07-10 — 190 lines of a validator shipped stale</td></tr>
 <tr><td><code>check_translation</code></td><td>Adding a document requires the <strong>body, labels and index overlay for every enforced language</strong> (currently en and ja)</td><td>"New documents ship with translations" existed only in prose and kept leaking — moved onto the same skeleton as the work-log gate</td></tr>
 <tr><td><code>body-structure-parity</code></td><td>Compares each translation against the Korean original: <strong>same tag counts and same links</strong> (paragraphs, table rows, diagram elements)</td><td>The comparison was done by hand at two registrations in a row, then moved into a gate. With zero mismatches across 89 documents in two languages at introduction, it started as ERROR</td></tr>
+<tr><td><code>unreviewed-warn</code></td><td>An unregistered <strong>new WARN blocks the merge</strong>: fix it, or register it in <code>tools/warn-baseline.json</code> with a reason</td><td>Found in the full audit of 30 November 2026: a warning that the share card's numbers were stale kept firing while eight documents were added, buried among the twenty review signals that are always there, and nobody looked</td></tr>
+<tr><td><code>prerequisite-newer-source</code></td><td>The <strong>direction</strong> of prerequisite relations: warns when a later document is recorded as the prerequisite of an earlier one</td><td>The same audit found 27 of 66 written backwards. Until then the gates only checked that the target exists and the type is valid. Direction is a matter of meaning, so creation date stands in as a proxy</td></tr>
+<tr><td><code>worklog-backlog</code></td><td>If a log records an open item, the <strong>same PR must add it to the Backlog</strong></td><td>A deployment check and one deferred item were left only in the log and the conversation, and were not found missing from the Backlog until the next day</td></tr>
 <tr><td><code>i18n-render</code></td><td><strong>Actually renders</strong> the main screens in each non-Korean language and checks whether any Korean leaks through</td><td>Real incident on 2026-07-28 — every file-comparison gate was green while Japanese screens showed Korean</td></tr>
 <tr><td><code>diagram-bounds</code></td><td>A real-render check in a headless browser so diagram text never overruns its box or the viewBox <strong>by even 1px</strong></td><td>Estimating font widths alone kept missing borderline overruns</td></tr>
 </tbody>
@@ -139,7 +142,7 @@
     Artifacts are generated only by <strong>deterministic builds</strong> (never edited directly) → <code>--check</code> blocks drift → six companion gates check "whether the pair arrived together" → <strong>ERROR 0 is the merge condition</strong>. Restoration labor is handled by <code>--fix</code>, and the narrative and version judgments a machine cannot rule on are picked up by a human at the start via the <strong>change-type declaration</strong>. Every gate was born to keep a real incident from recurring.
 </div>
 </article>
-<p class="pr-meta"><span class="pr-k">Section</span> AI · Wiki · Knowledge System &middot; <span class="pr-k">Created</span> 2026-07-11 &middot; <span class="pr-k">Updated</span> 2026-11-29</p>
+<p class="pr-meta"><span class="pr-k">Section</span> AI · Wiki · Knowledge System &middot; <span class="pr-k">Created</span> 2026-07-11 &middot; <span class="pr-k">Updated</span> 2026-11-30</p>
 
 <nav class="pr-rel"><h2>Related documents</h2>
 <ul><li><a href="/p/en/kgs-accuracy/">How Often Does This Wiki Get It Right — Measuring Search and Graph Traversal</a></li><li><a href="/p/en/kgs-overview/">How Knowledge Accumulates — The Four-Level Hierarchy and the Registration Pipeline</a></li><li><a href="/p/en/kgs-edges/">How Documents Connect — Concept Curation and idf-Weighted Edges</a></li></ul>

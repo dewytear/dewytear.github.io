@@ -92,6 +92,7 @@ def main():
     print('OK: CI validate-all의 파이썬 게이트 %d단계 전부 초록' % (len(STEPS) - 1))
     print('· 도식을 만졌다면:  tools/browser_check.sh bounds [route ...]  (CI diagram-bounds 잡)')
     print('· UI 문구를 만졌다면: tools/browser_check.sh i18n               (CI i18n-render 잡)')
+    print('· og-card-drift가 떴다면: tools/browser_check.sh og              (수치 맞춤 + og-image.png 재생성)')
     if os.path.isfile(os.path.join(REPO, 'tools', 'check_mcp.mjs')):
         print('· worker/를 만졌다면:  node tools/check_mcp.mjs                    (CI mcp-contract 잡)')
     return 0

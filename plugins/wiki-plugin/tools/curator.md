@@ -65,6 +65,12 @@ python3 tools/build_ai_export.py && python3 tools/build_prerender.py   # 날짜 
 python3 tools/check_all.py              # 마지막에 — 커밋되지 않은 변경이 있으면 판정을 거부한다
 ```
 `build_index.py`는 손대지 않는다(로직 변경 필요 시 사람이 검토).
+
+**check_all이 막을 때 (2026-11-30 추가):**
+- `unreviewed-warn` — 새 WARN이 떴다. 고치거나, 그대로 둘 이유가 있으면 `tools/warn-baseline.json`의 `accepted`에 `{"check", "name", "why"}`로 등록한다. 사유 없이 넣지 않는다.
+- `og-card-drift` — 문서 수나 개념 수가 바뀌었다. `tools/browser_check.sh og`로 공유 카드를 다시 만든다.
+- `prerequisite-newer-source` — 새 문서가 기존 문서의 선행지식으로 적혔다. 새 문서가 기존 문서를 **전제하는** 것이라면 관계를 기존 문서의 엔트리로 옮긴다(`target: 새 문서`).
+- `worklog-backlog` — 로그에 열린 일을 적었다. `wl-backlog`에도 올리거나, 올릴 것이 없으면 커밋 메시지에 `Backlog-Reviewed: <사유>`.
 산출물의 **스키마 계약(동결)**은 `tools/schema.md` — 필드 추가는 하위호환, 의미 변경·제거는 `schemaVersion` 증가.
 
 ### 4. 지도 갱신(대부분 불필요)

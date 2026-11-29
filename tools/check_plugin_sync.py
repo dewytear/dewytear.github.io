@@ -51,7 +51,9 @@ PLUGIN_JSON = 'plugins/wiki-plugin/.claude-plugin/plugin.json'
 # 하위 폴더라 예전엔 번들도 제외도 아닌 채 조용히 빠져 있었다(2026-10-16 명시).
 # build_mcp_skills.py·check_mcp.mjs는 이 위키의 Worker(worker/)에 묶인 도구라 번들하지 않는다.
 EXCLUDE_EXACT = {'__pycache__', 'check_plugin_sync.py', 'clusters.json', 'eval',
-                 'build_mcp_skills.py', 'check_mcp.mjs'}
+                 'build_mcp_skills.py', 'check_mcp.mjs',
+                 # 위키마다 다른 검토 기록 — 도구가 아니라 데이터다
+                 'warn-baseline.json'}
 
 
 def is_excluded(name):
