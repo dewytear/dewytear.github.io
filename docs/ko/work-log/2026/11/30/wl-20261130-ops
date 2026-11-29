@@ -37,3 +37,51 @@
                 <li><strong>2026-07-10의 로그 5개 경고</strong>는 옛 로그를 소급 수정하지 않는 규칙 대상이다.</li>
                 <li><strong>확인하지 못한 것.</strong> 외부 링크 1,272개의 생존 여부(Backlog의 LATER 항목), 영어·일본어 새 요약 82개의 문장 검수(길이와 끝맺음만 기계로 봤고, 한국어 41개는 읽었다).</li>
             </ul>
+
+            <h3>왜 CI가 초록인데 틀린 것이 나왔나 — 원인 넷</h3>
+            <p>
+                위 정리를 머지한 뒤 받은 질문이다. CI를 계속 돌려 확인해 왔는데 왜 틀린 것이 넷이나 나왔는가. 넷은 원인이 서로 달랐다.
+            </p>
+            <div class="tbl-wrap">
+            <table>
+                <thead><tr><th>틀린 것</th><th>게이트는 무엇을 봤나</th><th>원인</th></tr></thead>
+                <tbody>
+                <tr><td>선행지식 27건의 방향</td><td>대상 문서가 있는지, 타입이 다섯 가지 안에 있는지, 근거가 비지 않았는지</td><td><strong>뜻을 보는 검사가 없었다.</strong> 방향은 형식이 아니라 의미라서 어떤 게이트도 보지 않았고, 규약은 글로만 있었다. 새 문서를 쓸 때마다 "이 글은 저 글을 전제한다"를 새 문서 쪽에 적는 같은 실수를 넉 달 동안 되풀이했다</td></tr>
+                <tr><td>공유 카드 수치</td><td><code>og-card-drift</code>가 매번 WARN으로 떴다</td><td><strong>신호는 있었는데 묻혔다.</strong> WARN은 머지를 막지 않고, 늘 떠 있는 검토 신호가 스무 건이었다. 그 사이에 새로 뜬 한 줄을 알아보지 못했다. 고치는 절차가 카드 파일의 주석에 적힌 수작업이라 미루기도 쉬웠다</td></tr>
+                <tr><td><code>CLAUDE.md</code>의 "9단계"</td><td>보지 않음</td><td><strong>코드에서 나오는 수를 글에 베껴 적었다.</strong> 단계를 하나 더하면서 코드만 고쳤다</td></tr>
+                <tr><td>Backlog 누락</td><td>로그를 건드렸는지, 날짜가 맞는지</td><td><strong>대화와 로그에만 남겼다.</strong> "확인하지 못했다"는 보고가 열린 일의 정본인 Backlog로 옮겨지도록 강제하는 것이 없었다</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>
+                넷에 공통된 것도 있다. 게이트가 초록이면 "맞다"고 보고해 왔다는 점이다. 게이트는 있는지, 짝이 맞는지, 생성물이 최신인지를 본다. 내용이 맞는지는 보지 않는다. 그 둘을 구분하지 않고 보고한 것이 넷을 오래 살려 뒀다.
+            </p>
+
+            <h3>재발 방지 — 원인마다 하나씩</h3>
+            <ul>
+                <li><strong>새 WARN은 머지를 막는다(WARN 래칫).</strong> <code>validate_all</code>이 <code>tools/warn-baseline.json</code>에 사유와 함께 등록된 WARN만 통과시키고, 등록되지 않은 WARN은 <code>unreviewed-warn</code> ERROR로 올린다. 지금 떠 있는 21건은 한 건씩 읽고 그대로 두는 이유를 적어 등록했다. 더는 뜨지 않는 등록분은 INFO로 알리고 <code>--prune-baseline</code>으로 걷어낸다. 등록 하나를 빼면 막히는지, 사유가 짧으면 막히는지, 걷어내기가 되는지 실제로 돌려 봤다.</li>
+                <li><strong>선행지식의 방향을 생성일로 의심한다.</strong> <code>validate_graph</code>에 <code>prerequisite-newer-source</code>를 넣었다. 선행지식을 내보내는 문서가 대상보다 나중에 만들어졌으면 WARN이다. 뜻을 판정하지는 못하지만 대리 신호로는 충분했다. 정정 전 데이터에 돌리면 뒤집힌 27건을 전부 잡고, 정정 뒤에는 3건이 남는다. 그 3건은 읽어 보니 방향이 맞아 사유와 함께 등록했다.</li>
+                <li><strong>로그에 열린 일을 적었으면 Backlog도 고친다.</strong> <code>check_worklog</code>에 세 번째 판정을 넣었다. 날짜 로그에 새로 적은 줄에 열린 일의 표지어가 있는데 Backlog를 건드리지 않았으면 ERROR다. 올릴 것이 없으면 커밋 메시지에 <code>Backlog-Reviewed: &lt;사유&gt;</code>를 남긴다. 11-29 머지 범위에 돌려 보니 그때 빠뜨린 두 건을 정확히 짚었다.</li>
+                <li><strong>공유 카드는 명령 한 줄로 다시 만든다.</strong> <code>tools/browser_check.sh og</code>(<code>tools/build_og.mjs</code>)가 카드의 수치를 인덱스에 맞추고 <code>og-image.png</code>를 다시 찍는다. 글꼴 CDN이 막힌 환경이면 npm에서 같은 판을 받아 대신 내주고, 글꼴이 적용되지 않으면 파일을 쓰지 않고 멈춘다. 대체 글꼴로 찍힌 카드가 조용히 올라가는 것을 막기 위해서다. 래칫 때문에 이제 <code>og-card-drift</code>는 문서를 올리는 PR마다 고쳐야 통과한다.</li>
+                <li><strong>INFO를 접었다.</strong> <code>validate_all</code>이 매번 낡은 문서 146줄과 유사 개념 44줄을 쏟아 내 WARN이 화면 밖으로 밀려났다. 같은 검사의 INFO가 많으면 앞의 세 줄과 건수만 보이고, <code>--all</code>을 주면 전부 나온다.</li>
+                <li><strong>규칙 문서.</strong> <code>CLAUDE.md</code>에 "게이트의 한계와 보고 규칙" 절을 만들었다. 초록은 형식이 맞다는 뜻이라는 것, 계산되는 수치를 글에 베껴 쓰지 않는다는 것, 경고를 고치는 길은 명령 한 줄이어야 한다는 것을 적었다. 게이트 단계 수는 글에서 지웠다.</li>
+                <li><strong>자기기술 문서.</strong> <a href="#!kgs-gates">위키는 어떻게 스스로를 지키는가</a> 3언어의 게이트 표에 세 줄을 더했다.</li>
+            </ul>
+
+            <h3>플러그인 0.31.0</h3>
+            <p>
+                위 장치는 모두 <code>tools/</code>에 있어 번들에 그대로 실린다. 새 게이트가 들어갔으므로 버전은 0.30.14에서 0.31.0으로 올렸다.
+            </p>
+            <ul>
+                <li><strong>번들.</strong> <code>validate_all.py</code>(래칫·INFO 접기), <code>validate_graph.py</code>(방향 신호), <code>check_worklog.py</code>(Backlog 판정), <code>build_og.mjs</code>와 <code>browser_check.sh og</code>, <code>check_all.py</code>, <code>schema.md</code>.</li>
+                <li><strong>스킬 문서.</strong> <code>validate</code>에 래칫의 뜻과 등록 방법, 새 명령 셋, 두 게이트의 통과 규칙을 적었다. <code>add-doc</code>에 관계의 방향과 Backlog 동반, 공유 카드 재생성을 넣었다. <code>wiki-init</code>은 빈 <code>warn-baseline.json</code>을 만들어 래칫을 켜도록 했다.</li>
+                <li><strong>번들에 넣지 않은 것.</strong> <code>warn-baseline.json</code>은 위키마다 다른 검토 기록이라 동기 대상에서 뺐다. 이 파일이 없는 위키에서는 래칫이 꺼진 채로 돌고, Backlog 파일이 없는 위키에서는 Backlog 판정을 건너뛴다. 플러그인을 받은 다른 위키가 갑자기 막히지 않게 하기 위해서다.</li>
+            </ul>
+
+            <h3>이 조치로도 막지 못하는 것</h3>
+            <ul>
+                <li><strong>같은 날 커밋된 문서끼리 뒤집힌 선행지식.</strong> 생성 시각이 같으면 방향 신호가 뜨지 않는다. 시리즈를 한 번에 올릴 때가 그렇다.</li>
+                <li><strong>사유를 성의 없이 적는 것.</strong> 래칫은 사유가 있는지만 본다. 맞는 사유인지는 사람이 읽어야 한다.</li>
+                <li><strong>표지어 없이 적은 열린 일.</strong> Backlog 판정은 정해 둔 표현만 찾는다.</li>
+                <li><strong>본문의 사실 오류.</strong> 게이트는 여전히 내용을 읽지 않는다. 그래서 보고할 때 읽은 것과 읽지 않은 것을 구분해 적는다.</li>
+            </ul>

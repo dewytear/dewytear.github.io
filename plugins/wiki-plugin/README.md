@@ -55,10 +55,16 @@ LLM 위키(세컨드 브레인)를 **구축·운영**하는 Claude Code 플러�
 피드·sitemap), `build_prerender.py`(/p/ 스냅샷), `build_map_fallbacks.py`(지식 지도 정적 폴백),
 `validate_*.py`(라우트·문서·i18n·그래프·도식), `check_worklog.py`·`check_cachebuster.py`·
 `check_translation.py`·`check_relations_review.py`(PR 게이트), 이 모두를 CI와 같은 순서로
-돌리는 `check_all.py`(커밋 후 실행), 실렌더 검사 `check_i18n_render.mjs`, 그리고 계약 문서
+돌리는 `check_all.py`(커밋 후 실행), 실렌더 검사 `check_i18n_render.mjs`, 공유 카드를 다시 만드는
+`build_og.mjs`(`browser_check.sh og`), 그리고 계약 문서
 `schema.md`·`i18n.md`·`curator.md`. 도식 경계 게이트는 `validate_design.py`가
 문자별 폭 실측(`diagram_metrics.json`)으로 확실한 초과만 ERROR로 잡고,
 `check_diagram_bounds.mjs`가 헤드리스 브라우저로 전수 확인한다(CI).
+
+**WARN 래칫** — `validate_all.py`는 `tools/warn-baseline.json`이 있으면 거기 사유와 함께
+등록된 WARN만 통과시키고, 등록되지 않은 새 WARN은 ERROR(`unreviewed-warn`)로 올린다.
+경고가 머지를 막지 않으면 늘 떠 있는 검토 신호 사이에 새 경고가 묻히기 때문이다. 이
+파일은 위키마다 다른 검토 기록이라 번들에 들어 있지 않다 — `wiki-init`이 빈 파일로 만든다.
 
 **동기화 정책**: 원본(source of truth)은 위키 저장소의 `tools/`이며, 이 디렉토리는
 플러그인 버전 시점의 **스냅샷**이다. 스킬은 프로젝트에 `tools/`가 있으면 그것을

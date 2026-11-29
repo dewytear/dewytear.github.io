@@ -103,6 +103,49 @@ def _check_relations(docs, by_name):
     return findings
 
 
+def _check_prerequisite_direction(docs, root):
+    """선행지식(prerequisite)이 거꾸로 적힌 것을 생성일로 잡는다.
+
+    규약: `A → B prerequisite`는 "A를 먼저 읽는다"(tools/schema.md). 그런데 새 문서를
+    쓰면서 "이 글은 저 글을 전제한다"를 **새 문서의 엔트리**에 적으면 방향이 뒤집힌다.
+    2026-11-30 전체 점검에서 66건 중 27건이 이렇게 거꾸로였고, 그때까지 어떤 게이트도
+    방향을 보지 않았다(target 존재·타입·근거 유무만 봤다).
+
+    방향 자체는 뜻의 문제라 기계가 판정할 수 없다. 대신 대리 신호를 쓴다 — 선행지식을
+    내보내는 문서(A)가 대상(B)보다 **나중에 만들어졌으면** 의심한다. 나중에 쓴 글이 먼저
+    쓴 글의 선행지식인 경우는 드물다. 정정 전 데이터에서 이 신호는 뒤집힌 27건을 전부
+    잡았고, 정정 뒤에는 3건만 남았다(모두 실제로 맞는 방향). 맞는 방향이면
+    tools/warn-baseline.json에 사유와 함께 등록한다.
+
+    생성일은 data/doc-dates.json의 `c`. 파일이 없거나 날짜가 없는 문서는 건너뛴다
+    (날짜 누락은 validate_routes의 missing-date가 따로 막는다)."""
+    path = os.path.join(root, 'data', 'doc-dates.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            dates = json.load(f).get('docs', {})
+    except (OSError, ValueError):
+        return []
+
+    def created(name):
+        v = dates.get(name)
+        return v.get('c') if isinstance(v, dict) else None
+
+    findings = []
+    for d in docs:
+        for r in d.get('relations', []):
+            if r.get('type') != 'prerequisite':
+                continue
+            src, tgt = d['name'], r.get('target')
+            a, b = created(src), created(tgt)
+            if a and b and a > b:
+                findings.append(_finding(
+                    'WARN', 'prerequisite-newer-source', f'{src}>{tgt}',
+                    f"'{src}'({a[:10]})가 더 먼저 만들어진 '{tgt}'({b[:10]})의 선행지식으로 적혀 있음 — "
+                    f"'{src}'가 '{tgt}'를 전제하는 것이라면 관계를 '{tgt}'의 엔트리로 옮긴다"
+                    f"(target: {src}). 방향이 맞으면 warn-baseline.json에 사유 등록"))
+    return findings
+
+
 def _check_isolated_doc(docs, indeg):
     findings = []
     for d in docs:
@@ -273,6 +316,7 @@ def run(root):
     findings = []
     findings += _check_dangling_ref(docs, by_name)
     findings += _check_relations(docs, by_name)
+    findings += _check_prerequisite_direction(docs, root)
     findings += _check_isolated_doc(docs, indeg)
     findings += _check_over_connected(docs, indeg)
     findings += _check_wrong_cluster(docs, cluster_labels)

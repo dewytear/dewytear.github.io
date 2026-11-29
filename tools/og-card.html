@@ -5,14 +5,11 @@
      data/knowledge-graph.json에서 가장 많이 참조되는 허브 40개만 성긴
      "별자리"로 렌더. 문서가 늘거나 허브가 바뀌면 카드도 따라 변한다.
 
-     재생성:  python3 -m http.server 8799   (저장소 루트에서)
-              chromium --headless --remote-debugging-port=9333 &
-              http://127.0.0.1:8799/tools/og-card.html 을 1200×630으로 열어
-              document.title이 READY가 된 뒤 스크린샷 → og-image.png로 커밋.
-              글꼴 CDN(jsdelivr)이 막힌 환경에서는 그대로 찍으면 대체 글꼴로
-              나온다 — npm의 pretendard@1.3.9(dist/web/variable)를 받아 그
-              요청을 로컬 파일로 대신 내주고 찍는다(2026-11-30).
-              폴링은 rAF가 아니라 타이머로: 아래에서 rAF를 3프레임에 멈춘다.
+     재생성:  tools/browser_check.sh og
+              (서버·브라우저를 띄우고, 아래 칩의 수치를 인덱스에 맞춘 뒤
+              1200×630으로 찍어 og-image.png에 쓴다 — tools/build_og.mjs.
+              글꼴 CDN이 막힌 환경이면 npm에서 같은 판을 받아 대신 내주고,
+              글꼴이 적용되지 않으면 파일을 쓰지 않고 멈춘다.)
      결정론:  cosmos.js 레이아웃은 FNV 해시 + Fibonacci 구(무작위원 없음).
               여기서 ①prefers-reduced-motion을 강제해 시간의존(트윙클·브리딩)을
               끄고 ②requestAnimationFrame을 3프레임에서 멈춰 카메라(rotY)를
