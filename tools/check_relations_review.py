@@ -82,6 +82,7 @@ def main():
         return
 
     need_review = []
+    prereq_out = []
     print(f'[리뷰 신호] 새 문서 {len(new_names)}편의 지식 관계 타입 분포 (비차단):')
     for n in sorted(new_names):
         rels = head[n].get('relations', [])
@@ -95,6 +96,8 @@ def main():
         nonprereq = any(t != 'prerequisite' for t in counts)
         flag = '' if nonprereq else '  ← 선행지식만/없음'
         print(f'  - {n}: {desc}{flag}')
+        if counts.get('prerequisite'):
+            prereq_out.append(n)
         if not nonprereq:
             need_review.append(n)
 
@@ -104,6 +107,14 @@ def main():
         for p in PROMPTS:
             print(f'    · {p}')
         print(f'  대상: {", ".join(need_review)}')
+    # 선행지식의 방향 — 새 문서가 기존 문서를 '전제'하는 흔한 경우, 관계는 기존 문서
+    # 쪽에 적어야 한다. 새 문서의 엔트리에 prerequisite가 있으면 거꾸로일 가능성이 높다
+    # (2026-11-30 — 66건 중 27건이 이렇게 뒤집혀 있었다).
+    if prereq_out:
+        print('\n방향 확인 — 아래 새 문서가 선행지식 관계를 "내보냅니다".')
+        print('`A → B 선행지식`은 "A를 먼저 읽는다"입니다. 새 문서가 기존 문서를 전제하는 것이라면')
+        print('관계를 그 기존 문서의 엔트리로 옮기세요(target: 새 문서).')
+        print(f'  대상: {", ".join(prereq_out)}')
     print('\n(이 체크는 비차단 리뷰 신호입니다 — 관계는 강제하지 않습니다.)')
 
 

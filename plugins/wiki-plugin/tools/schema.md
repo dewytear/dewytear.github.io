@@ -87,6 +87,10 @@
 ```
 - 방향은 `A(문서) → target`. 역관계(예: prerequisite ↔ has-prerequisite)는 **저장 안 하고**
   소비자가 전 문서 스캔으로 유도한다(저장은 정방향 1회).
+- **읽는 법은 다섯 타입 모두 "A가 target의 ○○"다** — A가 target을 구현한다, A가 target의 사례다,
+  A가 target의 근거다, 그리고 **A가 target의 선행지식이다(A를 먼저 읽는다)**. 선행지식만 반대로
+  적기 쉽다: "이 글을 읽으려면 저 글이 먼저"라는 관계는 **이 글이 아니라 저 글의 엔트리에**
+  `target: 이 글`로 적는다(2026-11-30 — 66건 중 27건이 거꾸로 적혀 있던 것을 바로잡으며 명문화).
 - 원본은 `doc-entries.<lang>.json`(비-ko는 ko에서 상속). 자동 추론 금지 — 본문에 실재하는
   관계만(정직성 규칙). 검증은 `validate_graph.py`의 `relations-*` 체크.
 - **번역 규약**: 비-ko 오버레이의 `relations`는 통째로 덮지 않는다. `target`·`type`·`source`는
