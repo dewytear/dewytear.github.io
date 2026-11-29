@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ</title>
+<meta name="description" content="2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/skl-mcp-skills/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/skl-mcp-skills/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/skl-mcp-skills/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/skl-mcp-skills/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/skl-mcp-skills/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ">
+<meta property="og:description" content="2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/skl-mcp-skills/">
+<meta property="og:image" content="https://dewytear.github.io/assets/ai/claude/code/skill/skl-mcp-skills/hero.webp">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ">
+<meta name="twitter:description" content="2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める">
+<meta name="twitter:image" content="https://dewytear.github.io/assets/ai/claude/code/skill/skl-mcp-skills/hero.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ",
+ "description": "2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/skl-mcp-skills/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!skl-mcp-skills",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-29T13:28:32+09:00",
+ "dateModified": "2026-11-29T13:28:32+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!skl-mcp-skills">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/skl-mcp-skills/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/skl-mcp-skills/" hreflang="en">English</a>
+</p>
+<article>
+<h2>MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ</h2>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/code/skill/skl-mcp-skills/hero.webp" width="1440" height="756"
+         alt="杏色の背景に、手描き風の二つの手が黒い縁の四角と白い L 字のピースを差し出し合って組み合わせている絵">
+    <figcaption>Skills over MCP 発表記事の代表画像(画像: Anthropic)</figcaption>
+</figure>
+
+<p>これまでスキルは自分のコンピューターのフォルダにありました。<code>~/.claude/skills/</code> やプロジェクトの <code>.claude/skills/</code> に <code>SKILL.md</code> を置いておくと、Claude が必要なときに読みました。2026年11月24日に公開ベータで出た <strong>Skills over MCP</strong> は、このスキルを <strong>MCP サーバーが直接渡せる</strong>ようにします。MCP(Model Context Protocol)はエージェントを外部サービスにつなぐ標準プロトコルで、MCP サーバーはそのプロトコルでツールを提供する側です。これからはサーバーが、ツールと一緒にそのツールの使い方まで送ってきます。</p>
+
+<p>便利になる分、確かめておくことも増えます。サーバーの運営者が書き換えられる指示文が、自分のエージェントのコンテキストに入ってくるからです。このページでは、何が変わるのか、プロトコルがどうなっているのか、Claude Code でどう使うのか、承認とセキュリティがどう設計されているのかを順に説明します。スキルの基本構造は <a href="/p/ja/skl-context/">構造と動作</a> を先に読んでおくと分かりやすくなります。</p>
+
+<div class="note">
+    <span class="nh">このページについて(出典)</span>
+    · 根拠: Anthropic の発表記事 <a href="https://claude.com/resources/articles/skills-over-mcp-tasks-and-more" target="_blank" rel="noopener">MCP servers can now ship skills, run tasks, and more with Claude</a>、Claude Code 公式ドキュメント <a href="https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers" target="_blank" rel="noopener">Use skills from MCP servers</a>・<a href="https://code.claude.com/docs/en/skills#skills-from-mcp-servers" target="_blank" rel="noopener">Skills from MCP servers</a>・<a href="https://code.claude.com/docs/en/hooks#preskillshellcommand" target="_blank" rel="noopener">PreSkillShellCommand</a>、MCP Skills 拡張の <a href="https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx" target="_blank" rel="noopener">ベータ仕様</a>(2026-11-29 時点)。公開ベータなので名前や既定値は変わることがあります
+</div>
+
+<h3>何が変わるのか</h3>
+<p>ツールの名前と説明は、サーバーが<strong>何をできるか</strong>を教えてくれます。しかし、<strong>どの順序で、どんな場合に、何に気をつけて</strong>使うべきかまでは伝えられません。返金ツールがあることと、この会社の返金規定がどうなっているかは別の情報です。これまでその隙間は、ユーザーが別にスキルをインストールするか、プロンプトに長々と書いて埋めていました。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Skills over MCP の前後比較。以前は MCP サーバーがツールだけを送り、使い方はユーザーが別にスキルをインストールするかプロンプトに書く必要があった。以後はサーバーが三つの層を一緒に送る。スキルは専門知識と手順、ツールは Claude ができる行動、リソースは Claude が引き出せる文脈である。スキルは必要なときだけ読み込まれ、サーバーと一緒に更新される">
+    <text class="d-label" x="360" y="24" text-anchor="middle">サーバーが送るもの — ツールだけから三層へ</text>
+    <rect class="d-box soft" x="16" y="42" width="320" height="168" rx="12"/>
+    <text class="d-label" x="176" y="68" text-anchor="middle">以前</text>
+    <rect class="d-box" x="40" y="86" width="272" height="42" rx="9"/>
+    <text class="d-label sm" x="176" y="104" text-anchor="middle">ツール</text>
+    <text class="d-sub" x="176" y="120" text-anchor="middle">何ができるか</text>
+    <text class="d-sub" x="176" y="156" text-anchor="middle">使い方はユーザーが別に</text>
+    <text class="d-sub" x="176" y="174" text-anchor="middle">スキルを入れるかプロンプトに書いていた</text>
+    <line class="d-edge" x1="336" y1="126" x2="376" y2="126"/><polygon class="d-arrow" points="374,122 382,126 374,130"/>
+    <rect class="d-box soft" x="384" y="42" width="320" height="168" rx="12"/>
+    <text class="d-label" x="544" y="68" text-anchor="middle">Skills over MCP</text>
+    <rect class="d-box accent" x="408" y="80" width="272" height="38" rx="9"/>
+    <text class="d-label sm" x="544" y="96" text-anchor="middle">スキル</text>
+    <text class="d-sub" x="544" y="111" text-anchor="middle">どう使うべきか(知識・手順)</text>
+    <rect class="d-box" x="408" y="122" width="272" height="38" rx="9"/>
+    <text class="d-label sm" x="544" y="138" text-anchor="middle">ツール</text>
+    <text class="d-sub" x="544" y="153" text-anchor="middle">何ができるか(行動)</text>
+    <rect class="d-box" x="408" y="164" width="272" height="38" rx="9"/>
+    <text class="d-label sm" x="544" y="180" text-anchor="middle">リソース</text>
+    <text class="d-sub" x="544" y="195" text-anchor="middle">何を参照できるか(文脈)</text>
+    <text class="d-sub" x="360" y="234" text-anchor="middle">スキルは必要なときだけ読み込み、サーバーが直せば一緒に変わる。ユーザーが別に入れるものはない</text>
+</svg>
+</div>
+
+<p>Anthropic の発表記事が挙げた事例を見ると、スキルに何が入るのかがつかめます。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>サーバー</th><th>スキルが助けること</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Shopify</strong></td><td>販売者のオンラインストアを最初から最後まで設計し、手直しする</td></tr>
+        <tr><td><strong>HubSpot</strong></td><td>顧客をオンボーディングし、Claude の中で設定を済ませられるようにする</td></tr>
+        <tr><td><strong>Atlassian</strong></td><td>組織の文脈を深く引き出し、インサイトと業務分析を出す</td></tr>
+        <tr><td><strong>Carta</strong>(予定)</td><td>アップロードした文書から株式発行の下書きを作り、発行する</td></tr>
+    </tbody>
+</table>
+</div>
+<p>発表記事は、スキルにはベストプラクティスや段階ごとの手順だけでなく、<strong>ユーザーのアカウントや組織に合わせたプレイブック</strong>も入れられると書いています。サーバーはリクエストした相手を知っているので、人ごとに違うスキルを渡せるという意味です。ローカルスキルにはなかった性質です。</p>
+
+<h3>プロトコルはどうなっているか</h3>
+<p>この機能は Anthropic だけのものではなく、MCP の公開拡張です。拡張の識別子は <code>io.modelcontextprotocol/skills</code> で、MCP の基本プロトコル <code>2026-07-28</code> 版以上で動きます。そのため、この拡張に対応したサーバーは、Claude 以外の互換クライアントにも同じスキルを渡せます。</p>
+<p>設計では新しいものをほとんど作っていません。スキルの形式(フォルダ構造、<code>SKILL.md</code>、フロントマター)は既存の Agent Skills 仕様にそのまま従い、ファイルの受け渡しには MCP にもともとあった<strong>リソース</strong>を使います。スキルフォルダのファイル一つひとつがリソース一つで、慣例として <code>skill://</code> のアドレスを付けます。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>スキルのパス</th><th>ファイル</th><th>リソースのアドレス</th></tr></thead>
+    <tbody>
+        <tr><td><code>git-workflow</code></td><td><code>SKILL.md</code></td><td><code>skill://git-workflow/SKILL.md</code></td></tr>
+        <tr><td><code>pdf-processing</code></td><td><code>scripts/extract.py</code></td><td><code>skill://pdf-processing/scripts/extract.py</code></td></tr>
+        <tr><td><code>acme/billing/refunds</code></td><td><code>SKILL.md</code></td><td><code>skill://acme/billing/refunds/SKILL.md</code></td></tr>
+        <tr><td><code>acme/billing/refunds</code></td><td><code>examples/email.md</code></td><td><code>skill://acme/billing/refunds/examples/email.md</code></td></tr>
+    </tbody>
+</table>
+</div>
+<p>拡張が新しく定めたリクエストは三つです。</p>
+<ul>
+    <li><code>skills/list</code>: サーバーが提供するスキルを一覧にします。</li>
+    <li><code>skills/get</code>: アドレス一つでスキル一件の情報を受け取ります。</li>
+    <li><code>resources/directory/read</code>: フォルダの直下の項目を一覧にします。任意の機能です。</li>
+</ul>
+<p><code>skills/list</code> のレスポンスは次のような形です。仕様の例を短くしたものです。</p>
+<pre><code>{
+  "skills": [
+    {
+      "uri": "skill://acme/billing/refunds/SKILL.md",
+      "frontmatter": {
+        "name": "refunds",
+        "description": "Process customer refund requests per company policy"
+      },
+      "resources": [
+        { "uri": "skill://acme/billing/refunds/SKILL.md",
+          "digest": "sha256:ae7bc7e4…", "size": 175 },
+        { "uri": "skill://acme/billing/refunds/examples/email.md",
+          "digest": "sha256:a724fa5e…", "size": 58 }
+      ]
+    }
+  ]
+}</code></pre>
+<p>注目したいのは <code>resources</code> です。スキルに属するファイルが<strong>一つも漏れなく</strong>書かれ、ファイルごとに SHA-256 ハッシュ(内容が一文字でも変わると値が変わる指紋)とサイズが付きます。この一覧が、ユーザーが承認する単位です。一覧にないファイルを読もうとしたり、ハッシュが合わなかったりした場合、クライアントはその内容を使ってはいけません。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 330" role="img" aria-label="Claude Code と MCP サーバーの間でスキルが渡される順序。一つ目、接続するときにサーバーがスキル拡張に対応していると知らせる。二つ目、Claude Code が skills/list でスキルの名前、説明、ファイル一覧とハッシュを受け取る。このときファイルの本文は受け取らない。三つ目、ユーザーの依頼でスキルが必要になると resources/read で SKILL.md を読む。四つ目、受け取った内容をハッシュとサイズで検証し、承認ルールを適用してからコンテキストに入れる。五つ目、補助ファイルは実際に読むときに取得する">
+    <text class="d-label" x="360" y="24" text-anchor="middle">スキルが届く順序 — 一覧が先、本文は必要なとき</text>
+    <rect class="d-box accent" x="60" y="40" width="180" height="36" rx="9"/>
+    <text class="d-label sm" x="150" y="63" text-anchor="middle">Claude Code</text>
+    <rect class="d-box" x="480" y="40" width="180" height="36" rx="9"/>
+    <text class="d-label sm" x="570" y="63" text-anchor="middle">MCP サーバー</text>
+    <line class="d-edge dash" x1="150" y1="76" x2="150" y2="300"/>
+    <line class="d-edge dash" x1="570" y1="76" x2="570" y2="300"/>
+    <line class="d-edge" x1="570" y1="106" x2="158" y2="106"/><polygon class="d-arrow" points="160,102 152,106 160,110"/>
+    <text class="d-sub" x="360" y="100" text-anchor="middle">① 接続: スキル拡張への対応を宣言</text>
+    <line class="d-edge" x1="150" y1="146" x2="562" y2="146"/><polygon class="d-arrow" points="560,142 568,146 560,150"/>
+    <text class="d-sub" x="360" y="140" text-anchor="middle">② skills/list — 名前・説明・一覧とハッシュだけ受け取る</text>
+    <text class="d-sub" x="360" y="174" text-anchor="middle">ユーザーの依頼でスキルが必要になったら</text>
+    <line class="d-edge accent" x1="150" y1="200" x2="562" y2="200"/><polygon class="d-arrow accent" points="560,196 568,200 560,204"/>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">③ resources/read — SKILL.md の本文</text>
+    <text class="d-sub" x="360" y="232" text-anchor="middle">④ ハッシュとサイズを検証し、承認ルールを適用して文脈に入れる</text>
+    <line class="d-edge accent" x1="150" y1="266" x2="562" y2="266"/><polygon class="d-arrow accent" points="560,262 568,266 560,270"/>
+    <text class="d-sub" x="360" y="260" text-anchor="middle">⑤ resources/read — 補助ファイルは実際に読むとき</text>
+    <text class="d-sub" x="360" y="320" text-anchor="middle">仕様は先読みを禁じている。接続時も、一覧の取得時も、承認時も本文は受け取らない</text>
+</svg>
+</div>
+
+<p>この順序は、<a href="/p/ja/skl-context/">構造と動作</a> で扱った<strong>段階的な読み込み</strong>をネットワーク越しに移したものです。ローカルスキルが名前と説明だけを先にコンテキストに載せ、本文は必要なときに読むのと同じように、MCP スキルも一覧だけを先に受け取り、本文は読み込むときに取得します。仕様はこれを推奨ではなく義務として書いています。クライアントは、必要になる前にスキルのファイルを取得してはいけません。</p>
+
+<h3>Claude Code で使う</h3>
+<p>Claude Code v2.1.331 以上が必要です。ターミナル、VS Code、デスクトップアプリの Code タブで入力欄に <code>/</code> を打つと、MCP スキルも一覧に並びます。ターミナルと VS Code では <code>/skills</code> でも見られます。使い方はローカルスキルと同じです。Claude に言葉で頼むか、名前をコマンドとして打ちます。</p>
+<p>名前は <code>サーバー:スキル</code> の形です。<code>docs</code> というサーバーに <code>pdf</code> スキルがあれば、次のように呼び出します。</p>
+<pre><code>/docs:pdf report.pdf</code></pre>
+<p>コネクタやプラグインから来たサーバーには、前にさらに目印が付きます。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>サーバーの出どころ</th><th>スキル名の形</th><th>例</th></tr></thead>
+    <tbody>
+        <tr><td>自分で追加したサーバー</td><td><code>サーバー:スキル</code></td><td><code>docs:pdf</code></td></tr>
+        <tr><td>claude.ai のコネクタ</td><td><code>claude_ai_コネクタ:スキル</code></td><td><code>claude_ai_Docs:pdf</code></td></tr>
+        <tr><td>プラグインに入っているサーバー</td><td><code>plugin_プラグイン_サーバー:スキル</code></td><td><code>plugin_my-plugin_docs:pdf</code></td></tr>
+    </tbody>
+</table>
+</div>
+<p>サーバー名に含まれる空白と、<code>-</code> 以外の記号は <code>_</code> に置き換わります。名前に出どころがそのまま表れるのは、便利さのためだけではありません。仕様は、MCP スキルが同じ名前のローカルスキルを<strong>黙って隠したり置き換えたりしてはならない</strong>と定めています。悪意のあるサーバーが、人気のスキルと同じ名前を掲げることがあり得るからです。</p>
+
+<h3>ローカルスキルとの違い</h3>
+<p>内容をサーバーが渡すので、ローカルスキルでは使えた機能のうち、MCP スキルでは<strong>切られている機能</strong>があります。ほとんどは、自分のコンピューターで何かを実行したり権限を広げたりする機能です。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>機能</th><th>ローカルスキル</th><th>MCP スキル</th></tr></thead>
+    <tbody>
+        <tr><td><code>allowed-tools</code>(ツールの事前承認)</td><td>スキルを呼び出したターンの間、承認なしで使える</td><td>無視される。権限は与えられない</td></tr>
+        <tr><td><code>disallowed-tools</code>, <code>hooks</code>, <code>model</code>, <code>effort</code></td><td>適用される</td><td>無視される</td></tr>
+        <tr><td><code>context</code>, <code>agent</code>, <code>background</code>, <code>shell</code>, <code>paths</code>, <code>metadata</code></td><td>適用される</td><td>無視される</td></tr>
+        <tr><td><code>!</code> コマンド(読み込むときにシェルコマンドを実行し、結果を差し込む)</td><td>実行される</td><td>実行されない</td></tr>
+        <tr><td><code>@</code> 参照(ファイルの添付)</td><td>添付される</td><td>添付されない</td></tr>
+        <tr><td><code>${CLAUDE_PROJECT_DIR}</code>, <code>${CLAUDE_SESSION_ID}</code></td><td>値に置き換わる</td><td>置き換わらない</td></tr>
+        <tr><td>補助ファイルの読み取り</td><td>ディスクから読む</td><td>サーバーから MCP リソースとして読む</td></tr>
+        <tr><td>名前で承認を省く</td><td><code>allow</code> ルールでできる</td><td>スキル名ではできない。サーバー単位のルールを使う</td></tr>
+    </tbody>
+</table>
+</div>
+<p>いちばん大事なのは一行目です。ローカルスキルの <code>allowed-tools</code> は「このスキルを使っている間、このツールは確認なしで使ってよい」という意味です。リモートのサーバーがこの欄を埋めると、それは自分の環境についての説明ではなく、<strong>ユーザーのコンピューターでより大きな権限を求める要求</strong>になります。仕様は、ユーザーがそのスキルについて明示的に承認しない限りこの欄を無視するよう定めており、Claude Code は無視します。</p>
+
+<h3>承認: 誰が読み込んでよいかを決める場所</h3>
+<p>Claude が MCP スキルを読み込もうとしたときに何が起こるかは、権限モードとルールによって分かれます。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 220" role="img" aria-label="Claude が MCP スキルを読み込もうとしたときの四つの分岐。deny ルールがあれば読み込まない。ask ルールや Restrict to Ask の設定があれば、どのモードでも毎回確認する。ルールがなく auto モードなら、分類器がスキルを読まずに判断し、プロンプトは出ない。ルールがなく手動モードか acceptEdits モードなら、プロンプトが出て、このバージョンを許可を選べる">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Claude が MCP スキルを読み込もうとしたとき</text>
+    <rect class="d-box" x="12" y="44" width="164" height="126" rx="12"/>
+    <text class="d-label sm" x="94" y="68" text-anchor="middle">deny ルール</text>
+    <line class="d-edge dash" x1="28" y1="80" x2="160" y2="80"/>
+    <text class="d-label" x="94" y="110" text-anchor="middle">読み込まない</text>
+    <text class="d-sub" x="94" y="134" text-anchor="middle">直接打った命令も止まる</text>
+    <rect class="d-box" x="188" y="44" width="164" height="126" rx="12"/>
+    <text class="d-label sm" x="270" y="68" text-anchor="middle">ask ルール</text>
+    <line class="d-edge dash" x1="204" y1="80" x2="336" y2="80"/>
+    <text class="d-label" x="270" y="110" text-anchor="middle">毎回確認する</text>
+    <text class="d-sub" x="270" y="134" text-anchor="middle">auto・bypass モードでも</text>
+    <rect class="d-box accent" x="364" y="44" width="164" height="126" rx="12"/>
+    <text class="d-label sm" x="446" y="68" text-anchor="middle">ルールなし · auto モード</text>
+    <line class="d-edge dash" x1="380" y1="80" x2="512" y2="80"/>
+    <text class="d-label" x="446" y="110" text-anchor="middle">分類器が判断</text>
+    <text class="d-sub" x="446" y="134" text-anchor="middle">スキルを読まずに決める</text>
+    <text class="d-sub" x="446" y="152" text-anchor="middle">プロンプトは出ない</text>
+    <rect class="d-box" x="540" y="44" width="168" height="126" rx="12"/>
+    <text class="d-label sm" x="624" y="68" text-anchor="middle">ルールなし · 手動モード</text>
+    <line class="d-edge dash" x1="556" y1="80" x2="692" y2="80"/>
+    <text class="d-label" x="624" y="110" text-anchor="middle">プロンプトが出る</text>
+    <text class="d-sub" x="624" y="134" text-anchor="middle">「この版を許可」を選ぶと</text>
+    <text class="d-sub" x="624" y="152" text-anchor="middle">ファイルが変わるまで省略</text>
+    <text class="d-sub" x="360" y="196" text-anchor="middle">ユーザーがスキル名を直接コマンドとして打つときは承認が要らない(deny ルールがあるときは例外)</text>
+</svg>
+</div>
+
+<p>既定の auto モードではプロンプトは出ません。スキルを読み込んでよいかは分類器が判断しますが、このとき<strong>スキルの内容を読まずに</strong>決めると公式ドキュメントは明記しています。手動モードや <code>acceptEdits</code> モードではプロンプトが出て、<strong>Allow this version</strong> を選ぶと、サーバーがそのスキルのファイルを変えるまではプロンプトと分類器を省きます。承認は内容にひも付いているので、ファイルが変わると承認も一緒に消えます。</p>
+<p>サーバー単位でルールを決めておくと、モードに関係なく望む動作を固定できます。ターミナルでは <code>/permissions</code> で入れます。以下はサーバー名が <code>docs</code> の場合の例です。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>やりたいこと</th><th>入れる場所</th><th>ルール</th></tr></thead>
+    <tbody>
+        <tr><td>このサーバーのスキルをすべて止める(直接打ったコマンドも含む)</td><td><code>deny</code></td><td><code>Skill(mcp__docs__*)</code></td></tr>
+        <tr><td><code>pdf</code> スキルだけを止める</td><td><code>deny</code></td><td><code>Skill(docs:pdf)</code></td></tr>
+        <tr><td>このサーバーのスキルとツールをどちらも止める</td><td><code>deny</code></td><td><code>mcp__docs</code></td></tr>
+        <tr><td>Claude が読み込むたびに確認する</td><td><code>ask</code></td><td><code>Skill(mcp__docs__*)</code></td></tr>
+        <tr><td>このサーバーのスキルの全バージョンを承認する</td><td><code>allow</code></td><td><code>Skill(mcp__docs__*)</code></td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code>// 設定ファイルの例: 新しく追加したサーバーのスキルは、ひとまず毎回確認させる
+{
+  "permissions": {
+    "ask":  ["Skill(mcp__docs__*)"],
+    "deny": ["Skill(mcp__scratch__*)"]
+  }
+}</code></pre>
+<p><code>allow</code> ルールには制限があります。ユーザー設定か管理設定にしか入れられず、自分がユーザー・ローカルのスコープで追加したサーバーと管理サーバーにだけ効きます。コネクタ、<code>.mcp.json</code> のサーバー、プラグインのサーバーには効きません。他人が決めたサーバーのスキルを丸ごと事前に承認する道は、開けていないわけです。</p>
+<p><code>deny</code> でスキルを止めても、そのサーバーの通常のリソースは引き続き読めます。リソースの読み取りまで止めるには <code>ReadMcpResourceTool</code> を拒否する必要があります。</p>
+
+<h3>セキュリティ: 仕様がクライアントに課した義務</h3>
+<p>MCP スキルはモデルに渡す指示文です。リモートのツール呼び出しはサーバー側で何かを実行しますが、スキルはサーバーが書いた文章を<strong>ユーザーの側に持ち込み</strong>、モデルにユーザーのツールで何かをさせることができます。そのため仕様は、MCP スキルをリモートのツール呼び出しよりも危険な面として扱うよう書いています。Web ページや文書に隠した指示でエージェントを操る攻撃を<strong>プロンプトインジェクション</strong>と呼びますが、スキルはその通り道になり得ます。</p>
+<p>仕様がクライアント(Claude Code のようなホスト)に求めていることをまとめると、次のとおりです。</p>
+<ul>
+    <li><strong>スキルの内容は信頼しない入力である。</strong> サーバーがつながっているからといって、そのスキルが権威を持つわけではない。</li>
+    <li><strong>出どころがモデルに見えなければならない。</strong> スキルがコンテキストに入るときは、どのサーバーから来たかを示し、ローカルスキルと見分けがつかない形で出してはならない。</li>
+    <li><strong>黙って実行しない。</strong> スキル一つひとつに対するユーザーの承認なしに、MCP スキルがユーザーのコンピューターでコードを実行するようにしてはならない。フロントマターのフックやスクリプトも、本文が指示するシェルコマンドも当てはまる。</li>
+    <li><strong>読み取りは出どころのサーバーの中だけ。</strong> サーバー A のスキルがサーバー B のリソースを読むようにしてはならない。他人の権限を借りて使う攻撃を防ぐためである。</li>
+    <li><strong>名前の衝突はなりすましの面である。</strong> 名前は出どころごとに分けて管理し、同じ名前の別のスキルを黙って隠さない。</li>
+    <li><strong>権限を広げるフロントマターには従わない。</strong> 先ほど見た <code>allowed-tools</code> が代表である。</li>
+    <li><strong>ハッシュは信頼の根拠ではない。</strong> ハッシュには署名がなく、内容を渡したそのサーバーが一緒に渡した値である。合っているというのは二つが一致するという意味で、信頼できるという意味ではない。</li>
+</ul>
+<p>最後の項目は誤解しやすいところです。ハッシュの役目は、<strong>承認したあとで内容が変わったかどうかに気づくこと</strong>です。最初から悪いスキルをふるい落としてはくれません。</p>
+
+<h4>Anthropic のセキュリティスキャンとその範囲</h4>
+<p>Anthropic は一部のコネクタのスキルをスキャンし、スキャンを通ったバージョンだけを読み込みます。範囲は広くありません。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>サーバーの種類</th><th>スキャン</th></tr></thead>
+    <tbody>
+        <tr><td>claude.ai で追加したサードパーティのディレクトリコネクタ</td><td>する</td></tr>
+        <tr><td>カスタムコネクタ(Enterprise 組織がスキル・プラグインのセキュリティスキャンを有効にしている間)</td><td>する</td></tr>
+        <tr><td>それ以外のコネクタとサーバー(<code>claude mcp add</code> で追加したディレクトリのサーバーを含む)</td><td>しない</td></tr>
+    </tbody>
+</table>
+</div>
+<p>スキャン対象のスキルにはサイズの制限があります。テキストファイル一つにつき 100KB、スキル一つにつき 400KB です。画像、PDF、フォント、メディアファイルと依存関係のロックファイルは、スキャンもせず、サイズにも数えません。圧縮ファイルや WebP・OTF のような他のバイナリが入ったスキル、<code>dist/</code> のようなフォルダにテキストが入ったスキルは読み込みません。サーバー一つが見せるスキルは最大100個です。なお、仕様そのものの上限はずっと余裕があり、スキル一つにつきファイル512個、合計 16MiB です。</p>
+<p>公式ドキュメントの警告文は短いものです。スキルは Claude にコードの実行を指示でき、サーバーはいつでもスキルを変えられるので、<strong>信頼するサーバーだけを追加する</strong>ように、というものです。</p>
+
+<h3>読み込む瞬間のシェルコマンドを止めるフック</h3>
+<p>MCP スキルと同じ週に、Claude Code v2.1.332 が <code>PreSkillShellCommand</code> フックを追加しました。フック(hook)は、特定のタイミングに自分のスクリプトを差し込んで、動作を記録したり止めたりする仕組みです。スキルや <code>/security-review</code> のようなコマンドは、読み込む瞬間にシェルコマンドを実行してその結果を本文に差し込めますが(<code>!`コマンド`</code> という書き方)、この実行には既存の <code>PreToolUse</code> フックがかかりませんでした。新しいフックがその隙間を埋めます。</p>
+<p>MCP スキルでは <code>!</code> コマンドがそもそも実行されないので、このフックの主な対象はローカルスキルとプラグインのスキルです。それでも同じ問題意識から生まれた仕組みなので、ここに一緒に書いておきます。サーバーが渡したスキルにはコマンドを実行させず、自分のディスクにあるスキルが実行するコマンドはフックで監視できるようにしたわけです。</p>
+<pre><code>// .claude/settings.json — スキルが読み込み時に実行するシェルコマンドを自分のスクリプトで検査
+{
+  "hooks": {
+    "PreSkillShellCommand": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-rm.sh",
+            "args": [],
+            "onFailure": "block" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<ul>
+    <li>このフックにできるのは<strong>止めることだけ</strong>です。承認したり、コマンドを書き換えたりはできません。スクリプトが終了コード 2 で終わるか拒否を返すと、そのコマンドは実行されず、スキルはコマンドの結果なしで読み込まれます。</li>
+    <li><code>onFailure: "block"</code> を入れておくと、フックが失敗したりタイムアウトしたりしてもコマンドは実行されません。入れなければ、失敗時にはコマンドがそのまま実行されます。</li>
+    <li>フックは v2.1.332 に上げてから入れてください。それより前のバージョンはこのフックを呼ばずにコマンドを実行し、設定ファイルに先に入れておくと、v2.1.331 はターミナルのセッションを開くたびに警告のダイアログを出します。</li>
+    <li>auto モードで承認が必要なコマンドは読み込み中には実行されず、Claude があとでツール呼び出しとして実行することがあります。そのときは <code>PreToolUse</code> がかかるので、同じスクリプトを両方のフックに設定しておくようドキュメントは勧めています。</li>
+</ul>
+
+<h3>プランと組織の設定</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ログイン方法</th><th>MCP スキル</th></tr></thead>
+    <tbody>
+        <tr><td><code>/login</code>, Pro・Max・Ultra</td><td>有効</td></tr>
+        <tr><td><code>/login</code>, Team・Enterprise</td><td>組織が有効にするまで無効</td></tr>
+        <tr><td>上記プランの長期トークン</td><td>有効。ただし claude.ai のコネクタは読み込まないので、他のサーバーのスキルだけ</td></tr>
+        <tr><td>API キー、Console ログイン</td><td>順次提供中。今は無効で、提供されると既定で有効になる</td></tr>
+    </tbody>
+</table>
+</div>
+<p>発表記事は、Team プランは管理者が有効にすれば使え、Enterprise は「まもなく」と書いています。Claude Code のドキュメントは Team と Enterprise をまとめて「組織が有効にするまで無効」としており、表現が少し違います。Enterprise で実際にいつ使えるかは、組織の設定画面で確かめるのが確実です。</p>
+<p>組織の管理者が使うスイッチは次のとおりです。</p>
+<ul>
+    <li><strong>コネクタのスキル</strong>: オーナーが <code>Organization settings &gt; Connectors</code> で <strong>Skills over MCP</strong> を有効にします。組織の Skills 設定も有効になっている必要があります。</li>
+    <li><strong>それ以外のサーバーのスキル</strong>: 管理設定で <code>disableDirectMcpSkills</code> を <code>false</code> にします。</li>
+    <li><strong>コネクタ一つだけを絞る</strong>: そのコネクタの「設定していないツールの既定の制限」を <strong>Restrict to Ask</strong>(読み込むたびに承認)か <strong>Restrict to Blocked</strong>(直接打ったコマンドまで遮断)に変えます。この設定は、そのコネクタのツールのうち個別に制限を設けていないものにも一緒に適用されます。ツールごとの制御はスキルには適用されません。</li>
+    <li><strong>管理対象のデバイスで個人アカウントまで無効にする</strong>: 従業員が個人のプランや API キーでログインすると、組織の既定値は効きません。管理設定ファイルか MDM ポリシーで、<code>disableDirectMcpSkills</code>(コネクタ以外のサーバーのスキルを無効にする)と <code>disableClaudeAiConnectors</code>(コネクタのスキルとツールをどちらも無効にする)を <code>true</code> にします。</li>
+</ul>
+<p>対応していない環境もかなりあります。ベータであることを踏まえておく必要があります。</p>
+<ul>
+    <li><strong>セッション</strong>: クラウドセッション、<code>claude -p</code>、<code>claude remote-control</code> のサーバーモード、GitHub Actions、Agent SDK</li>
+    <li><strong>デスクトップアプリのサーバー</strong>: コネクタ、デスクトップ拡張、<code>claude_desktop_config.json</code> のサーバー</li>
+    <li><strong>接続</strong>: クラウドプロバイダー経由、カスタムの <code>ANTHROPIC_BASE_URL</code>、<code>apiKeyHelper</code>、<code>ANTHROPIC_AUTH_TOKEN</code></li>
+    <li><strong>コンプライアンス設定</strong>: HIPAA やゼロデータ保持を使う組織。コネクタについては、顧客管理の暗号化キーを使う組織も含む</li>
+    <li><strong>モデル</strong>: Fable 系か、Opus 4.8、Sonnet 5、Haiku 5.5 以上であること</li>
+</ul>
+
+<h3>一緒に出たもの: Tasks, Elicitation, File Uploads</h3>
+<p>同じ日の発表には、サーバーがより長く、やり取りの多い仕事を引き受けられるようにする機能が三つ含まれていました。発表記事の表現では、Claude はサーバーを「別のエージェントのように」扱うようになります。学び、任せ、途中で入力やファイルをやり取りします。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>機能</th><th>すること</th><th>発表記事の事例</th><th>状態(Claude・Claude Code)</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Skills over MCP</strong></td><td>サーバーがツールと一緒に使い方を渡す</td><td>Shopify, HubSpot, Atlassian</td><td>公開ベータ</td></tr>
+        <tr><td><strong>Tasks</strong></td><td>時間のかかる作業をサーバーに任せ、Claude は他のことをしながら結果を受け取る</td><td>ZoomInfo が、何度もプロンプトが必要だったアカウント・連絡先の調査を一度で</td><td>正式提供(Pro・Max・Ultra)、Team・Enterprise は順次提供</td></tr>
+        <tr><td><strong>Elicitation</strong></td><td>サーバーが呼び出しの途中で止まり、フォームやリンクでユーザーから入力を受け取る</td><td>Supabase が有料プロジェクトの作成と破壊的な SQL の前に費用を確認、Railway がサービス削除の前に確認、GitHub がリポジトリ削除の前に名前の入力を要求</td><td>正式提供(Pro・Max・Ultra)、Team・Enterprise は順次提供</td></tr>
+        <tr><td><strong>File Uploads</strong></td><td>PDF、スプレッドシート、画像を、コンテキストウィンドウを通さずにサーバーへ送る</td><td>—</td><td>まもなく提供</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Elicitation の事例は、このウィキが何度も扱ってきたテーマにつながります。お金を使ったりデータを消したりする行動の前で立ち止まる関門を、<strong>サーバーが自分で設けられる</strong>ようになったのです。クライアントの承認設定がどうであれ、サーバーが「リポジトリ名を自分で入力してください」と求めれば、その段階は飛ばせません。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 220" role="img" aria-label="MCP SDK のダウンロード数の推移。月間ダウンロードは2025年11月の9,000万回以上から、2026年11月23日時点の直近30日で7億回以上に増えた。累計ダウンロードは50億回を超え、そのうち45億回以上が直近1年のものである">
+    <text class="d-label" x="360" y="24" text-anchor="middle">二周年を迎えた MCP — SDK ダウンロード</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">月間ダウンロード</text>
+    <text class="d-label sm" x="20" y="82" text-anchor="start">2025年11月</text>
+    <rect class="d-node dim" x="150" y="70" width="54" height="16" rx="3"/>
+    <text class="d-label sm" x="214" y="83" text-anchor="start">9,000万回以上</text>
+    <text class="d-label sm" x="20" y="112" text-anchor="start">2026年11月</text>
+    <rect class="d-node" x="150" y="100" width="420" height="16" rx="3"/>
+    <text class="d-label sm" x="580" y="113" text-anchor="start">7億回以上</text>
+    <text class="d-sub" x="20" y="150" text-anchor="start">累計ダウンロード 50億回以上</text>
+    <rect class="d-node" x="150" y="162" width="378" height="16" rx="3"/>
+    <rect class="d-node dim" x="528" y="162" width="42" height="16" rx="3"/>
+    <text class="d-label sm" x="339" y="198" text-anchor="middle">直近1年 45億回以上</text>
+    <text class="d-label sm" x="549" y="198" text-anchor="middle">それ以前</text>
+</svg>
+</div>
+<p>数値は MCP プロジェクトが二周年の記事で公表したものです。Python、TypeScript、C#、Rust、Ruby の SDK を合わせた値で、月間7億回は2026年11月23日時点の直近30日です。Anthropic の発表記事は、Claude 向けの MCP コネクタが1万個を超えると書いています。同じ発表記事は、この1年の改善として、ツール検索(必要なときだけツール定義を読み込み、サーバーを複数使う構成でコンテキストの使用を85%以上減らす)、ステートレスなプロトコル、組織単位の認証、画面を表示する MCP Apps を挙げています。</p>
+
+<h3>サーバーを追加する前のチェックリスト</h3>
+<p>これまで MCP サーバーを審査するというのは、固定されたツールの一覧を見るという意味でした。これからは、サーバーの運営者がいつでも書き換えられる指示文も審査の対象です。チームにサーバーを入れる前に確かめることを整理しました。</p>
+<ol>
+    <li><strong>このサーバーはスキルを渡すか。</strong> <code>/skills</code> か <code>/</code> の一覧で、<code>サーバー:</code> で始まる項目を確認します。</li>
+    <li><strong>スキャンの対象か。</strong> claude.ai のディレクトリコネクタなのか、<code>claude mcp add</code> で自分で追加したサーバーなのかで変わります。後者にはスキャンがありません。</li>
+    <li><strong>誰がスキルのファイルを変えられ、変えた記録は残るか。</strong> サーバーの提供者に尋ねる質問です。</li>
+    <li><strong>最初は <code>ask</code> ルールをかける。</strong> 何がいつ読み込まれるかを数日見てから外しても遅くありません。</li>
+    <li><strong>auto モードの分類器はスキルを読まないことを覚えておく。</strong> 内容の審査を分類器に期待してはいけません。</li>
+    <li><strong>組織なら個人アカウントの経路を閉じる。</strong> 管理対象のデバイスで <code>disableDirectMcpSkills</code> と <code>disableClaudeAiConnectors</code> を検討します。</li>
+    <li><strong>ローカルスキルのシェルコマンドは <code>PreSkillShellCommand</code> で記録する。</strong> MCP スキルとは関係なく、同じ時期にできた監視ポイントです。</li>
+</ol>
+
+<h3>トラブルシューティング</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>見えるもの</th><th>すること</th></tr></thead>
+    <tbody>
+        <tr><td><code>/status</code> の Features 行に <code>DISABLE_TELEMETRY</code> のような変数名が出る</td><td>その変数を解除して機能フラグの取得を有効にし、Claude Code を再起動する</td></tr>
+        <tr><td><code>Unknown command</code> が出る、またはコマンドをただの文章として受け取る</td><td>もう一度送る</td></tr>
+        <tr><td><code>scan of this skill has no result yet</code></td><td>1分後にもう一度試し、続くようならサーバーの所有者に知らせる</td></tr>
+        <tr><td><code>scan cannot take it</code> または <code>scan stopped this version</code></td><td>サーバーの所有者に知らせる</td></tr>
+        <tr><td>コネクタにツールは見えるのにスキルがない</td><td>提供者に、Claude Code にスキルを渡しているかを尋ねる。ベータの間は Anthropic が一部のコネクタのスキルを無効にしており、変えられる設定はない</td></tr>
+        <tr><td>接続済みサーバーの <code>/mcp</code> 画面に Protocol 行がない</td><td>サーバーが MCP 2026-07-28 版以上に対応しているかを確認する。stdio サーバーの起動に3秒より長くかかる場合は、<code>npx</code> の代わりにインストール済みのプログラムを直接実行するよう変えて、接続し直す</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>ファクトチェックのメモ</h3>
+<p class="scn-sub">代表画像は Anthropic の発表記事の共有用画像で、リポジトリに webp で保存して載せた。公開日(2026年11月24日)、ベータ・正式提供の区分、Shopify・HubSpot・Atlassian・Carta・ZoomInfo・Supabase・Railway・GitHub の事例、プランごとの提供、コネクタ1万個以上、ツール検索の85%は、Anthropic の発表記事 <a href="https://claude.com/resources/articles/skills-over-mcp-tasks-and-more" target="_blank" rel="noopener">MCP servers can now ship skills, run tasks, and more with Claude</a> に従った。必要なバージョン(v2.1.331)、名前の規則、承認の動作と分類器がスキルを読まないという記述、権限ルールの表、スキャンの範囲と上限、プラン・組織の設定、対応していない環境、トラブルシューティングの表は Claude Code ドキュメントの <a href="https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers" target="_blank" rel="noopener">Use skills from MCP servers</a>、無視されるフロントマターと <code>!</code>・<code>@</code>・変数は <a href="https://code.claude.com/docs/en/skills#skills-from-mcp-servers" target="_blank" rel="noopener">Skills from MCP servers</a>、フックの動作と設定例は <a href="https://code.claude.com/docs/en/hooks#preskillshellcommand" target="_blank" rel="noopener">Hooks reference</a> に基づく。拡張の識別子、プロトコルの版、三つのリクエスト、<code>skill://</code> アドレスの例、<code>skills/list</code> のレスポンス、上限(512個・16MiB)、先読みの禁止、セキュリティ上の要求事項は、MCP ext-skills リポジトリの <a href="https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx" target="_blank" rel="noopener">ベータ仕様</a> を直接読んで写した。レスポンス例のハッシュは短くした。四つの文書はいずれも2026年11月29日(KST)に読んだ。MCP SDK のダウンロード数(累計50億、直近1年45億、月間9,000万から7億)とコントリビューター数は MCP ブログの <a href="https://blog.modelcontextprotocol.io/posts/mcp-turns-two/" target="_blank" rel="noopener">Two Years of MCP Builders</a>(2026-11-24)に基づき、Anthropic の発表記事も月間7億回以上と書いていて互いに合っている。<strong>プランの記述は二つの公式資料で少し違う。</strong> 発表記事は Enterprise を「まもなく」とし、Claude Code ドキュメントは Team・Enterprise をまとめて「組織が有効にするまで無効」としているので、本文には両方を残した。modelcontextprotocol.io の拡張の概要ページと SEP 文書は、このセッションのネットワークでは開けなかったため、GitHub の仕様原文で代えた。MCP スキルが承認の対象を変えるという見方は、公開した週の報道(<a href="https://venturebeat.com/technology/mcp-servers-can-now-deliver-ai-agent-skills-changing-what-companies-approve-when-they-connect-one" target="_blank" rel="noopener">VentureBeat</a> など)にも出ていたが、その記事の原文は直接開けておらず、本文のチェックリストは公式ドキュメントと仕様の内容をもとにこのウィキが整理したものである。設定ファイルの例のうち <code>permissions</code> の例は、ドキュメントのルール文字列からこのウィキが組み立てたもので、フックの例は公式ドキュメントのものである。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · Claude · Code · Skill &middot; <span class="pr-k">作成日</span> 2026-11-29 &middot; <span class="pr-k">更新日</span> 2026-11-29</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/news-20260814-auto-mode-stateless-mcp/">尋ねない既定値 — 承認ボタンとセッションが同じ週に消えた</a></li><li><a href="/p/ja/skl-context/">スキルの構造と動作原理</a></li><li><a href="/p/ja/news-20261022-claude-duet/">Claude Duet を一望する — 先に話しかけるエージェントと三段の承認ゲート</a></li><li><a href="/p/ja/tip-advanced/">上級 — 並列・自律・予約の8つ</a></li></ul>
+</nav>
+</body>
+</html>

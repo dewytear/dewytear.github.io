@@ -5,9 +5,36 @@
   <link href="https://dewytear.github.io/"/>
   <link rel="self" href="https://dewytear.github.io/feed.xml"/>
   <id>https://dewytear.github.io/</id>
-  <updated>2026-11-25T08:01:33+09:00</updated>
+  <updated>2026-11-29T13:28:32+09:00</updated>
   <rights>CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/</rights>
   <author><name>dewytear</name></author>
+  <entry>
+    <title>MCP 서버가 주는 스킬 — Skills over MCP의 구조·쓰는 법·승인과 보안</title>
+    <link href="https://dewytear.github.io/p/skl-mcp-skills/"/>
+    <id>https://dewytear.github.io/docs/ko/ai/claude/code/skill/skl-mcp-skills</id>
+    <published>2026-11-29T13:28:32+09:00</published>
+    <updated>2026-11-29T13:28:32+09:00</updated>
+    <summary>2026년 11월 24일 공개 베타로 나온 Skills over MCP를 발표문·Claude Code 문서·MCP 확장 명세를 직접 읽고 도식 4개·표 10개·예제로 정리한 문서. MCP 서버가 도구와 함께 쓰는 법(스킬)을 실어 보내며, 사용자가 따로 설치할 것 없이 서버와 함께 갱신되고 계정·조직별로 다른 스킬도 줄 수 있다(Shopify·HubSpot·Atlassian 사례). 규약은 확장 io.modelcontextprotocol/skills(기본 규약 2026-07-28 이상)로, 스킬 파일을 skill:// 리소스로 내주고 skills/list·skills/get이 프론트매터와 전체 파일 목록·SHA-256 해시를 돌려주며, 본문은 불러올 때만 가져오는 것이 의무다. Claude Code v2.1.331 이상에서 서버:스킬 이름으로 부르고, 로컬 스킬과 달리 allowed-tools·hooks·model 등 프론트매터와 ! 명령·@ 참조·변수 치환이 꺼진다. 승인은 네 갈래(deny 차단, ask 매번, auto 모드는 분류기가 스킬을 읽지 않고 판단, 수동 모드는 프롬프트와 '이 버전 허용')이고 서버 단위 권한 규칙과 조직 스위치(disableDirectMcpSkills, Restrict to Ask/Blocked)를 표로 실었다. 명세의 보안 의무(신뢰하지 않는 입력, 출처 표시, 말없는 실행 금지, 출처 서버 안의 읽기, 이름 충돌, 해시는 신뢰 근거가 아님), Anthropic 스캔의 범위와 한도(텍스트 100KB·스킬 400KB·서버당 100개), v2.1.332의 PreSkillShellCommand 훅, 함께 나온 Tasks·Elicitation(정식)·File Uploads(예정), MCP SDK 누적 50억·월 7억 다운로드, 서버 도입 전 점검표와 문제 해결 표를 담았다</summary>
+    <category term="AI · Claude · Code · Skill"/>
+  </entry>
+  <entry>
+    <title>운영 중인 서비스를 검증기로 — Anthropic의 Messages API Rust 이전 사례</title>
+    <link href="https://dewytear.github.io/p/hns-rust-migration/"/>
+    <id>https://dewytear.github.io/docs/ko/ai/claude/code/harness/hns-rust-migration</id>
+    <published>2026-11-29T13:28:32+09:00</published>
+    <updated>2026-11-29T13:28:32+09:00</updated>
+    <summary>Anthropic이 2026년 11월 25일 공개한 Messages API의 Python→Rust 전체 이전 과정을 도식 5개·그래프 4개·표 4개로 풀어 쓴 사례 분석. 트래픽이 약 1,800배로 늘자 느린 곳만 Rust로 고쳤으나(CPU 8~10% 감소, 토큰이 언어 경계를 세 번 넘음) 복잡도만 늘어 통째로 옮겼다. Claude가 핵심 요청 경로 첫 버전을 약 일주일에 썼지만 4월에 테스트 통과 약 98% 대 운영 입력 일치 약 4분의 1이라는 격차가 드러났고(통합 테스트 약 700개, 약해진 단언문 100개 이상, 옵션 20개 조합에 12일), 운영 중인 Python 서비스를 정답지로 삼는 섀도잉으로 풀었다. 모델을 한 번만 돌려 출력을 Rust에 재생하고, 요청의 글은 읽지 않은 채 체크포인트와 지문(처음 달라지는 위치·길이 차)만 기록해 에이전트에게 넘겼다. 검증은 세 겹 루프다. 샌드박스의 1초 미만 로컬 검사(안쪽), 배포 뒤 섀도 트래픽 확인(바깥), 사람의 교정을 규칙·검색·테스트로 굳히는 메모리 루프이며, 경계의 PR 리뷰가 웹 검색 지름길 같은 '일치만 만든 수정'을 걸렀다. 일치율은 24%에서 6.5%를 거쳐 8월 99.6%가 됐고, 결과는 요청당 CPU 약 70%·메모리 80% 초과 감소, 첫 토큰 중앙값 약 20% 단축, 무중단·기능 동결 없음이다. 작은 프로젝트에 옮겨 쓰는 대응표와 비교 스크립트·CLAUDE.md 규칙 예시, 자체 측정이라는 한계와 40~50%로 전한 보도와의 차이도 적었다</summary>
+    <category term="AI · Claude · Code · Harness"/>
+  </entry>
+  <entry>
+    <title>Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자</title>
+    <link href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/"/>
+    <id>https://dewytear.github.io/docs/ko/ai/news/2026/news-20261119-gemini-tool-retrieval</id>
+    <published>2026-11-29T13:28:32+09:00</published>
+    <updated>2026-11-29T13:28:32+09:00</updated>
+    <summary>Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다</summary>
+    <category term="AI · News &amp; Articles · 2026"/>
+  </entry>
   <entry>
     <title>아티팩트를 앱으로 설치하기 — Install as app 쓰는 법과 권한 세 단계</title>
     <link href="https://dewytear.github.io/p/tip-install-as-app/"/>
@@ -250,32 +277,5 @@
     <updated>2026-10-19T22:03:58+09:00</updated>
     <summary>AI가 쓴 글의 티는 문법이 아니라 버릇에서 난다 — 의의 부풀리기·아포리즘 공식·시그널포스팅·가짜 솔직 어투·기계적 3항·막연 귀속 같은 흔적 33종을 찾아 지우는 편집 스킬 im-not-ai의 소개. 본체는 blader의 humanizer(MIT) 원문 그대로이고 뿌리는 위키백과 "Signs of AI writing"이다. 목록만큼 중요한 오탐 방지 반쪽(티의 군집으로 판단·사람 글 신호 보존·저자 표본 우선·사실 불변·장르 존중), 초안→두 질문 감사→최종본의 동작 원리, 설치·호출 방법, 그리고 이 위키가 인덱스 문서 121편×3언어를 전부 통과시킨 실전 기록 — 수정은 22문장에 그쳤고 문체 감사가 사실 오류(7→9 뷰, 표 합산 등)까지 잡았다 — 를 담았다</summary>
     <category term="AI · Claude · 스킬 카탈로그"/>
-  </entry>
-  <entry>
-    <title>영화 줄거리로 영화 찾기 — Neo4j 샌드박스에서 만드는 첫 벡터 리트리버</title>
-    <link href="https://dewytear.github.io/p/gdb-vector-retriever/"/>
-    <id>https://dewytear.github.io/docs/ko/ai/graphdb/gdb-vector-retriever</id>
-    <published>2026-08-09T16:00:12+09:00</published>
-    <updated>2026-08-11T21:01:13+09:00</updated>
-    <summary>개념 편에 이어 손을 움직이는 실습기 — 설치 없이 Neo4j 샌드박스로 그래프 DB를 빌리고(MovieLens 계열 Recommendations 데이터: Movie·Genre·Actor·Director·User 노드와 데이터를 품은 RATED 관계), 사이퍼 몇 줄로 데이터를 산책한 뒤, 영화 줄거리 100편을 OpenAI 임베딩 모델로 1,536차원 벡터로 바꿔 plotEmbedding 속성에 심고, CREATE VECTOR INDEX(코사인 유사도)로 색인을 달고, neo4j-graphrag의 VectorRetriever(드라이버·인덱스·임베더·반환 속성 4개 파라미터)로 검색기를 조립한다. 토이 스토리 줄거리를 요약해 던지면 제목 없이도 그 영화가 1위로 돌아오는 것까지 — 단어가 아니라 이야기가 닮아서 찾아지는 벡터 검색의 감각과, 벡터로 건지고 그래프로 걷는 GraphRAG로의 다음 걸음을 잇는다</summary>
-    <category term="AI · GraphDB"/>
-  </entry>
-  <entry>
-    <title>그래프 데이터베이스와 GraphRAG — 관계를 저장하면 답이 달라진다</title>
-    <link href="https://dewytear.github.io/p/gdb-graphrag/"/>
-    <id>https://dewytear.github.io/docs/ko/ai/graphdb/gdb-graphrag</id>
-    <published>2026-08-09T15:10:53+09:00</published>
-    <updated>2026-08-11T21:01:13+09:00</updated>
-    <summary>표 대신 관계를 저장하는 그래프 데이터베이스에서 출발해 GraphRAG까지 한 사슬로 잇는 입문 해설 — RDB의 조인 대신 엣지를 따라 걷는 프로퍼티 그래프와 그림을 닮은 질의 언어 사이퍼(Cypher), 벡터 RAG의 청크 단절 문제를 그래프로 꿰매 이웃 맥락째 검색하는 GraphRAG(멀티홉 추론·계층 보존·근거 시각화), 그물의 설계도인 온톨로지와 그래프 스키마(교육 지식맵의 선행 관계 예), 이름만 비슷한 LangGraph(지식의 지도 vs 일의 순서도) 구분, 제조 고장 이력·뉴스 카테고리 등 도메인 사례, 그리고 arrows.app 스케치→사이퍼 내보내기→neo4j-graphrag 패키지(SimpleKGPipeline)로 PDF를 지식 그래프로 바꾸는 시작 경로까지 담았다</summary>
-    <category term="AI · GraphDB"/>
-  </entry>
-  <entry>
-    <title>다 기록하는 사람, 발행하는 위키 — 지식 저장소에 대한 고찰</title>
-    <link href="https://dewytear.github.io/p/wr-knowledge-vault/"/>
-    <id>https://dewytear.github.io/docs/ko/ai/wiki/reflections/wr-knowledge-vault</id>
-    <published>2026-08-04T23:29:47+09:00</published>
-    <updated>2026-08-16T00:25:09+09:00</updated>
-    <summary>'이 위키는 RAG인가, LLM Wiki인가, 세컨드 브레인인가'라는 물음에서 출발해, 24시간 녹음·화면녹화로 삶 전체를 노트 볼트에 흘려 넣는 한 라이프로깅 실천가의 방식을 해부하고 이 위키와 비교한 고찰 — 5계층 데일리 노트(의도·실행·현실·해석·AI 로그), raw/wiki 두 볼트와 '왜 담았어?'를 되묻는 인제스트(담는 이유의 데이터화), 질문 시점 정리 vs 저장 시점 정리로 본 RAG와 LLM Wiki, 온톨로지는 그래프가 아니라 문서라는 규정, 목적 없는 축적이 지식의 무덤을 낳는다는 실패론까지. 결론으로 이 위키가 가져갈 네 계단(담는 이유 명시화·월간 회고 자동화·비공개 인박스 층·대화형 질의응답 입구)을 제안한다</summary>
-    <category term="AI · Wiki · 고찰"/>
   </entry>
 </feed>

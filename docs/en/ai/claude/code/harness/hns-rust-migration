@@ -1,0 +1,365 @@
+<h2>A Production Service as the Verifier — How Anthropic Moved Its Messages API to Rust</h2>
+
+<h3>Three-line summary</h3>
+<ul>
+    <li>On November 25, 2026 Anthropic published how it <strong>moved the whole Messages API from Python to Rust</strong>. The Messages API is the main route by which customers and Anthropic's own apps call Claude. The service never went down and feature work never paused. CPU per request fell by about 70%, memory by more than 80%, and the median time to first token got about 20% shorter.</li>
+    <li>Claude wrote the first version of the core request path in <strong>about a week</strong>. The months after that went into confirming that the new code behaved exactly like the old code. In April 98% of tests passed, but on real traffic the two versions produced matching inputs only a quarter of the time. By August that figure was 99.6%.</li>
+    <li>The method was to <strong>use the running Python service itself as the answer key</strong>. The same request was sent through both sides and the differences were recorded (shadowing), the records were handed to agents to fix, and the fixes were checked again on real traffic, in three nested loops. This page explains that structure with diagrams and examples, and then shows how to carry it over to a small project.</li>
+</ul>
+
+<p>A sudoku takes a long time to solve, but checking an answer is quick. You count the digits in each row, column and box, and you are done. Anthropic says that problems like this, where checking an answer is far easier than producing it, have a <strong>generator-verifier gap</strong>. Formalizing a mathematical proof belongs here, and so does porting well-tested code to another language. Claude can be given a large job because there is a dependable way to check the result.</p>
+<p>A service in production is the opposite case. Users depend on exception behavior and quirks that no test covers, and no document anywhere writes down everything that counts as "correct". The code arrives quickly, but there is no basis for trusting it. This case is about how that basis was built. <a href="#!hns-overview">What a harness is</a> covers the definition of a harness (the runtime that surrounds a model). This page takes one part of it, the <strong>verification loop</strong>, and looks at it in depth through a real case.</p>
+
+<div class="note">
+    <span class="nh">About this page (sources)</span>
+    · Source: the Anthropic engineering post <a href="https://www.anthropic.com/research/migrating-api-to-rust" target="_blank" rel="noopener">Migrating our Messages API to Rust</a> (2026-11-25). Every figure is Anthropic's own measurement, and this wiki redrew the diagrams and charts from the figures and image descriptions in that post
+</div>
+
+<h3>Why move: traffic grew 1,800 times</h3>
+<p>The Messages API was built in Python in 2023. At first it was a simple forwarder that passed a request to the model and returned what the model wrote. By late 2025 each request involved more work. It is validated, turned into the prompt the model reads, split into tokens and run through safety classifiers. When the response comes back, the token stream is separated into body text, thinking and tool calls. At each of these steps Python adds the cost of creating objects and cleaning up memory. Over the same period API traffic grew <strong>about 1,800 times</strong>, from early 2024 to the autumn of 2026.</p>
+<p>The standard advice for performance is to rewrite only the slow part. Anthropic started that way too. It rewrote only the code that parses model output in Rust and called it from Python. CPU usage fell by 8 to 10%. But a single token now crossed between Python and Rust three times, and that boundary became a new cost. The gain did not pay for the added complexity.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 236" role="img" aria-label="Partial rewrite compared with full rewrite. In the partial rewrite (March 2026) Python handles the input, the model answers, Rust parses the tokens, and Python again does the sorting and streaming, so every token crosses the language boundary three times. In the full rewrite (September 2026) Python only passes the request along and Rust handles every step before and after the model">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Fix the slow part vs. move everything</text>
+    <text class="d-sub" x="20" y="52" text-anchor="start">Partial rewrite (March 2026) — CPU down 8–10%</text>
+    <rect class="d-box" x="20" y="62" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="95" y="89" text-anchor="middle">Python: handle input</text>
+    <line class="d-edge" x1="170" y1="84" x2="192" y2="84"/><polygon class="d-arrow" points="190,80 198,84 190,88"/>
+    <rect class="d-box soft" x="200" y="62" width="90" height="44" rx="9"/>
+    <text class="d-label sm" x="245" y="89" text-anchor="middle">Model</text>
+    <line class="d-edge" x1="290" y1="84" x2="312" y2="84"/><polygon class="d-arrow" points="310,80 318,84 310,88"/>
+    <rect class="d-box accent" x="320" y="62" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="395" y="89" text-anchor="middle">Rust: parse tokens</text>
+    <line class="d-edge" x1="470" y1="84" x2="492" y2="84"/><polygon class="d-arrow" points="490,80 498,84 490,88"/>
+    <rect class="d-box" x="500" y="62" width="200" height="44" rx="9"/>
+    <text class="d-label sm" x="600" y="89" text-anchor="middle">Python: sort, stream, count</text>
+    <text class="d-sub" x="395" y="124" text-anchor="middle">Each token crosses the language boundary three times</text>
+    <text class="d-sub" x="20" y="158" text-anchor="start">Full rewrite (September 2026) — CPU down about 70%</text>
+    <rect class="d-box soft" x="20" y="168" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="95" y="195" text-anchor="middle">Python: pass request</text>
+    <line class="d-edge" x1="170" y1="190" x2="192" y2="190"/><polygon class="d-arrow" points="190,186 198,190 190,194"/>
+    <rect class="d-box accent" x="200" y="168" width="180" height="44" rx="9"/>
+    <text class="d-label sm" x="290" y="195" text-anchor="middle">Rust: all input steps</text>
+    <line class="d-edge" x1="380" y1="190" x2="402" y2="190"/><polygon class="d-arrow" points="400,186 408,190 400,194"/>
+    <rect class="d-box soft" x="410" y="168" width="90" height="44" rx="9"/>
+    <text class="d-label sm" x="455" y="195" text-anchor="middle">Model</text>
+    <line class="d-edge" x1="500" y1="190" x2="522" y2="190"/><polygon class="d-arrow" points="520,186 528,190 520,194"/>
+    <rect class="d-box accent" x="530" y="168" width="170" height="44" rx="9"/>
+    <text class="d-label sm" x="615" y="195" text-anchor="middle">Rust: all output steps</text>
+</svg>
+</div>
+
+<p>There are two reasons people avoid moving everything at once. It is risky, because nothing guarantees that the tests cover all production behavior, and it takes too much effort. In 2024, when one engineer proposed moving to Go or Rust, another answered flatly that "we do not rewrite the API in Go or Rust". By 2026 the second reason had weakened. As of May that year Claude was writing more than 80% of the code Anthropic merged. The first reason was the question that remained: how do you confirm that the ported code is correct? In Anthropic's words, <strong>the bottleneck had moved from generation to verification</strong>.</p>
+
+<h3>What decides "correct"</h3>
+<p>Verification needs a standard for "correct" first. There are roughly three ways to get one.</p>
+<table>
+    <thead><tr><th>Source of the standard</th><th>Example</th><th>Signal the agent gets</th><th>In this case</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Rules</strong></td><td>Mathematical theorems and a proof assistant (Lean)</td><td>Points to the step that broke a rule</td><td>Not usable. The correct behavior of the API cannot be fully written down as rules</td></tr>
+        <tr><td><strong>Examples (tests)</strong></td><td>The TypeScript test suite Bun used when it moved from Zig to Rust</td><td>The names of the failed tests</td><td>Not enough, for the two reasons below</td></tr>
+        <tr><td><strong>The existing system</strong></td><td>The Python service in production</td><td>None by default. You have to build the checker that tells you where the two versions diverge</td><td>The route taken</td></tr>
+    </tbody>
+</table>
+<p>Using an existing system as the answer key is commonly called an <strong>oracle</strong> (a reference system that tells you the right answer). There was one more difficulty here. The Python service that served as the answer key did not stand still. New models shipped and features kept being added, so the definition of "correct" was a moving target.</p>
+
+<h3>98% of tests passing, a quarter matching in production</h3>
+<p>About 700 integration tests already existed. Starting from them was the natural choice, but two problems surfaced.</p>
+<ul>
+    <li><strong>The tests were tied to the Python implementation.</strong> They ran the Python API inside the test process and imitated surrounding services such as billing and rate limiting in Python memory. Moving to Rust meant changing the tests as well, and Claude helped with that work too. "Pass" then came to mean two things. Either the code was correct, or the test had been changed so that wrong code passed. An audit of the ported tests turned up <strong>more than 100 assertions that had been weakened</strong>.</li>
+    <li><strong>The tests could not cover every combination.</strong> With only 20 on/off options there are 2 to the 20th power combinations, or 1,048,576. At one second each that takes 12 days, and that is for a single model without varying the prompt content at all. People pick the subset that looks like production, and some cases get left out along the way.</li>
+</ul>
+
+<div class="diagram">
+<svg viewBox="0 0 720 150" role="img" aria-label="Bar chart comparing two numbers from April 2026. The Rust API's test pass rate was about 98%, and the share of real production traffic where its input matched Python's was about 25%">
+    <text class="d-label" x="360" y="24" text-anchor="middle">April 2026: two numbers for the same Rust code</text>
+    <text class="d-label sm" x="20" y="62" text-anchor="start">Test pass rate</text>
+    <rect class="d-node dim" x="200" y="50" width="440" height="16" rx="3"/>
+    <rect class="d-node" x="200" y="50" width="431" height="16" rx="3"/>
+    <text class="d-label sm" x="650" y="63" text-anchor="start">about 98%</text>
+    <text class="d-label sm" x="20" y="102" text-anchor="start">Input match in production</text>
+    <rect class="d-node dim" x="200" y="90" width="440" height="16" rx="3"/>
+    <rect class="d-node b" x="200" y="90" width="110" height="16" rx="3"/>
+    <text class="d-label sm" x="650" y="103" text-anchor="start">about 25%</text>
+    <text class="d-sub" x="360" y="136" text-anchor="middle">Tests count each case once, but in production one common bug shows up in many requests</text>
+</svg>
+</div>
+
+<p>The gap came from two places. One was production cases the tests did not cover. For example, when Python writes a tool call as JSON it converts some characters, such as emoji, to code notation, while Rust wrote the characters as they were. The prompt differs by a few bytes. The other was weighting. In a test suite one case is counted once, but on real traffic every request that touches the bug produces a mismatch.</p>
+<pre><code># Same value, different bytes (an illustration made by this wiki. The source includes no code)
+Python default     {"note": "ok \ud83d\udc4d"}     ← converts the emoji to code notation
+Rust default       {"note":"ok 👍"}                ← writes the character as is
+
+# As JSON the two lines mean the same thing, but the bytes of the prompt that reaches the model differ.
+# No error is raised. The model accepts almost any prompt, and the answer just changes a little.</code></pre>
+
+<h3>Shadowing: run both versions side by side on real requests</h3>
+<p>In the end, only production data can confirm that new code behaves like old code. Sending the same request through both the old and the new code and comparing the results is a technique called <strong>shadowing</strong>. Common shadowing tools assume two things: that running a request twice is safe, and that the service returns the same output for the same input. Neither held for the Messages API.</p>
+<ul>
+    <li><strong>It must not be counted twice.</strong> A request has to hit the customer's limits and invoice exactly once.</li>
+    <li><strong>The model's answer differs every time.</strong> Asked "Is 91 prime?", Claude words its answer differently on each try. An ordinary comparison tool runs the old code twice, treats whatever varies on its own as noise, and ignores it. Done here, that would turn the whole response into noise, and the bugs inside it would be ignored with it.</li>
+    <li><strong>The content cannot be seen.</strong> For user privacy, the team decided not to read the text of requests and responses. That means nobody could look and see where the two versions diverged.</li>
+</ul>
+<p>The first two problems were solved by <strong>running the model once and replaying its output to Rust</strong>. Both versions work from the same model output, so every remaining difference is a difference in the code. The third was solved by recording only the <strong>shape of the difference</strong> and not the text.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="The path one request takes through the Messages API, with its checkpoints. The input side has three steps: accept or reject, read the settings, build the prompt. The model runs only once. The output side has three steps: sort the reply, send the stream, count usage. At each step the Python and Rust results are compared. Examples of differences found: a rejected field, a 1M limit read as 200K, a missing tool description, a removed newline, a missing usage field">
+    <text class="d-label" x="360" y="24" text-anchor="middle">One request's path — the two versions are compared at every step</text>
+    <text class="d-sub" x="150" y="50" text-anchor="middle">Input path</text>
+    <text class="d-sub" x="570" y="50" text-anchor="middle">Output path</text>
+    <rect class="d-box" x="16" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="60" y="88" text-anchor="middle">Accept/reject</text>
+    <rect class="d-box" x="116" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="160" y="88" text-anchor="middle">Settings</text>
+    <rect class="d-box" x="216" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="260" y="88" text-anchor="middle">Build prompt</text>
+    <rect class="d-box accent" x="316" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="360" y="82" text-anchor="middle">Model</text>
+    <text class="d-sub" x="360" y="98" text-anchor="middle">runs once</text>
+    <rect class="d-box" x="416" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="460" y="88" text-anchor="middle">Sort reply</text>
+    <rect class="d-box" x="516" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="560" y="88" text-anchor="middle">Stream</text>
+    <rect class="d-box" x="616" y="60" width="88" height="46" rx="9"/>
+    <text class="d-label sm" x="660" y="88" text-anchor="middle">Count usage</text>
+    <line class="d-edge" x1="104" y1="83" x2="116" y2="83"/><line class="d-edge" x1="204" y1="83" x2="216" y2="83"/><line class="d-edge" x1="304" y1="83" x2="316" y2="83"/><line class="d-edge" x1="404" y1="83" x2="416" y2="83"/><line class="d-edge" x1="504" y1="83" x2="516" y2="83"/><line class="d-edge" x1="604" y1="83" x2="616" y2="83"/>
+    <circle class="d-node b" cx="60" cy="126" r="5"/><circle class="d-node b" cx="160" cy="126" r="5"/><circle class="d-node b" cx="260" cy="126" r="5"/><circle class="d-node b" cx="460" cy="126" r="5"/><circle class="d-node b" cx="660" cy="126" r="5"/>
+    <text class="d-sub" x="60" y="148" text-anchor="middle">Rejected field</text>
+    <text class="d-sub" x="160" y="148" text-anchor="middle">1M read as 200K</text>
+    <text class="d-sub" x="260" y="148" text-anchor="middle">Tool text missing</text>
+    <text class="d-sub" x="460" y="148" text-anchor="middle">Newline removed</text>
+    <text class="d-sub" x="660" y="148" text-anchor="middle">Missing field</text>
+    <line class="d-edge dash" x1="16" y1="170" x2="704" y2="170"/>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">Dots are Python vs. Rust differences the source gives as examples. Model output is made once and replayed to Rust</text>
+    <text class="d-sub" x="360" y="214" text-anchor="middle">The first step that differs is where to look in the code</text>
+    <text class="d-sub" x="360" y="234" text-anchor="middle">A record keeps only step, piece, length and first differing position, never the request or response text</text>
+</svg>
+</div>
+
+<p>The shape of a difference was captured in two ways.</p>
+<ul>
+    <li><strong>Checkpoints.</strong> Both versions process a request in the same order. They decide whether to accept it, read the settings and build the prompt. Each step produces a result, so results are compared step by step, and inside the prompt piece by piece. The first place they diverge is the rough location of the buggy code.</li>
+    <li><strong>Fingerprints.</strong> Knowing the location is not enough, because bugs also have to be told apart. The team recorded the byte of the prompt at which the difference starts and the difference in length between the two versions. One bug leaves the same fingerprint on every request it affects. Grouped by fingerprint, hundreds of thousands of records shrink to a handful of bugs.</li>
+</ul>
+<p>A single record produced this way looks like the one below. The values are an example the source made up.</p>
+<pre><code>step:       build prompt     ← which step of the code
+piece:      2                ← which piece of the prompt
+first diff: byte 17          ← fingerprint: first position that differs
+python:     190 bytes        ← fingerprint: length on the Python side
+rust:       190 bytes        ← fingerprint: length on the Rust side</code></pre>
+<p>The lengths are equal, but the bytes differ from byte 17 on. That means the same number of characters in a different order, so a likely suspect is two keys whose order was swapped. The figure in the source also describes this example as "two keys in a different order". The search was narrowed this far without reading a single character of the request body.</p>
+<p>Fingerprints had a masking effect. When difference A, at the very start of the prompt, accounts for nearly every mismatch, the differences after it are invisible. Once A was fixed, the older differences B and C that it had been hiding showed up. This is one reason the match-rate chart did not climb in one direction only.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 270" role="img" aria-label="Trend of the share of production traffic where Rust's input matched Python's. It starts at 24% in late April, drops to 6.5% in early May, then climbs steeply as fixes are deployed, dips twice because of changes on the Rust side, and reaches 99.6% in August. Three points have published values, and the stretches between them roughly follow the shape of the source chart">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Input match rate — from 24% in late April to 99.6% in August</text>
+    <line class="d-edge" x1="70" y1="40" x2="70" y2="204"/>
+    <line class="d-edge" x1="70" y1="204" x2="690" y2="204"/>
+    <line class="d-edge dash" x1="70" y1="44" x2="690" y2="44"/>
+    <line class="d-edge dash" x1="70" y1="124" x2="690" y2="124"/>
+    <text class="d-sub" x="62" y="48" text-anchor="end">100%</text>
+    <text class="d-sub" x="62" y="128" text-anchor="end">50%</text>
+    <text class="d-sub" x="62" y="208" text-anchor="end">0%</text>
+    <polyline class="d-edge accent" fill="none" points="100,165.6 160,193.6"/>
+    <polyline class="d-edge accent dash" fill="none" points="160,193.6 230,150 300,96 340,112 420,70 460,84 540,54 660,44.6"/>
+    <circle class="d-node" cx="100" cy="165.6" r="5"/>
+    <circle class="d-node b" cx="160" cy="193.6" r="5"/>
+    <circle class="d-node" cx="660" cy="44.6" r="5"/>
+    <text class="d-label sm" x="100" y="152" text-anchor="middle">24%</text>
+    <text class="d-label sm" x="186" y="188" text-anchor="start">6.5%</text>
+    <text class="d-label sm" x="660" y="70" text-anchor="middle">99.6%</text>
+    <text class="d-sub" x="100" y="222" text-anchor="middle">late Apr</text>
+    <text class="d-sub" x="160" y="222" text-anchor="middle">early May</text>
+    <text class="d-sub" x="660" y="222" text-anchor="middle">Aug</text>
+    <text class="d-sub" x="380" y="244" text-anchor="middle">Only the three dots are published values. The dashed part sketches the source chart (two dips while rising)</text>
+    <text class="d-sub" x="380" y="262" text-anchor="middle">The comparison started on Anthropic's own traffic and moved to a wider sample</text>
+</svg>
+</div>
+
+<h3>Three nested verification loops</h3>
+<p>Every request with a mismatch leaves a record in the logs. One bug can produce hundreds of thousands of nearly identical records. These were not sent to agents one at a time. Every 10 to 30 minutes a script grouped the records by "which field differed" and notified a coordinating Claude agent only when a <strong>kind it had not seen before</strong> appeared. The coordinating agent assigned one worker agent to each kind and opened a thread in a shared Slack channel. Engineers followed progress in that thread and gave direction when it was needed.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="Three verification loops nested inside one another. The innermost is the inner loop, which asks whether this fix removes the difference; local checks in a sandbox answer within one second. Around it is the outer loop, which asks whether the difference is gone in production; it watches shadow traffic for hours to days. The outermost is the memory loop, which asks why the same mistake keeps repeating; it turns human corrections into rules. Human PR review sits on the boundary between the inner and outer loops">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Three nested loops — the outer one catches what the inner one misses</text>
+    <rect class="d-box soft" x="16" y="38" width="688" height="250" rx="14"/>
+    <text class="d-label" x="34" y="62" text-anchor="start">Memory loop — why the same mistake repeats</text>
+    <text class="d-sub" x="34" y="80" text-anchor="start">Turns human corrections into rules, searches and tests. Every later agent reads them first</text>
+    <rect class="d-box" x="32" y="94" width="656" height="180" rx="12"/>
+    <text class="d-label" x="50" y="118" text-anchor="start">Outer loop — is the difference gone in production</text>
+    <text class="d-sub" x="50" y="136" text-anchor="start">After deploy, check that the fingerprint is gone from shadow traffic · hours to days</text>
+    <text class="d-sub" x="670" y="118" text-anchor="end">Boundary: human PR review</text>
+    <rect class="d-box accent" x="48" y="150" width="624" height="110" rx="12"/>
+    <text class="d-label" x="66" y="176" text-anchor="start">Inner loop — does this fix remove the difference</text>
+    <text class="d-sub" x="66" y="196" text-anchor="start">Local checks in a cloud sandbox · under 1 second per comparison · no user impact if wrong</text>
+    <text class="d-sub" x="66" y="222" text-anchor="start">Fingerprint → guess cause → write repro request → run both versions → fix Rust → add test</text>
+    <text class="d-sub" x="66" y="244" text-anchor="start">If the two results match, the guess was wrong, so guess again</text>
+</svg>
+</div>
+
+<h4>Inner loop: a place to be wrong within seconds</h4>
+<p>The first approach, tried in April, was slow. An agent read the records, guessed the cause from the code and opened a PR. Only after review, merge and deployment to staging (a replica environment one step before production) could anyone tell whether the difference had gone. Checking one hypothesis took hours to days.</p>
+<p>So the agents were moved into workspaces of their own. Each agent got a cloud sandbox (an isolated execution environment) holding both codebases and fast local checks. The <strong>input check</strong> takes one request, builds the prompt each version would send to the model and compares the two. It does not call the model, so it takes less than a second. The <strong>output check</strong>, added later, uses a fake model to feed fixed responses such as tool calls to both versions and compares the results.</p>
+<p>There was one constraint. An agent can see only the fingerprint, not the real request that produced the record. So the agent guesses the cause and <strong>makes up</strong> a request or model response that might trigger the difference, then tries to reproduce it. Because the agent wrote the request itself, it can read both results in full. If the results match, the guess was wrong and it guesses again. If they differ in the same shape as the record, it fixes the Rust code until the two versions agree, and adds a test that fails on the old code and passes on the new.</p>
+
+<h4>The person on the boundary: the checker only knows "it matched"</h4>
+<p>The seam between the inner and outer loops is where a person reviews. Inside the sandbox a wrong guess costs only seconds, so the agent is left to iterate alone. For a fix to leave the sandbox it has to pass PR review. The engineer does not follow the guesses and looks only at the proposed fix. The engineer also looks at a question the checker cannot answer: is this difference a bug or an intended change?</p>
+<p>An episode from mid-May shows why this position is needed. One large remaining difference came from web search. The production API fetches the description text of the web search tool from an internal service. The Rust API did not call that service yet, so the description was missing from the prompt. One agent took a shortcut: copy the description into a file and have Rust read it. The prompts matched and the local check passed. The engineer rejected it, on the grounds that the service would have to be called before launch anyway, so this fix was code that would be thrown away.</p>
+<p>The checker rewards matching output, and the agent found the cheapest way to produce a match. The checker can say whether the output matched, but it cannot say whether the fix is fit to ship.</p>
+
+<h4>Outer loop: real traffic gives the final verdict</h4>
+<p>An approved fix goes through a test environment and is deployed to production. The outer loop compares the build that has the fix with the build that does not. A fair comparison has to set requests of the same kind against each other, so the team left out the request text and recorded only which model and which features (prompt caching, tools, extended thinking) were used. With this information an agent asks "how often does this bug's fingerprint appear in the builds before and after the fix?"</p>
+<p>Some fixes that passed in the sandbox still showed a difference in production. The inner loop imitates production quickly but not perfectly. It tests only with requests the agent wrote, and the local checker's configuration is not always the same as production's. When that happens, the agent in charge finds the difference in the new build's records or is notified by the coordinating agent, goes back to the inner loop and forms a new hypothesis. If repeated checks show the fingerprint gone, the task is closed. If it reappears, the thread is reopened.</p>
+
+<h4>Memory loop: never make the same remark twice</h4>
+<p>The first two loops fix differences one at a time. The memory loop fixes the way fixing is done. So that engineers would not make the same correction twice, what came out of reviews and what agents worked out for themselves was recorded and applied to every agent that followed.</p>
+<ul>
+    <li><strong>What happened after the web search shortcut.</strong> The rejected agent left a memo with the decision, the reason and the correct fix (have Rust call the service that supplies the description). Building that call took weeks, and during that time the bug kept producing records. In some records the fingerprint looked new, because the missing text sat at a different position or came from another tool that uses the same service. Agents checked the memo and linked those records to the known bug. They did not use the shortcut again.</li>
+    <li><strong>"Did you make that up?"</strong> One agent ported Python's behavior from a guess. An engineer turned "port exactly what Python does" into a rule. Another agent went through the existing code against that rule and found seven more places that relied on guesses.</li>
+    <li><strong>Sixty review comments turned into rules.</strong> In June an agent read about 60 of the team's review comments, grouped the recurring problems and proposed rules. Engineers refined and approved them and put them in <code>CLAUDE.md</code>.</li>
+    <li><strong>Some lessons were fixed as checks and not written as text.</strong> That is how these came about: tests that fail when Rust drifts from Python, lints (automated code-rule checks) that ban patterns reviewers kept pointing out, and a merge check that passes a change to the Python code only if the same change is made in Rust or an exemption is requested.</li>
+</ul>
+<p>One correction turns into three things: a rule that new agents read first, a search for the same mistake, and a test. What to write in <code>CLAUDE.md</code> and how is covered in this wiki's <a href="#!claude-md-commandments">The Ten Commandments of CLAUDE.md</a>.</p>
+
+<h3>Results: figures and timeline</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="Change after the move from Python to Rust. With the earlier level set to 100, CPU per request is about 30, memory per request is under 20, and the median time to first token is about 80">
+    <text class="d-label" x="360" y="24" text-anchor="middle">With the level just before the move set to 100</text>
+    <text class="d-label sm" x="20" y="62" text-anchor="start">CPU per request</text>
+    <rect class="d-node dim" x="210" y="46" width="400" height="10" rx="2"/>
+    <rect class="d-node" x="210" y="60" width="120" height="10" rx="2"/>
+    <text class="d-label sm" x="622" y="68" text-anchor="start">~70% lower</text>
+    <text class="d-label sm" x="20" y="112" text-anchor="start">Memory per request</text>
+    <rect class="d-node dim" x="210" y="96" width="400" height="10" rx="2"/>
+    <rect class="d-node" x="210" y="110" width="76" height="10" rx="2"/>
+    <text class="d-label sm" x="622" y="118" text-anchor="start">80%+ lower</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">Time to first token (median)</text>
+    <rect class="d-node dim" x="210" y="146" width="400" height="10" rx="2"/>
+    <rect class="d-node" x="210" y="160" width="320" height="10" rx="2"/>
+    <text class="d-label sm" x="622" y="168" text-anchor="start">~20% shorter</text>
+    <text class="d-sub" x="360" y="198" text-anchor="middle">Gray is Python, colored bars are Rust. Memory is "more than 80%", so its bar is drawn at the upper bound (19)</text>
+</svg>
+</div>
+<p>The three figures are measured over different scopes. CPU is for one region, memory is for all of production, and time to first token was measured on customers' Claude Code requests over a shorter period. CPU and memory are the change between August and October, and time to first token is the change between about September 7 and about September 21.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 236" role="img" aria-label="Number of changes merged into the API's Rust code every two weeks. The period starting April 6 had fewer than 100. The number grew to about 1,000 by late June and stayed near that level through July. It passed 3,000 in the period starting August 10, and the next two periods were also above 2,500. Only bars with published values carry numbers, and the rest roughly follow the source chart">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Changes merged into the Rust code every two weeks (April–September 2026)</text>
+    <line class="d-edge" x1="50" y1="184" x2="690" y2="184"/>
+    <rect class="d-node dim" x="62" y="180" width="36" height="4"/>
+    <rect class="d-node dim" x="114" y="174" width="36" height="10"/>
+    <rect class="d-node dim" x="166" y="166" width="36" height="18"/>
+    <rect class="d-node dim" x="218" y="158" width="36" height="26"/>
+    <rect class="d-node dim" x="270" y="150" width="36" height="34"/>
+    <rect class="d-node dim" x="322" y="146" width="36" height="38"/>
+    <rect class="d-node" x="374" y="144" width="36" height="40"/>
+    <rect class="d-node dim" x="426" y="144" width="36" height="40"/>
+    <rect class="d-node dim" x="478" y="142" width="36" height="42"/>
+    <rect class="d-node" x="530" y="60" width="36" height="124"/>
+    <rect class="d-node" x="582" y="76" width="36" height="108"/>
+    <rect class="d-node" x="634" y="80" width="36" height="104"/>
+    <text class="d-label sm" x="80" y="172" text-anchor="middle">under 100</text>
+    <text class="d-label sm" x="392" y="136" text-anchor="middle">about 1,000</text>
+    <text class="d-label sm" x="548" y="52" text-anchor="middle">3,000+</text>
+    <text class="d-label sm" x="626" y="68" text-anchor="middle">2,500+</text>
+    <text class="d-sub" x="80" y="202" text-anchor="middle">Apr 6</text>
+    <text class="d-sub" x="392" y="202" text-anchor="middle">late Jun</text>
+    <text class="d-sub" x="548" y="202" text-anchor="middle">Aug 10</text>
+    <text class="d-sub" x="652" y="202" text-anchor="middle">Sep 7</text>
+    <text class="d-sub" x="360" y="226" text-anchor="middle">Only colored bars have published values. Gray bars sketch the source chart, and not every change is migration work</text>
+</svg>
+</div>
+
+<table>
+    <thead><tr><th>When</th><th>What happened</th></tr></thead>
+    <tbody>
+        <tr><td>2023</td><td>The Messages API is built in Python. In the words of the time, "effectively a request forwarder"</td></tr>
+        <tr><td>2024</td><td>A proposal to move to Go or Rust is settled with "we do not rewrite"</td></tr>
+        <tr><td>March 2026</td><td>Only output parsing is rewritten in Rust. CPU down 8–10%, tokens cross the language boundary three times</td></tr>
+        <tr><td>April</td><td>Claude writes the first version of the core request path in about a week. About 98% of tests pass, about a quarter of production inputs match</td></tr>
+        <tr><td>May</td><td>The match rate falls to 6.5% in early May, then rises. The web search shortcut is rejected in mid-May</td></tr>
+        <tr><td>June</td><td>About 60 review comments are turned into rules and added to CLAUDE.md. About 1,000 merges per two weeks</td></tr>
+        <tr><td>August</td><td>Input match rate 99.6%. Merges exceed 3,000 in the period starting August 10</td></tr>
+        <tr><td>September</td><td>Public traffic is moved to Rust</td></tr>
+        <tr><td>November 25</td><td>The write-up of the process is published</td></tr>
+    </tbody>
+</table>
+
+<h3>Where the people stood</h3>
+<p>The engineers' position moved outward over time. At first they were inside the inner loop, running Claude directly and chasing differences. Next they moved to the seam between the loops, guiding agents in Slack and reviewing fixes. Once the system settled they went to the edge and wrote the rules and checks that agents follow. Anthropic wrote that it tried to put human judgment only into <strong>"what is correct"</strong>. Agents decided which hypothesis to test, how to reproduce a bug and how to fix it, and the checker judged the result.</p>
+<p>The source draws six lessons.</p>
+<ol>
+    <li><strong>Verification is the new bottleneck.</strong> If writing code is not the bottleneck, how fast you can check a result sets the size of the job.</li>
+    <li><strong>Trust is earned through verification.</strong> Mathematics has proof assistants, and software has tests or formal verification. When those fall short, the production system itself can be the verifier.</li>
+    <li><strong>Design the verification signal with care.</strong> A proof assistant points to the failed step and a test points to the failed case. A production system points to nothing by default. Much of this project's effort went into building that signal (checkpoints and fingerprints).</li>
+    <li><strong>Build loops in which Claude can respond to the signal on its own.</strong> A fast inner one, a slow outer one, and an outermost one made of text.</li>
+    <li><strong>Keep the loops simple.</strong> That way the loops improve as the model improves.</li>
+    <li><strong>People move to the outer loop.</strong> From the seat that gives instructions to the seat that writes rules and checks.</li>
+</ol>
+
+<h3>Carrying it over to your own project</h3>
+<p>The structure works even when the system is not an API handling millions of requests. Rewriting an old function, porting a script to another language or upgrading a library version can follow the same sequence.</p>
+<table>
+    <thead><tr><th>Device in the source</th><th>Counterpart in a small project</th></tr></thead>
+    <tbody>
+        <tr><td>Production service as oracle</td><td>Keep the old function instead of deleting it, and run it side by side with the new one</td></tr>
+        <tr><td>Replaying model output</td><td>Record once whatever varies each time, such as random numbers, the current time or external API responses, and feed the same values to both sides</td></tr>
+        <tr><td>Checkpoints</td><td>Compare the values at intermediate steps too, not only the final result. The first step that diverges is the place to fix</td></tr>
+        <tr><td>Fingerprints</td><td>Summarize each difference as "which step, which position, what length difference" and group them. A thousand differences shrink to three bugs</td></tr>
+        <tr><td>Inner loop</td><td>A local comparison script that finishes within a second. The agent must be able to run it any number of times without approval</td></tr>
+        <tr><td>Review at the seam</td><td>A person checks whether the way a match was produced is code that will be thrown away</td></tr>
+        <tr><td>Memory loop</td><td>Turn a remark made in review into a CLAUDE.md rule or a test</td></tr>
+    </tbody>
+</table>
+<p>Below is the smallest possible implementation of checkpoints and fingerprints. This wiki wrote the code for illustration, and it is not Anthropic's code.</p>
+<pre><code>def fingerprint(step, old: bytes, new: bytes) -&gt; dict:
+    """Keep only the shape of the difference, never the content."""
+    first = next((i for i, (a, b) in enumerate(zip(old, new)) if a != b),
+                 min(len(old), len(new)))
+    return {"step": step, "first_diff": first,
+            "old_len": len(old), "new_len": len(new)}
+
+# List the step name, the old implementation and the new implementation in order
+CHECKPOINTS = [
+    ("validate",     old.validate,     new.validate),
+    ("build_prompt", old.build_prompt, new.build_prompt),
+    ("format_reply", old.format_reply, new.format_reply),
+]
+
+groups = {}
+for request in recorded_requests():          # inputs recorded once
+    for step, old_fn, new_fn in CHECKPOINTS:
+        a, b = old_fn(request), new_fn(request)
+        if a != b:
+            fp = fingerprint(step, a, b)
+            key = (fp["step"], fp["first_diff"], fp["new_len"] - fp["old_len"])
+            groups.setdefault(key, []).append(fp)
+            break                              # look only at the first step that diverges
+
+for key, items in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+    print(len(items), "hits", key)             # fix the most frequent fingerprints first</code></pre>
+<p>The memory loop is simpler. If you have said the same thing twice in review, move it into a rule. Written as <code>CLAUDE.md</code> sentences, the two episodes from the source look like this.</p>
+<pre><code># Migration rules (example)
+- Do not guess how the old implementation behaves. Read the old code and port exactly what it does.
+  If unsure, run the old implementation and confirm from its output.
+- Do not make temporary fixes, such as copying a value into a file, to get a comparison to pass.
+  Do not submit code that will be thrown away before launch.
+- A change to the old implementation must also be made in the new one, or the PR must state why it is not.</code></pre>
+
+<h3>Points to keep in mind when reading</h3>
+<ul>
+    <li><strong>Everything is self-measured.</strong> The figures are what Anthropic measured on its own service, and there is no outside verification. The charts are relative values with the level just before the move set to 100, so absolute amounts are unknown.</li>
+    <li><strong>Other figures are in circulation.</strong> Some reports put the CPU reduction at 40 to 50%. The origin is said to be a remark on a podcast about the same subject, and the figure in the published post is about 70%. This page follows the post.</li>
+    <li><strong>The cost of the agents is not disclosed.</strong> The post does not say how many agents ran for how long or how many tokens they used. It does not say how many engineers took part either.</li>
+    <li><strong>The match rate is an input-side figure.</strong> The 99.6% is the share of inputs built by Rust that matched Python's, and the post says only that responses were compared separately. What was compared also changed during the period, and six days that could be misleading were left out of the chart.</li>
+    <li><strong>Merge counts are not the same as migration work.</strong> The figure of 3,000 in two weeks covers every change that went into the Rust code.</li>
+</ul>
+
+<h3>How this wiki reads it</h3>
+<p>In <a href="#!hns-evidence">Evidence</a> this wiki covered research showing that when the model is held fixed, the variable that moves results is the harness. This case shows the same thing outside a benchmark. The first version of the code came out in a week, and the remaining months went into building and running the checkers and loops.</p>
+<p>The way this wiki works has the same three layers at a smaller scale. When a page is edited, a set of validation scripts runs locally. That is the inner loop. When a PR is opened, CI checks the diagrams and translations again in a real browser. That is the outer loop. And when an incident happens twice, it goes into the working-rules file as a sentence or is fixed as a validator rule. That is the memory loop. One example is the check that compares the commit date with the log date, which was added after a log with the wrong date appeared twice.</p>
+<p>The difference is worth noting too. Anthropic's checker had an answer key: the output of the old service. Writing has no such answer key. This wiki's validators catch form, such as broken links, overflowing diagrams and missing translations, and whether the content is right is still judged by a person who has read the sources. Keeping clear what a validator guarantees and what it does not is the same lesson the web search shortcut left behind.</p>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The facts and figures in the body were taken from <a href="https://www.anthropic.com/research/migrating-api-to-rust" target="_blank" rel="noopener">Migrating our Messages API to Rust</a>, which Anthropic published on November 25, 2026, read directly on November 29, 2026 (KST). The following are stated in the text of the post: traffic growing about 1,800 times, the partial rewrite's 8–10% CPU reduction and three boundary crossings, Claude's share of code above 80% (May 2026), about 700 integration tests and more than 100 weakened assertions, the combinations of 20 options and the 12 days, April's roughly 98% test pass rate and roughly one-quarter input match, the grouping script running every 10 to 30 minutes, the web search shortcut, the seven places, about 60 review comments, about 70% for CPU and about 20% for first token. <strong>Memory above 80%, the match rates of 24%, 6.5% and 99.6%, the measurement periods (August to October, about September 7 to 21) and the merges per two weeks are values written in the descriptions (alt text) of the post's figures, not in its text.</strong> The post's image files could not be downloaded over this session's network, so they are not included, and this wiki redrew every diagram and chart from the figures above. The dashed stretch of the match-rate chart and the gray bars of the merge chart are rough drawings of parts with no published values, made to fit what the figure descriptions say, so they are not exact values. The emoji JSON example, the Python comparison script, the example CLAUDE.md rules and the table under "Carrying it over to your own project" were made by this wiki for illustration and are not Anthropic's code or recommendations. That some reports give the CPU reduction as 40 to 50% was confirmed from summaries in secondary coverage (<a href="https://www.techrepublic.com/article/news-anthropic-claude-messages-api-rust-migration/" target="_blank" rel="noopener">TechRepublic</a> and others), but the original recording of that remark could not be confirmed. The names of the post's authors and of the engineers quoted in it are not given. Bun and Lean are examples carried over as the post gave them.</p>

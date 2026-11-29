@@ -5,9 +5,36 @@
   <link href="https://dewytear.github.io/"/>
   <link rel="self" href="https://dewytear.github.io/feed.en.xml"/>
   <id>https://dewytear.github.io/feed.en.xml</id>
-  <updated>2026-11-25T08:01:33+09:00</updated>
+  <updated>2026-11-29T13:28:32+09:00</updated>
   <rights>CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/</rights>
   <author><name>dewytear</name></author>
+  <entry>
+    <title>Skills Served by MCP Servers — How Skills over MCP Works, How to Use It, Approval and Security</title>
+    <link href="https://dewytear.github.io/p/en/skl-mcp-skills/"/>
+    <id>https://dewytear.github.io/docs/en/ai/claude/code/skill/skl-mcp-skills</id>
+    <published>2026-11-29T13:28:32+09:00</published>
+    <updated>2026-11-29T13:28:32+09:00</updated>
+    <summary>A guide to Skills over MCP, in public beta since November 24, 2026, written from the announcement, the Claude Code docs and the MCP extension spec, with four diagrams, ten tables and examples. An MCP server now ships how to use its tools (skills) alongside the tools; nothing is installed separately, skills update with the server, and a server can serve different skills per account or organization (Shopify, HubSpot and Atlassian are the launch cases). The protocol is the extension io.modelcontextprotocol/skills (base revision 2026-07-28 or later): skill files are served as skill:// resources, skills/list and skills/get return the frontmatter with a complete file list and SHA-256 digests, and fetching content only when the skill loads is mandatory. In Claude Code v2.1.331 or later a skill is called as server:skill, and unlike local skills the frontmatter fields allowed-tools, hooks, model and others, plus ! commands, @ references and variable substitution, are off. Approval has four branches (deny blocks, ask prompts every time, in auto mode a classifier decides without reading the skill, in manual mode you get a prompt with Allow this version), and the page tabulates per-server permission rules and organization switches (disableDirectMcpSkills, Restrict to Ask or Blocked). It also covers the spec's security duties (untrusted input, visible origin, no implicit execution, origin-scoped reads, name collisions, digests are not a trust anchor), the scope and limits of Anthropic's scanning (100 KB per text file, 400 KB per skill, 100 skills per server), the PreSkillShellCommand hook in v2.1.332, the companion features Tasks and Elicitation (generally available) and File Uploads (coming), the MCP SDK figures of 5 billion total and 700 million monthly downloads, a checklist before adding a server, and a troubleshooting table</summary>
+    <category term="AI · Claude · Code · Skill"/>
+  </entry>
+  <entry>
+    <title>A Production Service as the Verifier — How Anthropic Moved Its Messages API to Rust</title>
+    <link href="https://dewytear.github.io/p/en/hns-rust-migration/"/>
+    <id>https://dewytear.github.io/docs/en/ai/claude/code/harness/hns-rust-migration</id>
+    <published>2026-11-29T13:28:32+09:00</published>
+    <updated>2026-11-29T13:28:32+09:00</updated>
+    <summary>A case analysis, in five diagrams, four charts and four tables, of how Anthropic moved its entire Messages API from Python to Rust, as published on November 25, 2026. With traffic up about 1,800 times, the team first rewrote only the slow part in Rust (8 to 10% less CPU, each token crossing the language boundary three times), found the added complexity not worth it, and moved everything. Claude wrote the first version of the core request path in about a week, but in April about 98% of tests passed while only about a quarter of inputs matched on production traffic (about 700 integration tests, more than 100 weakened assertions, 12 days to run the combinations of 20 options). The answer was shadowing with the live Python service as the oracle: run the model once and replay its output to Rust, record only checkpoints and fingerprints (first differing position and length gap) without reading request text, and hand those records to agents. Verification ran in three loops: sub-second local checks in a sandbox (inner), shadowed live traffic after deploy (outer), and a memory loop that turns human corrections into rules, searches and tests, with PR review at the seam catching fixes that only produced a match, such as the web search shortcut. The match rate went from 24% through 6.5% to 99.6% in August; the result was about 70% less CPU and over 80% less memory per request and about 20% lower median time to first token, with no downtime and no feature freeze. The page also gives a mapping to small projects, a comparison script and CLAUDE.md rule examples, and notes that all figures are self-measured and that some coverage reported 40 to 50%</summary>
+    <category term="AI · Claude · Code · Harness"/>
+  </entry>
+  <entry>
+    <title>Gemini API Tool Retrieval at a Glance — The Third Vendor to Load Tool Schemas Only When Needed</title>
+    <link href="https://dewytear.github.io/p/en/news-20261119-gemini-tool-retrieval/"/>
+    <id>https://dewytear.github.io/docs/en/ai/news/2026/news-20261119-gemini-tool-retrieval</id>
+    <published>2026-11-29T13:28:32+09:00</published>
+    <updated>2026-11-29T13:28:32+09:00</updated>
+    <summary>An article on Tool Retrieval, which Google added to the Gemini API in preview on November 19, 2026, with five diagrams, two tables and four code examples. Add tool_search to the tools list and set defer_loading: true on the tools to hold back; the request then carries only names and short descriptions (about 26 tokens per tool) and loads the schema of a tool only when the model searches for it. Whole MCP servers can be deferred, and the search, load and call appear in interaction.steps. There is no separate charge, but a loaded schema is billed as input for the rest of the conversation and cannot be unloaded. For a request that uses 3 of 100 tools, assuming 400 tokens per schema, the arithmetic is 40,000 tokens against 3,800 (about 90% less), an estimate that leaves out search cost and search misses. A table gives the conditions: static loading for fewer than 20 stable tools, Interactions API (v1beta) only, Gemini 3.6 or later. Anthropic (November 2025, over 85% fewer tool-definition tokens, tool selection accuracy from 49% to 74% on Opus 4) and OpenAI (March 2026, 47% fewer total tokens) shipped the same defer_loading flag first, Google published no savings figure, and an independent test (56 to 64% across 4,027 tools) shows search accuracy is still an open problem. The article notes that with deferred loading a tool's name and description become its search quality, and that the principle is the same progressive disclosure as skills. Google's primary sources could not be opened directly, so only what several write-ups agree on is carried over, and the conflicting points are listed in the note</summary>
+    <category term="AI · News &amp; Articles · 2026"/>
+  </entry>
   <entry>
     <title>Installing an Artifact as an App — How to Use Install as app, and Its Three Permission Levels</title>
     <link href="https://dewytear.github.io/p/en/tip-install-as-app/"/>
@@ -250,32 +277,5 @@
     <updated>2026-10-19T22:03:58+09:00</updated>
     <summary>AI-written text gives itself away through habits, not grammar — an introduction to im-not-ai, an editing skill that finds and removes 33 traces such as inflated significance, aphorism formulas, signposting, fake candor, mechanical rule-of-three, and vague attribution. The body is blader's humanizer (MIT) vendored verbatim; its root is Wikipedia's "Signs of AI writing". Covers the equally important false-positive half (judge by clusters of tells, preserve human signals, the author's sample outranks the rules, facts are immutable, respect the genre), the draft → two-question audit → final loop, installation and invocation, and this wiki's field record of passing all 121 indexed documents × 3 languages through it — only about 22 sentences of edits, with the style audit catching factual errors (7→9 views, a table summing wrong) along the way</summary>
     <category term="AI · Claude · 스킬 카탈로그"/>
-  </entry>
-  <entry>
-    <title>Finding a Movie by Its Story — Your First Vector Retriever on a Neo4j Sandbox</title>
-    <link href="https://dewytear.github.io/p/en/gdb-vector-retriever/"/>
-    <id>https://dewytear.github.io/docs/en/ai/graphdb/gdb-vector-retriever</id>
-    <published>2026-08-09T16:00:12+09:00</published>
-    <updated>2026-08-11T21:01:13+09:00</updated>
-    <summary>The hands-on companion to the concepts piece — borrow a graph DB in the browser with Neo4j Sandbox (the MovieLens-family Recommendations dataset: Movie, Genre, Actor, Director and User nodes, plus a RATED relationship that carries data), stroll the data with a few lines of Cypher, embed 100 movie plots into 1,536-dimensional vectors with an OpenAI embedding model and plant them as a plotEmbedding property, add a CREATE VECTOR INDEX (cosine similarity), then assemble a searcher with neo4j-graphrag's VectorRetriever (four parameters: driver, index, embedder, return properties). Summarise Toy Story's plot and the movie comes back in first place without its title ever being mentioned — the feel of vector search finding stories rather than words, and the next step toward GraphRAG: cast with vectors, walk with the graph</summary>
-    <category term="AI · GraphDB"/>
-  </entry>
-  <entry>
-    <title>Graph Databases &amp; GraphRAG — Store the Relationships, Change the Answers</title>
-    <link href="https://dewytear.github.io/p/en/gdb-graphrag/"/>
-    <id>https://dewytear.github.io/docs/en/ai/graphdb/gdb-graphrag</id>
-    <published>2026-08-09T15:10:53+09:00</published>
-    <updated>2026-08-11T21:01:13+09:00</updated>
-    <summary>An introductory explainer that chains graph databases to GraphRAG in one pass — property graphs that walk edges instead of computing JOINs and Cypher, the query language that looks like the drawing; GraphRAG stitching vector RAG's severed chunks back into a web so retrieval brings the whole neighborhood (multi-hop reasoning, preserved hierarchy, drawable evidence); ontology and graph schema as the web's blueprint (prerequisite relations in an education knowledge map); the similarly named stranger LangGraph (map of knowledge vs flowchart of work); domain cases from manufacturing failure logs to news categories; and a getting-started path from arrows.app sketches through Cypher export to turning a PDF into a knowledge graph with the neo4j-graphrag package (SimpleKGPipeline)</summary>
-    <category term="AI · GraphDB"/>
-  </entry>
-  <entry>
-    <title>The Man Who Records Everything, and the Wiki That Publishes — Reflections on Knowledge Vaults</title>
-    <link href="https://dewytear.github.io/p/en/wr-knowledge-vault/"/>
-    <id>https://dewytear.github.io/docs/en/ai/wiki/reflections/wr-knowledge-vault</id>
-    <published>2026-08-04T23:29:47+09:00</published>
-    <updated>2026-08-16T00:25:09+09:00</updated>
-    <summary>Starting from the questions 'is this wiki RAG, an LLM wiki, or a second brain?', this reflection dissects the method of a lifelogging practitioner who streams an entire life — 24-hour audio and screen capture — into a note vault, and compares that system with this wiki: the five-layer daily note (intent, execution, reality, interpretation, AI logs), the raw/wiki vault split and an ingest that asks back 'why did you keep this?' (motive as data), RAG vs LLM wiki as query-time vs keep-time tidying, the maxim that an ontology is a document rather than a graph, and the failure theory that purposeless hoarding breeds tombs of knowledge. It closes with four steps for this wiki: explicit capture motives, automated monthly retrospectives, a private inbox layer, and a conversational QA entry point</summary>
-    <category term="AI · Wiki · 고찰"/>
   </entry>
 </feed>
