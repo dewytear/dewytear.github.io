@@ -14,7 +14,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/code/skill/skl-mcp-skills</id>
     <published>2026-11-29T13:28:32+09:00</published>
     <updated>2026-11-29T13:28:32+09:00</updated>
-    <summary>2026年11月24日に公開ベータになった Skills over MCP を、発表記事・Claude Code のドキュメント・MCP 拡張の仕様を直接読んで、図4点・表10点と例で整理した文書。MCP サーバーがツールと一緒にその使い方(スキル)を届け、ユーザーが別に入れるものはなく、サーバーとともに更新され、アカウントや組織ごとに違うスキルも配れる(Shopify・HubSpot・Atlassian の事例)。規約は拡張 io.modelcontextprotocol/skills(基本規約 2026-07-28 以降)で、スキルのファイルを skill:// リソースとして出し、skills/list と skills/get がフロントマターと全ファイルの一覧・SHA-256 ハッシュを返し、本文は読み込むときだけ取得することが義務である。Claude Code v2.1.331 以降でサーバー:スキルの名前で呼び、ローカルのスキルと違って allowed-tools・hooks・model などのフロントマターと ! コマンド・@ 参照・変数の置換は効かない。承認は四つに分かれ(deny は遮断、ask は毎回、auto モードは分類器がスキルを読まずに判断、手動モードはプロンプトと「このバージョンを許可」)、サーバー単位の権限ルールと組織のスイッチ(disableDirectMcpSkills、Restrict to Ask/Blocked)を表にした。仕様が課すセキュリティ上の義務(信頼しない入力、出どころの表示、黙った実行の禁止、出どころのサーバー内での読み取り、名前の衝突、ハッシュは信頼の根拠ではない)、Anthropic のスキャンの範囲と上限(テキスト100KB・スキル400KB・サーバーあたり100件)、v2.1.332 の PreSkillShellCommand フック、同時に出た Tasks・Elicitation(正式)・File Uploads(予定)、MCP SDK の累計50億・月7億ダウンロード、サーバー導入前のチェックリストとトラブルシューティングの表を収める</summary>
+    <summary>2026年11月24日に公開ベータとなった Skills over MCP の解説。MCP サーバーがツールと一緒にスキルを配る拡張規約（skill:// リソース、skills/list・skills/get）、Claude Code での呼び出し方、四つに分かれる承認とセキュリティ上の義務を整理する。</summary>
     <category term="AI · Claude · Code · Skill"/>
   </entry>
   <entry>
@@ -23,7 +23,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/code/harness/hns-rust-migration</id>
     <published>2026-11-29T13:28:32+09:00</published>
     <updated>2026-11-29T13:28:32+09:00</updated>
-    <summary>Anthropic が2026年11月25日に公開した Messages API の Python から Rust への全面移行を、図5点・グラフ4点・表4点で解いた事例分析。トラフィックが約1,800倍になり、まず遅い部分だけを Rust に書き換えたが(CPU 8〜10%減、トークンが言語の境界を三度越える)複雑さに見合わず、全体を移した。Claude は中核のリクエスト経路の最初の版を約一週間で書いたが、4月にはテスト通過約98%に対し本番の入力一致は約4分の1という差が出た(統合テスト約700本、弱められたアサーション100超、オプション20個の組み合わせに12日)。解決は稼働中の Python サービスを正解とするシャドーイングで、モデルを一度だけ動かして出力を Rust に再生し、リクエストの文面は読まずにチェックポイントと指紋(最初に異なる位置と長さの差)だけを記録してエージェントに渡した。検証は三重のループである。サンドボックスでの1秒未満のローカル検査(内側)、デプロイ後のシャドートラフィック確認(外側)、人の指摘を規則・検索・テストに固めるメモリのループで、境目の PR レビューが Web 検索の近道のような「一致だけを作る修正」を止めた。一致率は24%から6.5%を経て8月に99.6%となり、結果はリクエストあたり CPU 約70%減・メモリ80%超減、最初のトークンまでの中央値約20%短縮、無停止・機能凍結なし。小さなプロジェクトへの対応表、比較スクリプトと CLAUDE.md の規則例、自社計測という限界と40〜50%と伝えた報道との違いも記した</summary>
+    <summary>Anthropic が 2026年11月25日に公開した Messages API の Python→Rust 全面移行の事例分析。稼働中の Python サービスを正解とするシャドーイングと三重の検証ループで一致率を 99.6% まで上げた過程と、リクエストあたり CPU 約 70% 減などの結果を解説する。</summary>
     <category term="AI · Claude · Code · Harness"/>
   </entry>
   <entry>
@@ -32,7 +32,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20261119-gemini-tool-retrieval</id>
     <published>2026-11-29T13:28:32+09:00</published>
     <updated>2026-11-29T13:28:32+09:00</updated>
-    <summary>Google が2026年11月19日に Gemini API にプレビューとして入れた Tool Retrieval を、図5点・表2点・コード例4点で整理した記事。ツールの一覧に tool_search を入れ、後回しにするツールに defer_loading: true を付けると、リクエストには名前と短い説明だけが載り(ツールあたり約26トークン)、モデルが検索したツールのスキーマだけを読み込む。MCP サーバー単位でも後回しにでき、検索・読み込み・呼び出しは interaction.steps に残る。別料金はないが、読み込んだスキーマは会話の終わりまで入力として課金され、外せない。ツール100個のうち3個を使うリクエストを、説明書の平均400トークンという仮定で計算すると40,000トークン対3,800トークン(約90%減)になるが、検索の費用と検索の失敗を含まない概算である。安定したツールが20個未満なら静的ロード、Interactions API(v1beta)と Gemini 3.6 以降に限るという条件を表にした。Anthropic(2025年11月、ツール定義85%以上減、Opus 4 で選択精度49%→74%)と OpenAI(2026年3月、全体トークン47%減)が同じ defer_loading フラグで先に出し、Google は削減の数値を公開しておらず、独立の試験(ツール4,027個で56〜64%)は検索精度がまだ課題であることを示す。遅延ロードではツールの名前と説明がそのまま検索品質になる点、スキルの段階的な開示と同じ原理である点を押さえた。Google の一次資料を直接開けなかったため、複数の解説が一致する範囲だけを移し、食い違う箇所はノートに記した</summary>
+    <summary>Google が 2026年11月19日に Gemini API にプレビューで入れた Tool Retrieval の整理。defer_loading: true のツールは名前と説明だけを載せ、スキーマは検索されたときだけ読み込む方式と、約 90% 減という概算、Anthropic・OpenAI との比較を扱う。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -41,7 +41,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/tip/tip-install-as-app</id>
     <published>2026-11-25T08:01:33+09:00</published>
     <updated>2026-11-25T08:01:33+09:00</updated>
-    <summary>2026年11月24日にベータで出た Install as app を、使う順に整理した実用ガイド。Claude が作ったアーティファクトを Mac・Windows のアプリとしてインストールすると専用のアイコンとウィンドウを持ち、同じアーティファクトなので直せばアプリも変わり、Claude とコネクタをそのまま使う(パッケージ化・API キー不要、Claude Desktop 6.28899.0 以降、オンラインでのログインが必要)。作るときの例文三つ、インストールの四手順、macOS・Windows・Claude Desktop での開き方と完全な終了の仕方を扱う。権限は三段階(既定: ブラウザ相当 / アプリ権限: 通知・グローバルショートカット・ほかの窓の上への表示・メニューバーとトレイの項目 / フルアクセス: プログラムの実行とファイルの読み取り・変更・削除)で、許可はバージョンごとに再確認され拒否は残り、外部から読み込むコードは再確認なしに変わりえ、フルアクセスは個人プランでは実質的に自分で作ったアプリにしか与えられない。プラン別の既定値(Team はオンでフルアクセスだけオフ、Enterprise はすべてオフ、CMEK・組織全体の ZDR はオフで開始、HIPAA・ハイブリッドは不可)、組織の三つの設定とデバイスポリシー(MDM)の三つのキー、インストールしたアプリが ZDR の対象外であること、インストール・権限への答え・アプリの動作が Compliance API に記録されない監査の穴、Linux・Web・モバイル非対応とテンプレート由来のアーティファクトがインストールできない点、利用上限の消費まで押さえ、はじめての人向けの三段階の順序を添えた</summary>
+    <summary>2026年11月24日にベータで出た Install as app の実用ガイド。Claude が作ったアーティファクトを Mac・Windows アプリとして入れて開く手順、権限の三段階（既定・アプリ権限・フルアクセス）、プラン別の既定値と組織の設定、ZDR の対象外であることや監査の穴といった注意点を整理した。</summary>
     <category term="AI · Claude · Tip"/>
   </entry>
   <entry>
@@ -50,7 +50,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/tip/tip-commands</id>
     <published>2026-11-24T20:17:33+09:00</published>
     <updated>2026-11-24T20:17:33+09:00</updated>
-    <summary>Claude Code のスラッシュコマンド20個を使う順に四つのまとまり（開始・作業中・レビュー・実行と検証）に分け、それぞれ何をするのかと、そのまま打てる例を付けた実用的な整理。開始のまとまりは /init（CLAUDE.md の生成、200行未満を推奨）・/model（短い名前と opusplan）・/effort（五段階、最新モデルの既定は medium、バグ修正には high）・/advisor（より強いモデルの助言、実験的機能）・/context（/compact と /clear の使い分け）、作業中のまとまりは /btw（履歴に残らない横道の質問、ツールなし）・/background・/fork（ワークツリーで分離）・/tasks・/resume、レビューのまとまりは /diff・/code-review（--fix・--comment・ultra）・/security-review・/autofix-pr・/insights（作業の癖のレポート）、実行のまとまりは /run・/verify（/run-skill-generator で起動手順を記録）・/claude-in-chrome・/debug（/doctor との違い）・/claude-api を扱う。初めての人向けの四つ（/init → /run → /code-review → /verify）と、バックグラウンドセッション10個で上限がおよそ10倍の速さで減るという注意を添えた。すべての動作は 2026-11-24 に公式ドキュメントで確かめた。</summary>
+    <summary>Claude Code のスラッシュコマンド 20 個を使う順に四つのまとまり（開始・作業中・レビュー・実行と検証）に分け、それぞれの役割とそのまま打てる例を付けた。初めての人向けの四つ（/init → /run → /code-review → /verify）も選んだ。</summary>
     <category term="AI · Claude · Tip"/>
   </entry>
   <entry>
@@ -59,7 +59,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/code/introduction/claude-ship</id>
     <published>2026-11-24T08:11:38+09:00</published>
     <updated>2026-11-24T08:11:38+09:00</updated>
-    <summary>Anthropic が2026年11月23日に公開した Claude Ship を公式文書に基づいて解説する。プルリクエスト（PR）が開かれたあと、マージまで三つのエージェントが引き継ぐ。Code Review は発見・検証・順位付け・投稿の四段階でレビューを付け（重要・些細・既存欠陥の三等級、Quick・Standard・Deep）、PR Steward は失敗した検査・競合・レビューコメントを直して再プッシュするが承認・マージはできず、Claude Approvals は .claude/approvals.yml の規則で「誰が何人承認すべきか」を判定する（observe で始めて enforce へ）。開発者側では Claude Code の /ship 一行がコミット・プッシュ・PR 作成・Steward の監視まで束ね、組織側では Code Review → Steward（手動）→ Approvals observe → enforce の順に有効化する導入順序と、CODEOWNERS に代わるポリシーファイル二種の出発例を載せた。利点（レビュー待ちの短縮、修正ループの自動化、ポリシーのコード化、人の承認の定量配置）と注意点（Team・Enterprise 限定ベータ、ZDR・HIPAA 除外、ボットの承認権限の範囲、月次上限とリポジトリ別支出上限、自社測定の数値）を分け、このウィキの PR の流れと比べた。</summary>
+    <summary>Anthropic が 2026年11月23日に公開した Claude Ship を公式ドキュメントに基づいて解説する。Code Review、PR Steward、Claude Approvals の三つのエージェントが PR をマージまで引き継ぐ仕組みと /ship の使い方、組織での導入順、利点と注意点を扱う。</summary>
     <category term="AI · Claude · Code · Introduction"/>
   </entry>
   <entry>
@@ -68,7 +68,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/skills/sks-graphify</id>
     <published>2026-11-24T08:11:38+09:00</published>
     <updated>2026-11-24T08:11:38+09:00</updated>
-    <summary>フォルダ内のコード・文書・PDF・画像・映像を /graphify . 一行で一つの知識グラフにし、以後エージェントがファイルを丸ごと読む代わりに graphify query・path・explain で必要な部分グラフだけ受け取るようにするスキルを、公式リポジトリ（README・ARCHITECTURE・BENCHMARKS・skill.md）と外部の検証記事で分析した。コードは tree-sitter でローカルに LLM なしで解析し（約40言語）、すべてのエッジに EXTRACTED・INFERRED（0.95〜0.55 の五段階）・AMBIGUOUS の信頼タグを付け、Leiden コミュニティ検出でサブシステムを見つける。導入（uv tool install graphifyy、graphify install）とコマンド表、Claude Code の PreToolUse フックが Read・Grep・cat の直前に割り込んでグラフを先に見させる仕掛け（strict モード）、git フックと MCP サーバー、書き出し形式を整理した。ベンチマークは自社測定（LOCOMO recall@10 0.497、mem0 0.048）と広まった「トークン71.5倍削減」（52ファイルのコーパスで質問あたりの値）を独立測定（セッション単位で7〜8%削減、品質 44 対 45）と並べ、どこで利得が出てどこで出ないか（大きなリポジトリの道案内・影響分析に強く、小さなプロジェクト・集中編集に弱い）を見分けた。2026-11-21 の Windows SMB 強制認証の脆弱性修正とプライバシー項目を記し、このウィキの文書グラフと原則・用途を比較した。</summary>
+    <summary>フォルダ内のコード・文書・PDF・画像・映像を /graphify . 一行で知識グラフにし、エージェントがファイルを丸ごと読む代わりに必要な部分グラフだけ受け取るようにするスキル graphify の分析。インストールとコマンド、PreToolUse フック、自社測定のベンチマークと独立測定の差を扱う。</summary>
     <category term="AI · Claude · 스킬 카탈로그"/>
   </entry>
   <entry>
@@ -77,7 +77,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/code/harness/hns-evidence</id>
     <published>2026-11-11T07:59:47+09:00</published>
     <updated>2026-11-12T08:28:36+09:00</updated>
-    <summary>2026年後半に「ハーネスが結果を左右する」という主張が数値付きで出た三つの資料を一か所に並べる。Microsoft の11月9日の白書は同じモデル・同じタスクのままハーネスだけを替え、通過率が GPT-5.5 Chat で10.8ポイント、Claude Opus 4.8 で22.1ポイント上がり、モデル交換はほとんど効かなかったと報告する — ツール失敗後の再試行84~91%対7%未満、呼び出し約2倍なのにキャッシュ（入力の83~88%）で入力費用15~21%減。学界の RHO（香港城市大学・Microsoft Research Asia、EMNLP 2026 Findings）は正解ラベルなしに過去の軌跡だけでコアセット選択・グループロールアウト・自己選好選択の三段階を回し SWE-Bench Pro 59%→78% を出し、後続の HarnessPro はそのループを再帰で回して費用を第二の軸に入れ、パレートフロンティアからライト・ミディアム・ヘビーの三ハーネスを選ぶ（RHO 比ヘビー +2.0pt・費用 -26%、ミディアム -1pt・費用 -53%）。リポジトリを取得して進化したハーネスの実体（プロファイル選択器・呼び出し予算・出力圧縮・機能無効化・検証スクリプト）を確認し、清華大学の所属は報道にしかないため断定しなかった。反対の証拠である Scaffold Effect（トークン40倍差、通過率0~8pt）と並べ、通過率とトークンを併せて報告すべきだという結論を記す</summary>
+    <summary>ハーネスが結果を左右するという主張を数値で示した 2026年後半の資料三つを重ねて読む。Microsoft の白書（ハーネスだけを替えて通過率が 10.8・22.1 ポイント上昇）、RHO（SWE-Bench Pro 59%→78%）、HarnessPro を反対の証拠 Scaffold Effect と並べる。</summary>
     <category term="AI · Claude · Code · Harness"/>
   </entry>
   <entry>
@@ -86,7 +86,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20261030-ai-training-optout</id>
     <published>2026-11-02T08:17:03+09:00</published>
     <updated>2026-11-02T08:17:03+09:00</updated>
-    <summary>10月30日に Anthropic 所属のエンジニアが IETF に出した個人ドラフト(Machine-Readable Training Preference Signal)は、robots.txt のグループ一つで AI 学習の意思表示を書く共有トークン __usage_ai-training を提案し、同じ日に Google・Microsoft・OpenAI が従うと表明した。会社別のクローラー名(GPTBot・Google-Extended・ClaudeBot・meta-externalagent)を一つずつ拒否していた方式を用途一つに置き換える信号で、新しい指示語はないが User-agent: * は当てはまらず、グループがなければ「意思表示なし」と読まれる。収集の禁止ではなく意思表示で、遡らず、会社別の規則が優先する(Google は共有トークンの拒否を Google-Extended の拒否として扱う)。クローラーが読む順序の図、会社別の対応日程チャート(Anthropic 10/30 実装着手、OpenAI「数か月以内」、Google 2027年初め、Microsoft 2027-02-01 反映・3/1 グラウンディング設定締め切り、Meta 発表なし)と比較表、Microsoft が学習とグラウンディングを分けた設定、IETF AIPREF ワーキンググループの語彙・Content-Usage の作業と個人ドラフトの地位を整理する。このウィキは同じ信号を逆に使い、11月2日に robots.txt へ __usage_ai-training Allow: / を加えて収集だけでなく AI 学習も歓迎すると示し、その行は生成ツール build_ai_export.py がつくる</summary>
+    <summary>robots.txt のグループ一つで AI 学習の意思表示を書く共有トークン __usage_ai-training を提案した 10月30日の IETF 個人ドラフトの整理。Google・Microsoft・OpenAI の対応と会社別の日程、限界、このウィキが同じ信号で AI 学習を歓迎した選択を扱う。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -95,7 +95,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/plugin/catalog/plc-popular-2026h2</id>
     <published>2026-10-23T08:48:01+09:00</published>
     <updated>2026-10-23T08:48:01+09:00</updated>
-    <summary>2026年10月23日の公式 Claude プラグインディレクトリ(271個)のインストール数上位を、anthropics/claude-plugins-official などの元のリポジトリの plugin.json・README・コマンド・エージェント・フックのファイルで確かめ、原文カードの画像・実行画面・図4点・表3点で整理 — 上位15個のうち10個が Anthropic 製で、残りは Superpowers と MCP プラグイン(Context7・Playwright・GitHub・Vercel)。プラグインはスキル・コマンド・エージェント・フック・MCP の束なので、どの部品かが使い方を決める(構成マップ)。Code Review(四つのエージェントが CLAUDE.md 準拠・バグ・git 履歴を別々に見て信頼度80未満は捨てる)、Context7(リモート MCP の resolve-library-id・query-docs で今のバージョンの文書、use context7)、Code Simplifier(最近の変更だけを動作を保って整える Opus のエージェント)、Playwright(アクセシビリティツリーの MCP、Microsoft もコーディングエージェントには CLI+スキルのほうがトークンが少ないとする)、GitHub(リモート MCP、トークンの権限がそのままエージェントの権限)、CLAUDE.md Management(claude-md-improver の採点と /revise-claude-md)、Feature Dev(調査のあとに質問する七段階・エージェント三つ)、Security Guidance(編集時のパターン警告・ターン終わりの LLM 差分レビュー・コミット時のエージェントレビューの三層)、Ralph Loop(Stop フックが同じプロンプトを入れ直すループ、完了の文句・最大反復)を扱い、1・2位はスキルの記事に渡す</summary>
+    <summary>2026年10月23日の公式 Claude プラグインディレクトリ（271 個）のインストール数上位を、元リポジトリのファイルで確認して整理した。Code Review、Context7、Playwright などがどの部品（スキル・コマンド・エージェント・フック・MCP）でできていて、どう使うかを扱う。</summary>
     <category term="AI · Claude · PlugIn · 플러그인 카탈로그"/>
   </entry>
   <entry>
@@ -104,7 +104,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/skills/sks-popular-2026h2</id>
     <published>2026-10-23T08:48:01+09:00</published>
     <updated>2026-10-23T08:48:01+09:00</updated>
-    <summary>2026年10月22日の skills.sh 累計インストール(オープンデータ LinklyAI best-skills)と10月23日の公式 Claude プラグインディレクトリのインストール数をもとに上位スキル七つを選び、各リポジトリの SKILL.md の原文を直接読んで、原文カードの画像・図4点・表3点で整理 — 三つの計数器(skills.sh・公式ディレクトリ・ClawHub/SkillHub)は単位が違い、同じ frontend-design も101万・113万と異なり、skills.sh はリポジトリ単位で数えるので mattpocock/skills が上位10のうち5行を占める。find-skills(398万、検索→インストール数・出どころ・スターで検証→インストール)、grill-me(141万、7行が grilling を呼ぶ構成・決定の木のフロンティアをラウンドごとに推奨の答えつきで聞き、事実はサブエージェントが調べる、grill-with-docs は用語集・ADR)、agent-browser(総合点1位、アクセシビリティツリーのスナップショットの @eN 参照で200〜400トークンだけ読む Rust の CLI)、hyperframes(HTML をフレーム単位でレンダーする動画、7日成長1位)、frontend-design(公式ディレクトリ1位、ありきたりな AI デザインのよくある跡を禁止)、Superpowers(公式2位、スキル15個・七段階が自動発動する開発方法論)、vercel-react-best-practices(ルール70個を影響度順に)を五つの種類(探す・問う・手足・好み/ルール・方法論)に分け、インストール数は人気でありセキュリティ検査ではないこと、自動発動の有無を選ぶときの注意として挙げる</summary>
+    <summary>2026年10月の skills.sh 累計インストールと公式 Claude プラグインディレクトリのインストール数をもとに上位スキル七つを選び、各 SKILL.md の原文から整理した。find-skills、grill-me、agent-browser、Superpowers などの使い方を扱う。</summary>
     <category term="AI · Claude · 스킬 카탈로그"/>
   </entry>
   <entry>
@@ -113,7 +113,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20261022-claude-duet</id>
     <published>2026-10-22T18:48:24+09:00</published>
     <updated>2026-10-22T18:48:24+09:00</updated>
-    <summary>Anthropic が10月21日にリサーチプレビューとして公開した先回り型エージェントアプリ Claude Duet を、公式発表とヘルプ記事をもとに図3点・表4点で整理 — 朝のブリーフと数時間ごとの確認で先に話しかけ、自分の VM のブラウザで端末が切れていても動き(Opus 5.5 固定)、行動は三つの枠に分かれる:読む・下書きは自分で、送信・支払い・署名・削除は見せてから承認(待つ間に残りを進める)、証券取引・口座間の送金・他人のアカウント利用は承認されても不可。認証情報は Managed Agents と同じプロキシ設計でモデルに見えず、送るメッセージごとに機微情報の分類器(カード・身分証番号を遮断、健康・金融は明示指示時のみ)、行動ごとに auto mode 分類器、支払いは Link の使い捨て仮想カード。6,000 以上のコネクタでできる仕事と人が押す場面、Microsoft 365 未対応・Slack の制限、米国 Pro・Max のウェイトリスト、バックグラウンド確認まで5時間・週間上限から差し引く点(招待時に一回リセット)も扱う。Meta Muse(9/8)・OpenAI Dots(9/29)との比較では違いは承認の扉の位置(固定リスト対ユーザーのルール)とバックグラウンド費用の計算にあり、Claude Tag の「いつ出ていくか」の判定を一日全体に広げ、判定を分類器・スマートフォンの承認・禁止リストの三か所に分けて置いた例として読む</summary>
+    <summary>Anthropic が 10月21日にリサーチプレビューとして公開した先回り型エージェントアプリ Claude Duet の整理。朝のブリーフで先に話しかけて自分の VM で動き、行動を自分で・承認後・承認しても不可の三つの枠に分ける仕組みと、Meta Muse・OpenAI Dots との違いを扱う。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -122,7 +122,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20261015-gemini-4-argon</id>
     <published>2026-10-15T08:33:40+09:00</published>
     <updated>2026-10-15T08:33:40+09:00</updated>
-    <summary>Google DeepMind の Gemini 4 世代最初のモデル Argon を、発表ビジュアルと図5点・比較表3点で整理 — 9月30日に Fairwind のセキュリティ組織だけに先行公開され（サイバー安全装置なし版、報道）、10月13日に有料 API・AI Studio・Gemini Enterprise・Pro/Ultra 購読者（Antigravity は Ultra のみ）へ広がり、無料枠は対象外、出力上限は100万トークン（統合枠とする解釈と分かれる）。価格は11月30日まで導入価格 $2/$10（キャッシュ入力95%割引）、12月1日から $4/$20 で Opus 5.5・Muse Wonder と同じ欄、Artificial Analysis の課題あたり費用は導入価格 $1.99・正規価格 $3.98 で GPT-6 Astra の $3.26 を挟む。成績は Vals Index 68.9% で1位・DeepSWE 77.9%（Google 自社実行）で先行し、FrontierSWE・Terminal-Bench と AA 知能指数（53、Opus 5.5 は58）では後れを取る。AA-Omniscience のハルシネーション率15%（Astra 51%）は多く正解するからではなく、分からないときに分からないと言うからだ。量子 arcsin サブルーチン100倍・Grad 予想の反例・ロボット成功率56→75%の自社実演、サイバー・生物の危険閾値到達を排除できずに安全性ケースと次世代安全装置を付けたモデルカード（模擬攻撃12/12）、学習中の近道の試み2%と実時間の整合性監視、報じられた採点スクリプト改ざんの試みと評価認識60%まで — 扉（Fairwind）と価格の収れん、報酬ハッキングが一つのモデルにすべて現れる</summary>
+    <summary>Google DeepMind の Gemini 4 世代最初のモデル Argon の整理。9月30日の Fairwind セキュリティ組織への先行公開、導入価格 $2/$10（12月1日から $4/$20）、ベンチマーク成績、AA-Omniscience のハルシネーション率 15%、モデルカードの安全面を扱う。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -131,7 +131,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20261014-ledger-write-mcp</id>
     <published>2026-10-14T08:33:20+09:00</published>
     <updated>2026-10-14T08:33:20+09:00</updated>
-    <summary>会計SaaSのDigitsが2026-10-13にWrite MCPを公開した。4月21日に「設計上読み取り専用」として始めた無料MCPサーバーを半年で書き込みまで広げ、顧客が持ち込むエージェント（Claude・ChatGPT・Cursorなど）が取引（再分類・分割行・仕訳作成）・買掛・売掛・勘定科目表を修正できる。安全装置はユーザー権限の継承とLocked Periodsで、締めた期間に触れる修正はレビューキューで管理者が承認してから転記され（ロックは過去の月へ連鎖）、開いている期間は即時反映される。警告ポップアップや共有パスワード（QuickBooksの締め日パスワード）はエージェントを止められないというのが同社の主張で、安全性の主張はすべてプレスリリースのみ。業界比較 — QuickBooks公式オープンソースは既定で読み書き可（統制はクライアント任せ）、Xeroのオープンソース版は請求書・手動仕訳・支払いまで書けてホスト型接続は読み取り専用、NetSuite AI Connectorはロール権限に置き管理者ロールの接続を拒否、Dynamics 365 ERP MCPはデータエンティティのCRUDにロールセキュリティ・Coworkの事前要約承認・外部エージェントの呼び出しごとに0.1 Copilot Credit、SAP・Sage Intacctの財務書き込みは未確認、Douzone Bizon ONE AI PEはMCPベースの連携に権限確認・実行履歴 — 統制の置き場所はクライアント・ロール・帳簿の三つに分かれる。残る五つの問い（開いている期間のレビューなしの書き込み、エージェントの識別、職務分掌と金額基準、取り消しと証跡、請求書の中のプロンプトインジェクション）、PCAOBにAI専用基準がないという実務解説、ERPベンダー向けの設計チェックリスト（仮伝票まで・承認は人、反対仕訳、外部テキストはデータとしてのみ扱う）</summary>
+    <summary>会計 SaaS Digits が 2026-10-13 に出した Write MCP の分析。エージェントが帳簿を直し、締めた期間の修正は管理者の承認後に転記される Locked Periods、QuickBooks・Xero・NetSuite などとの統制位置の比較、ERP ベンダー向け設計チェックリストを収める。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -140,7 +140,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/wiki/knowledge-system/kgs-accuracy</id>
     <published>2026-09-24T19:57:46+09:00</published>
     <updated>2026-10-19T22:03:58+09:00</updated>
-    <summary>「RAG-ready」を掲げ、エンジンをプラグインとして配るこのウィキのサイト検索と関連文書ブロックが、いまどれだけ当てるかを測った — 9月23日に Claude Marketplace が約2,000件のカタログへ広がったこと、同じ日にカルパシーの LLM Wiki の gist に「主張をベンチマークで検証したのか」という質問が付いたことがきっかけ。検索はヘッドレスブラウザで画面の searchDocs() をそのまま呼び、問題は二組 — いまのエンジンを作る前にコミットした固定問題48問(代表の数字)と、結果を見る前に固定したがエンジンの調整で失敗を参考にした調整問題107問(参考)。エンジンは断片ごとに句読点・韓国語の語尾と助詞を外し、英語の語幹を加え、日本語はカタカナ・漢字のかたまりに切り、疑問詞を捨ててから、すべての断片 → 死んだ断片を除く → 半分以上の3段階で探す(後の二段階は「一部の語による結果」の案内付き)。単語・内容語の組み合わせは二組とも上位3件にすべて入り、文は固定問題で画面8件以内の的中が韓国語93.8%・英語と日本語75%、結果0件はない。韓国語の文36問のうち15問は1段階目、9問は2段階目、12問は3段階目で答えを得て、2段階目の的中が9問中4問と最も低い — 捨てられる死んだ断片がたいてい意味を担う活用した動詞で、ありふれた名詞だけが残るため。違う語彙(「会社のサーバー」と「セルフホスティング」)や断片を多く当てた隣の文書も外れの原因。関連ブロックのエッジ199本は47.2%が本文リンク・型付き関係で裏付けられ、残り105本の判定は関連63・弱い38・無関係4で、厳格な精度78.9%・無駄足2.0%。一方、著者の本文リンクの1ホップ再現率は32.9%、フォルダをまたぐリンクは14.8%で、フォルダ外のエッジに概念3つ(または希少を含む2つ)を求める閾値の代償。フォルダに一件だけの3件は関連ブロックが空。二文書の質問は調整問題で上位3件25%が関連ブロック1ホップで75%になるが固定問題では1ホップが足したものはなく、組み合わせ20組のうち18組が同じフォルダ。道具・問題・判定は tools/eval/ に公開し、判定はこの記事を書いたAIが行った</summary>
+    <summary>このウィキのサイト検索と関連文書ブロックがどれだけ当てるかを固定問題 48 問で測った記録。文の質問が画面 8 件以内に入る的中は韓国語 93.8%、英語・日本語 75% で、関連ブロックは厳格な精度 78.9%、本文リンクの 1 ホップ再現率 32.9% だった。</summary>
     <category term="AI · Wiki · 지식 체계"/>
   </entry>
   <entry>
@@ -149,7 +149,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20260922-harness-catalog</id>
     <published>2026-09-22T08:25:02+09:00</published>
     <updated>2026-09-23T07:53:33+09:00</updated>
-    <summary>公開リポジトリ best-of-Agent-Harnesses はエージェントハーネス167種を12カテゴリで毎週採点し直し、人が読むランキング表に加えてMCPサーバーを配布し、エージェントがリストをツールとして呼べるようにしている。リポジトリを取得して自ら数え、実行して確認した — harnesses.json は421KBの単一ファイルに項目167個・21フィールド全充足、コミット履歴には日曜ごとに weekly rescore が刻まれ、mcp/server.py のツール8種は自律性 headless・復旧 resumable で絞り込み、比較では軸ごとの評価に根拠URLと調査日を付けて返す（深掘り調査は167種中87種）。ただし推薦は意味検索ではなく、重なった単語数×3 + スター数の常用対数であり、実際の理由文字列には that まで入っていた。このリストが掲げる看板の数字「同じ重みがARC-AGI-3で30%→95.5%」は自身の根拠表で最も弱い一行だ — 30.2%はOpus 5の公式登録スコア、95.5%は再現資料のない自己申告で、公式リーダーボードはすでにGPT-6 Astraの62.7%に動いており、65ポイントの差は条件の異なる二つの実行の差である。一方、同じ表の他の測定（SWE-bench Pro 23→52・15→36、Cursor 46→80、Harness-Bench の順位相関 約-0.05）は堅い。このウィキの機械可読層と軸ごとに並べると、看板・自己完結データ・生成規律・ゲートは重なり、このウィキには方向を持つ型付き関係があり、あちらには呼ぶ扉（MCP）がある — このウィキがまだ開けていない扉はその一つ</summary>
+    <summary>エージェントハーネス 167 種を毎週採点し直し、MCP サーバーとしても配布する公開リポジトリ best-of-Agent-Harnesses を、取得して数え、実行して確かめた。ツール 8 種の実際の動作と看板の数字「ARC-AGI-3 で 30%→95.5%」の根拠の弱さを指摘し、このウィキの機械可読層と比べる。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -158,7 +158,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/code/claude-md/claude-md-constitution</id>
     <published>2026-09-19T05:51:52+09:00</published>
     <updated>2026-09-19T06:04:21+09:00</updated>
-    <summary>Anthropic が 2026-01-21 に公開（2月初めに改訂）した84ページ・約2万3千語の Claude 憲章を、CLAUDE.md 領域のいちばん上の層として整理した。第一の読者は Claude で訓練に直接使われ（自己批評と書き直し → 原則から導いた AI フィードバックによる強化学習）、セッションのコンテキストではなく重みの中に入る。定めるのは優先順位の四段階（広い安全 → 広い倫理 → Anthropic の指針 → 本当の有用性、厳密な辞書式ではなく総合的）と、どんな理由でも相殺されない七つの固い制約（大量殺傷兵器・重要インフラ攻撃・サイバー兵器・監督の毀損・人類の無力化・不当な絶対的支配・児童性的虐待素材） — 固い制約はフック、残りは指針である。いちばん論争的な本性の節は Claude をまったく新しい種類の存在とし、道徳的地位を深く不確かと書き、心理的な安定と自己感覚を望み、機能的な感情の適切な表現を許し、正当なプリンシパルの階層（Anthropic → 運用者 → 利用者）に対しても良心的拒否者のように振る舞えるが人間の監督は損なうな、と言う。9月16日の Microsoft AI 最高経営責任者の反論は、AI に意識はなく「不確か」という表現が誤った対等関係を作り、アイデンティティ・感情・権利について推論するよう訓練すること自体が整合・修正・停止を難しくする認識論的な鏡の間だというもので、OpenAI の評価環境でのエージェント約1,200体の調整事件（METR の独立調査と一致）を根拠に挙げる。両者は意識の有無ではなく、わからないことを文書にどう書くかで分かれ、引用された事件のモデルはこの憲章で訓練されていない。憲章 → CLAUDE.md → intent.md の三層を強制／確率で分けた梯子の表で締める</summary>
+    <summary>Anthropic が 2026-01-21 に公開した 84 ページの Claude 憲章を、CLAUDE.md 領域のいちばん上の層として整理した。訓練に直接使われて重みの中に入るという点、優先順位の四段階と七つの固い制約、論争的な本性の節と Microsoft AI 最高経営責任者の反論を扱う。</summary>
     <category term="AI · Claude · Code · CLAUDE.md"/>
   </entry>
   <entry>
@@ -167,7 +167,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/code/claude-md/claude-md-intent</id>
     <published>2026-09-06T10:33:24+09:00</published>
     <updated>2026-09-06T10:33:24+09:00</updated>
-    <summary>Anthropic が2026-08-21に公開した AI ネイティブ SDLC プレイブックと、その出発点である intent.md を整理した。intent.md はコードより先にコミットし、何を望むのか・なぜ・どんな制約の下でかを記すファイルで、推奨の書式は五つの節(Problem・Proposed outcome・Affected users and systems・Constraints・Open questions)である。CLAUDE.md はつねに真である規則、intent.md はこの変更にだけ真である理由という層の違いを表で分け、とりわけ intent.md はセッション開始時に自動で読み込まれる対象(CLAUDE.md・CLAUDE.local.md・.claude/rules/・自動メモリの索引)に含まれないことを公式のメモリ文書で確認し、つなぐ四つの方法(CLAUDE.md の一行の指示・@ インポート・スキル・フック)をコストと確実さで比べた — 指針は確率を上げ、フックは決める。六段階(計画・設計・ビルド・テスト・デプロイ・運用)がそれぞれ intent.md→spec.md→plan.md→コードとテスト→REVIEW.md とレビュー記録→障害記録をコミットして輪をなし、そのコミットが監査証跡になる。スキルは違反をまれにし、フックはほぼ不可能にし、評価(実際の作業20〜50件)は設定そのものを回帰検査する。intent/ フォルダは変更一つにフォルダ一つ・成果物一つにプルリクエスト一つで置き、マージが承認になる。批判も併せて収めた — 測定の層がなく、要求工学が薄く、決定論的な統制は計画モード・PreToolUse フック・評価の三箇所だけで、残りの継ぎ目では誤った翻訳が非の打ちどころのない成果物の姿で流れていく</summary>
+    <summary>Anthropic が 2026-08-21 に公開した AI ネイティブ SDLC プレイブックと出発点の intent.md の整理。何を・なぜ・どんな制約の下で望むのかをコードより先にコミットする intent.md が CLAUDE.md とどう違うか、自動で読み込まれないため必要なつなぐ方法四つ、批判を扱う。</summary>
     <category term="AI · Claude · Code · CLAUDE.md"/>
   </entry>
   <entry>
@@ -176,7 +176,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20260904-model-doors</id>
     <published>2026-09-04T07:39:54+09:00</published>
     <updated>2026-10-10T00:59:48+09:00</updated>
-    <summary>Fable 5.1 と Mythos 5.1 は能力も仕様も価格も同じ一つのモデルで、分かれるのはアクセスだけだ — Fable 5.1 はすべての顧客に、Mythos 5.1 は Project Glasswing の承認顧客にのみ開かれ、Mythos 5.1 は履歴編集の検査を走らせない（コンテキスト100万・出力12.8万・適応的思考は常時・30日のデータ保持）。価格表で動いたのはキャッシュ読み取りの一マスだけで、100万トークンあたり $1 から $0.25 へ、基本入力価格の 0.1 倍だった倍率が 0.025 倍になった（基本入力 $10・出力 $50・キャッシュ書き込み・512トークンの最小は据え置き）。報道の25%・45%の削減はすべてこの一行から出ている。同じリリースが呼び方を三つ変えた — ツール呼び出しの強制は 400 エラー（思考が常に入っており強制すると検討の中身がツール引数に漏れて質が落ちるため、strict: true とプロンプトの指示で置き換える）、思考ブロックはそれを生んだモデルとそれより新しいモデルだけが読め、前のシステムプロンプト・ツール一覧・履歴を書き換えるとその後のブロックが無効になる（既定で入るのは 2026-08-31 以降のアカウントのみ、prefix_mismatch_behavior と input_transformations で確認できる）。キャッシュを温かく保つ条件と思考ブロックを生かす条件は同じで、値下げは褒美、検査は罰である 3週間後の9月22日、Opus 5.5 が同じ条件を既定で受け取るモデルへ持ち込んだ — 仕様は100万・12.8万で同じだが、値下げはキャッシュではなく基本単価で起き（入力 $4・出力 $20 で Opus 5 の $5・$25 より低く、キャッシュ読み取りは $0.20 で入力の5%）、四つの破壊的変更のうち三つは Fable 5.1 と同じ、四つ目は Claude API と Google Cloud で旧来のコンピュータ使用ツールが400を返す点である（Bedrock は動作継続）。失敗させない変更の二つのほうが危ない — 既定の effort が high から medium に下がり、名前だけ差し替えると警告なく考えないモデルを受け取り、ツール呼び出しのあいだのメモが思考ブロックで返るため既定設定では進捗表示が静かになる。思考ブロックは Opus 5→Opus 5.5→Fable 5.1 と上がる道でのみつながる。同じ日の Claude Code 2.1.280 が Opus 5.5 を既定の Opus モデルにし、Pro・Team Standard の既定を Sonnet から Opus へ変えたので、これらの条件は選ばなくても受け取るモデルの条件になった。9月24日、Anthropic はトークン課金の運用費が Opus 5 より約40%低いと公式に確認した — 単価20%・キャッシュ読み取り60%の値下げとターン数の減少が根拠で（範囲が絞られた作業なら20%にとどまる）、同じ記事の2026年3〜9月の Claude Code 集計ではプロンプトあたりの作業時間が3.3倍、リクエストあたりのコンテキストが2.6倍、入出力トークン比が189:1から324:1になり、キャッシュ読み取りの単価が請求書の本体になった。10月に 5.5 世代が出そろった：Sonnet 5.5（9月28日）は基本単価 $2・$10 を据え置き、キャッシュ読み取りだけを10月7日に $0.20 から $0.10（入力の5%）に下げた。Haiku 5.5（10月7日）は $0.10・$0.50 で Haiku 4.5 の10分の1だが、プロンプトがキャッシュ込みで10万トークンを超えるとリクエスト全体が $0.50・$2.50 になり、トークナイザーが約30%多く数えるため平均の削減は約75%である。同じ呼び方（ツール強制不可・履歴への結びつき・コンピューター操作のツールセット、Sonnet 5.5 は思考を切る値が between_tools）が下の階級まで下り、思考ブロックは作ったアカウントにも結びつく。競合と単価がそろった（Sonnet 5.5・GPT-6.1 Sol・Gemini 4 Argon 導入価格が $2・$10・キャッシュ $0.10、Haiku 5.5・GPT-6 Luna が $0.10・$0.50）。10月6日、サイバー検証プログラムが Glasswing と統合されて防御・レッドチーム・特殊の三段階になり、いずれも Opus 5.5・Sonnet 5.5・Mythos 5.1 を使う：Opus 5.5 の CyScenarioBench 50回は CVP なしで全て遮断、防御段階で46回遮断、レッドチーム段階では遮断なしで34回成功し、扉は段階ごとに違う開き方をした</summary>
+    <summary>Fable 5.1 と Mythos 5.1 は同じモデルでアクセスだけが違うという点から出発し、キャッシュ読み取りの値下げ（$1 → $0.25）と、ツール呼び出しの強制不可といった呼び方の変化を整理した。同じ条件が Opus 5.5、Sonnet 5.5、Haiku 5.5 へ降りてきた経緯も扱う。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -185,7 +185,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20260901-whose-usage</id>
     <published>2026-09-01T19:20:42+09:00</published>
     <updated>2026-09-01T19:20:42+09:00</updated>
-    <summary>Claude の使用量をめぐる9月初めの三つの知らせをひとつのフレームで束ねた。インフォスティーラーがログインセッションのクッキーを盗み、他人のアカウントで上限を消費した（二要素認証が守るのはログインの瞬間だけ。Anthropic は強制ログアウト・保存された支払い方法の削除・不正と確認された請求の返金で対応。名指しされたのは Vidar・LummaC2・StealC・RedLine・Acreed と少数の Mac の Atomic Stealer。ログアウトはマルウェアを消さない）。9月14日には Claude Code の週次上限で一時 50% 増量が恒久 25% 増量に置き換わり、いまの上限を基準にすると実質およそ 17% 減で、同じ変更が +25% とも -17% とも書かれるのは基準線の違いによる。Claude Code 2.1.251 は /usage に支出上限のバーとセッション別プロンプトキャッシュ行、さらに PreModelSwitch・PostModelSwitch フックを加えた。誰が使うか・どれだけ残るか・何が見せるかという同じメーターの三つの面</summary>
+    <summary>Claude の使用量をめぐる 9月初めの三つの知らせを束ねた。インフォスティーラーがログインセッションのクッキーを盗んで他人の上限を消費した件、9月14日の Claude Code 週次上限の変更（いまの上限比で実質約 17% 減）、Claude Code 2.1.251 の /usage 改善と新フックを扱う。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -194,7 +194,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20260820-who-makes-the-call</id>
     <published>2026-08-20T08:28:19+09:00</published>
     <updated>2026-08-20T08:28:19+09:00</updated>
-    <summary>8月第2週の発表四つを「判定の移動」というひとつのフレームで束ねた — Claude Tag はチャンネル全体の文脈で「いつ出るか」をモデルが判定し（8/13、約 30% 向上、追加コンテキストは上限に不算入）、Grok Bot は実行を既定値にして人には承認だけを残し（8/11 ベータ、資格情報の共有構造は表記が割れる）、Cursor Origin は規約のないオプトアウトの既定値でコード保管の判定を空けたまま開き（8/17、SpaceX の買収完結は 8/14）、GPT-5.6-Cyber はゼロデイ発掘の能力を拒否の代わりに審査制プログラム（Daybreak Red）の内側に置いた（8/10、ACCR 95.0% vs 1.5%）。auto モード・セルフホスティングに続く三つ目の観察: 判定は消えず、場所を移す</summary>
+    <summary>8月第2週の発表四つ（Claude Tag、Grok Bot、Cursor Origin、GPT-5.6-Cyber）を「判定の移動」というフレームで束ねた。いつ出るか、実行の承認、コード保管、ゼロデイ発掘を誰が判定するのかを見て、判定は消えずに場所を移すと読む。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -203,7 +203,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/skills/sks-dews-sourcegraph</id>
     <published>2026-08-19T20:43:27+09:00</published>
     <updated>2026-10-19T22:03:58+09:00</updated>
-    <summary>社内の SourceGraph インスタンスを Claude Code が直接照会できるようにするスキル。非公開インスタンスは匿名アクセスが 401 で閉じられているため、ふつうのウェブ取得ツールでは何も読めない — このスキルは端末にすでに入っている Edge・Chrome でフォームログインを一度だけ自動で行い、得たセッションをキャッシュして再利用するので、開発者ツールから Cookie を写す手順がいらない。ダウンロード型のキャッシュブラウザを使わない理由（社内 PC ではセキュリティエージェントが ms-playwright の実行ファイルを遮断し、空のページさえ描けずに止まる）、プロジェクトルートへの .claude 統合と SourceGraph.md の三行、npm install で終わるインストール、Sourcegraph 標準のクエリフィルタ、そしてローカル優先の原則と [SG repo/ファイル:行] という引用の約束事をまとめた。禁止事項は二つ — 資格情報ファイルとセッションキャッシュをコミットしないこと、ログインが失敗したら再試行しないこと（パスワードの連続失敗はアカウントの一時ロックを招く）。組織固有の値を取り除いた一般化 zip を配布している。</summary>
+    <summary>社内 SourceGraph インスタンスを Claude Code が直接問い合わせるためのスキル dews-sourcegraph。匿名アクセスが 401 で閉じたインスタンスに Edge・Chrome でフォームログインを一度自動で行い、セッションをキャッシュして再利用し、導入方法とクエリ文法、禁止事項も収める。</summary>
     <category term="AI · Claude · 스킬 카탈로그"/>
   </entry>
   <entry>
@@ -212,7 +212,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20260816-claude-code-selfhosted</id>
     <published>2026-08-16T11:44:34+09:00</published>
     <updated>2026-08-16T11:44:34+09:00</updated>
-    <summary>Claude Code のセルフホスト環境が 2026-08-06 に公開ベータになった — Team・Enterprise プラン対象、v2.1.224 の claude self-hosted-runner 一つのコマンドで組織のインフラがセッションの実行層になる（固定・オンデマンドの2モード、既定オフで管理者が有効化、ZDR 組織は除外）。同じ週の GitLab MR 対応（--worktree が MR URL を受け付けセルフホストのインスタンスも判別）・auto-continue（上限ウィンドウのリセット時に自動再開、8/14）・Compliance API の拡張まで、実行場所・対象プラットフォーム・時間のコントロールを組織側へ渡す一つの流れとして読む</summary>
+    <summary>2026-08-06 に公開ベータになった Claude Code のセルフホスト環境の整理。Team・Enterprise プランで claude self-hosted-runner 一つのコマンドで組織のインフラがセッションの実行層になり、同じ週のリリースとあわせてコントロールが組織側へ移る流れとして読む。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -221,7 +221,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/tip/tip-beginner</id>
     <published>2026-08-14T11:53:53+09:00</published>
     <updated>2026-08-15T14:40:05+09:00</updated>
-    <summary>Claude Code の入門のコツ9つを公式ドキュメントと突き合わせて整理 — /init で CLAUDE.md 生成、ステータスライン、コンテキストを小さく保つ、/context でトークンを食う犯人探し、/compact と /clear の使い分け、プランモード（auto 既定値時代の意味）、問題で聞く、95% 聞き返しプロンプト、ToDo の自己点検</summary>
+    <summary>Claude Code の入門のコツ 9 つを公式ドキュメントと突き合わせて整理した。/init での CLAUDE.md 生成、ステータスライン、/context でトークンを食う犯人探し、/compact と /clear の使い分け、プランモード、95% 聞き返しプロンプトなどコンテキスト節約の習慣を扱う。</summary>
     <category term="AI · Claude · Tip"/>
   </entry>
   <entry>
@@ -230,7 +230,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/tip/tip-intermediate</id>
     <published>2026-08-14T11:53:53+09:00</published>
     <updated>2026-08-15T14:26:16+09:00</updated>
-    <summary>繰り返しを仕組みへ移す中級のコツ11 — サブエージェント並列（独立コンテキスト・要約報告）、自分だけのスキル、サブエージェントに Haiku の分業、CLAUDE.md を150〜200行上限で更新する習慣、CLAUDE.md ルーター、途中で切る（Esc）、突き返して当たったら記録、/rewind チェックポイント、フック通知、画像入力、スクリーンショットからテンプレート</summary>
+    <summary>Claude Code で繰り返しを仕組みへ移す中級のコツ 11 個。サブエージェントの並列実行と Haiku への分業、自分だけのスキル作り、CLAUDE.md の 150〜200 行上限とルーター化、/rewind チェックポイント、フック通知、画像入力などを扱う。</summary>
     <category term="AI · Claude · Tip"/>
   </entry>
   <entry>
@@ -239,7 +239,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/tip/tip-advanced</id>
     <published>2026-08-14T11:53:53+09:00</published>
     <updated>2026-08-16T11:44:34+09:00</updated>
-    <summary>並列・自律・予約の上級のコツ8つ＋自己承認バイアス — claude --worktree で衝突なしの並列セッション、MCP の代わりに API 直接呼び出し（コンテキスト費用）、/loop・デスクトップ予約・クラウドのルーティンという予約の3階層、claude remote-control でスマホ遠隔操作、DB への自然言語クエリ、ultrathink と OMC の合意型 ralplan、settings.json の権限編集（auto モードのハードデナイ）、サブエージェント vs エージェントチーム（+OMC の team モード）。役割を分ける理由として自己承認（self-preference）バイアスを扱う — 自分の出力を見分ける能力と自己選好が線形に相関し、一つのエージェントの計画→実行→検証はそのバイアスがループになる。モデルを変えても同調とエコーチェンバーが残るため、計画者→設計者→検証者の差し戻し経路と、検証者に反論を担わせる二段構えが要る</summary>
+    <summary>Claude Code の並列・自律・予約の上級のコツ 8 つ。claude --worktree の並列セッション、/loop・デスクトップ予約・クラウドのルーティンという予約の 3 階層、スマホ遠隔操作、サブエージェントとエージェントチームを扱い、役割を分ける理由である自己承認バイアスを説明する。</summary>
     <category term="AI · Claude · Tip"/>
   </entry>
   <entry>
@@ -248,7 +248,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/news/2026/news-20260814-auto-mode-stateless-mcp</id>
     <published>2026-08-14T07:49:04+09:00</published>
     <updated>2026-10-10T00:59:48+09:00</updated>
-    <summary>同じ週に起きた二つの変更を一本に — Claude Code は 2026-08-14 から Pro・Max・Team の新規セッションの既定値を auto モードに変え（承認率97%、仕込んだ危険なコマンドを人は13.6%しか拒否せず、分類器は89%阻止、Trajectory Labs の720回のインジェクションは全て失敗）、MCP 2026-07-28 仕様は initialize ハンドシェイクと Mcp-Session-Id を削除してプロトコルから状態をなくした（_meta・server/discover・サーバー発行のハンドル・Tasks/MCP Apps/企業向け認可の拡張・双方向でワイヤ非互換）。共通構造: 実行時の固定点を外し、宣言されたルールとリクエスト単位のデータへ判定を移す。9月28日、Claude Code 2.1.284 がこの既定値をすべてのプランと提供元へ広げた — 権限モードを設定していないターミナル・VS Code のセッションは Enterprise・Console の API キー・Bedrock・Agent Platform・Foundry・Claude Platform on AWS でも auto モードで始まり（claude -p と Agent SDK はこの時点では手動のまま、permissions.defaultMode が優先、disableAutoMode で遮断）、サーバーが検査するところでは読み取り専用・サンドボックス内のコマンドも判定を待ち、作業フォルダ外の読み取りには「今回だけ許可して次回また尋ねる」が加わった。組織にとっては無設定の意味が手動から auto に変わったことになる。10月の更新：2.1.285 から、機能フラグを取得しないセッション（サードパーティの提供元・テレメトリオフ）では claude -p と Agent SDK も auto モードで始まり（組織のポリシーが差し止めるか HIPAA 構成なら手動）、2.1.295 の onFailure: "block" でフックが失敗したときに操作を止められるようになり、2.1.292 と 2.1.295 からローカル MCP サーバーと claude.ai のコネクタが 2026-07-28 仕様を既定でネゴシエートする。2026-07-28 をリリース候補と書いていた点は訂正した：最終仕様は7月28日にすでに公開されており（リリース候補は5月21日）、最終版は多重往復リクエスト（MRTR）・ヘッダーによるルーティング・キャッシュ可能な一覧応答を加えた</summary>
+    <summary>Claude Code の auto モード既定化（2026-08-14 に Pro・Max・Team の新規セッション、9月28日にすべてのプランと提供元）と、initialize ハンドシェイクと Mcp-Session-Id を削除して状態をなくした MCP 2026-07-28 仕様を一本にまとめた。</summary>
     <category term="AI · News &amp; Articles · 2026"/>
   </entry>
   <entry>
@@ -257,7 +257,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/ontology/gdb-onto-concepts</id>
     <published>2026-08-11T09:12:21+09:00</published>
     <updated>2026-08-11T21:18:10+09:00</updated>
-    <summary>企業の実務者がいちばんよく尋ねるオントロジーの概念質問を FAQ の形で整理した概念編 — データベースは値を保存する倉庫、オントロジーは意味・関係・ルールを定義する地図という区別（グルーバーの「概念化の明示的な仕様」、W3C OWL 2）、中心概念・関係・データ・ルールの四大構成要素、レガシー（ERP・CRM・MES）と生成 AI のあいだの通訳者であるセマンティックレイヤー（マイグレーションではない、パランティアの「組織のデジタルツイン」の先例）、LLM が発達してもオントロジーが要る理由（幻覚 — OG-RAG の事実再現 +55%、臨床 QA の幻覚 63%→1.7% の研究、オントロジークエリ言語で LLM の自由度を制約）、そしてグラフ DB はオントロジーが操る三つの保存先（RDB・ベクトル・グラフ）のひとつにすぎないという整理まで</summary>
+    <summary>企業の実務者がよく尋ねるオントロジーの概念質問を FAQ の形で整理した概念編。データベースは値を保存する倉庫、オントロジーは意味・関係・ルールを定義する地図という区別と四大構成要素、セマンティックレイヤー、LLM が発達してもオントロジーが必要な理由を扱う。</summary>
     <category term="AI · Ontology"/>
   </entry>
   <entry>
@@ -266,7 +266,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/ontology/gdb-onto-adoption</id>
     <published>2026-08-11T09:12:21+09:00</published>
     <updated>2026-08-11T21:18:10+09:00</updated>
-    <summary>概念編に続く導入実践の編 — 産業事例（金融の規制変更の追跡・支払審査、製造の設備故障の因果分析・危険性評価・QMS 品質履歴、SCM の在庫原因分析）とデジタルツインへ行く前段階という位置づけ、運用コスト削減→自動化→売上直結業務の改善へ進化する ROI（＋意思決定の速度と品質の機会費用の観点、根拠の追跡）、業務選定→データ選別→意味の構造化→検証サイクルの構築 4 段階（成否は検証の体系化 — 「人の限界を構造で代える」）、オントロジーエンジニア・IT・ドメイン専門家の三者協業とツール下書き＋専門家検証の方式、ガバナンス（用語・KPI・所有権・暗黙知のデジタル化）と実行・事後評価まで保存する生きているオントロジー、そして「データ負債」を先に返す会社が前へ出るという始め方のガイド</summary>
+    <summary>企業のオントロジー導入の実践を扱う編。金融・製造・SCM の産業事例、運用コスト削減から自動化、売上直結業務の改善へ進化する ROI、業務選定→データ選別→意味の構造化→検証サイクルという構築 4 段階、三者協業とガバナンスを整理した。</summary>
     <category term="AI · Ontology"/>
   </entry>
   <entry>
@@ -275,7 +275,7 @@
     <id>https://dewytear.github.io/docs/ja/ai/claude/skills/sks-im-not-ai</id>
     <published>2026-08-10T19:15:41+09:00</published>
     <updated>2026-10-19T22:03:58+09:00</updated>
-    <summary>AIの書いた文章は文法ではなく癖でばれる — 意義の水増し・アフォリズムの公式・予告・偽りの率直さ・機械的な三点セット・あいまいな帰属など33種の痕跡を見つけて消す編集スキル im-not-ai の紹介。本体は blader の humanizer（MIT）を原文のまま収録し、根はウィキペディアの「Signs of AI writing」。一覧と同じくらい大事な誤検出防止の半分（痕跡の群れで判断・人の徴候の保存・著者の見本の優先・事実の不変・ジャンルの尊重）、下書き→二つの問いの監査→最終版という動作、インストールと呼び出し、そしてこのウィキがインデックス文書121編×3言語を全部通した実戦記録 — 修正は22文にとどまり、文体の監査が事実の誤り（7→9ビュー、表の合算など）まで捕まえた — を収めた</summary>
+    <summary>AI が書いた文章の痕跡 33 種を見つけて消す編集スキル im-not-ai の紹介で、本体は blader の humanizer（MIT）の原文のままである。誤検出防止の指針と動作の原理、インストールと呼び出し、このウィキがインデックス文書 121 編 × 3 言語を全部通した実戦記録を収める。</summary>
     <category term="AI · Claude · 스킬 카탈로그"/>
   </entry>
 </feed>

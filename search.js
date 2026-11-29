@@ -199,7 +199,7 @@ function docFields(d){
         if(cl !== c){ conceptHay.push({ key: c, s: cl.toLowerCase() }); }
     });
     return { conceptHay: conceptHay, label: d.label.toLowerCase(), section: d.section.toLowerCase(),
-             tags: d.tags.join(' ').toLowerCase(), summary: ((info && info.summary) || '').toLowerCase(),
+             tags: d.tags.join(' ').toLowerCase(), summary: (((info && info.summary) || '') + ' ' + ((info && info.detail) || '')).toLowerCase(),
              body: DOC_TEXT[d.name] || '' };
 }
 

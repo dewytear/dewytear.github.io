@@ -42,6 +42,20 @@
 
 <p>Take a real two-hop traversal as an example (on the graph as of August 2026, when this section was written): starting from <a href="#!hns-install">Running the Harness</a>, one hop reaches 4 neighbors, and two hops reach <strong>6 documents</strong>. From the set of documents reached this way, AI can analyze while explaining "why these documents belong together," grounded in the <strong>shared concepts (shared)</strong> — a <strong>relationship-based</strong> reading that page-by-page search cannot achieve. Add <code>relations</code> and it goes beyond a bare "these are related" to read <strong>the type and direction of the relationship, such as prerequisite, implements, or evidence</strong>, so it can pin down "what to read first" and "which document is the evidence for which claim" in its analysis.</p>
 
+<h3>A Door for Guests Who Ask Through Tools — the MCP Server</h3>
+<p>The doors above assume the guest can fetch files itself. For agents that cannot, or that would rather ask than read whole files, the wiki opened one more door on 2026-11-29: a <strong>read-only MCP server</strong>. MCP is the standard protocol for connecting agents to outside services. The server holds no data of its own and answers from the generated files above, so the drift gate's guarantee carries through to it.</p>
+<pre><code>claude mcp add --transport http wiki https://dewytear-wiki.youngjinkwak-5ee.workers.dev/mcp</code></pre>
+<table>
+<thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>search_docs</code></td><td>Finds documents by keyword. It looks at concepts, titles, sections and summaries (not full body text)</td></tr>
+<tr><td><code>get_doc</code></td><td>Returns one document as text. A header gives the page URL, creation date and license, and diagrams become their descriptions</td></tr>
+<tr><td><code>related_docs</code></td><td>Returns a document's <code>related</code>, <code>relations</code> and incoming relations, with the evidence sentences</td></tr>
+<tr><td><code>list_sections</code></td><td>Lists sections and their documents in reading order</td></tr>
+</tbody>
+</table>
+<p>The server also serves two skills. <code>cite-wiki</code> is the procedure for searching, reading, and citing with the page URL while keeping the qualifiers from each fact-check note. <code>traverse-graph</code> explains how to follow the three kinds of links (<code>related</code>, <code>relations</code>, <code>citedBy</code>) without mixing them. How a server ships skills is covered in <a href="#!skl-mcp-skills">Skills Served by MCP Servers</a>. The protocol is MCP revision 2026-07-28, and the earlier initialization handshake is accepted too. The skills extension is still in beta, so some clients will show only the tools.</p>
+
 <h3>Never Out of Sync — the Drift Gate</h3>
 <p>A machine-readable file that has drifted from the actual knowledge is worse than none at all. So these files are not written by hand; they are <strong>generated automatically from the knowledge index</strong> (robots.txt and the feed are generated artifacts too), and CI's <code>--check</code> gate enforces "no merge if you add or edit a document without regenerating." Even the timestamps in the feed come from git history (<code>doc-dates.json</code>) rather than the build time, so regenerating never shakes the result. The outcome: <strong>the moment a document is added, llms.txt, llms-full.txt, the feed, the graph JSON, the sitemap, and the static snapshots are always brought up to date together</strong>. The snapshot gate goes one step further and also catches <strong>stale snapshots</strong> that are no longer produced — when a document is renamed, the old page would otherwise linger like a ghost and stay exposed to search engines. Validation at the time of writing (July 2026) mechanically confirmed that the URLs of all 97 nodes match real files and that broken references (dangling) number 0.</p>
 

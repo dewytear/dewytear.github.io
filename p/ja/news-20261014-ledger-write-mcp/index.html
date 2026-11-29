@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>帳簿に書くエージェント — Digits Write MCPと「締め期間ロック」という答え</title>
-<meta name="description" content="会計SaaSのDigitsが2026-10-13にWrite MCPを公開した。4月21日に「設計上読み取り専用」として始めた無料MCPサーバーを半年で書き込みまで広げ、顧客が持ち込むエージェント（Claude・ChatGPT・Cursorなど）が取引（再分類・分割行・仕訳作成）・買掛・売掛・勘定科目表を修正できる。安全装置はユーザー権限の継承とLocked Periodsで、締めた期間に触れる修正はレビューキューで管理者が承認してから転記され（ロックは過去の月へ連鎖）、開いている期間は即時反映される。警告ポップアップや共有パスワード（QuickBooksの締め日パスワード）はエージェントを止められないというのが同社の主張で、安全性の主張はすべてプレスリリースのみ。業界比較 — QuickBooks公式オープンソースは既定で読み書き可（統制はクライアント任せ）、Xeroのオープンソース版は請求書・手動仕訳・支払いまで書けてホスト型接続は読み取り専用、NetSuite AI Connectorはロール権限に置き管理者ロールの接続を拒否、Dynamics 365 ERP MCPはデータエンティティのCRUDにロールセキュリティ・Coworkの事前要約承認・外部エージェントの呼び出しごとに0.1 Copilot Credit、SAP・Sage Intacctの財務書き込みは未確認、Douzone Bizon ONE AI PEはMCPベースの連携に権限確認・実行履歴 — 統制の置き場所はクライアント・ロール・帳簿の三つに分かれる。残る五つの問い（開いている期間のレビューなしの書き込み、エージェントの識別、職務分掌と金額基準、取り消しと証跡、請求書の中のプロンプトインジェクション）、PCAOBにAI専用基準がないという実務解説、ERPベンダー向けの設計チェックリスト（仮伝票まで・承認は人、反対仕訳、外部テキストはデータとしてのみ扱う）">
+<meta name="description" content="会計 SaaS Digits が 2026-10-13 に出した Write MCP の分析。エージェントが帳簿を直し、締めた期間の修正は管理者の承認後に転記される Locked Periods、QuickBooks・Xero・NetSuite などとの統制位置の比較、ERP ベンダー向け設計チェックリストを収める。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/news-20261014-ledger-write-mcp/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/news-20261014-ledger-write-mcp/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="帳簿に書くエージェント — Digits Write MCPと「締め期間ロック」という答え">
-<meta property="og:description" content="会計SaaSのDigitsが2026-10-13にWrite MCPを公開した。4月21日に「設計上読み取り専用」として始めた無料MCPサーバーを半年で書き込みまで広げ、顧客が持ち込むエージェント（Claude・ChatGPT・Cursorなど）が取引（再分類・分割行・仕訳作成）・買掛・売掛・勘定科目表を修正できる。安全装置はユーザー権限の継承とLocked Periodsで、締めた期間に触れる修正はレビューキューで管理者が承認してから転記され（ロックは過去の月へ連鎖）、開いている期間は即時反映される。警告ポップアップや共有パスワード（QuickBooksの締め日パスワード）はエージェントを止められないというのが同社の主張で、安全性の主張はすべてプレスリリースのみ。業界比較 — QuickBooks公式オープンソースは既定で読み書き可（統制はクライアント任せ）、Xeroのオープンソース版は請求書・手動仕訳・支払いまで書けてホスト型接続は読み取り専用、NetSuite AI Connectorはロール権限に置き管理者ロールの接続を拒否、Dynamics 365 ERP MCPはデータエンティティのCRUDにロールセキュリティ・Coworkの事前要約承認・外部エージェントの呼び出しごとに0.1 Copilot Credit、SAP・Sage Intacctの財務書き込みは未確認、Douzone Bizon ONE AI PEはMCPベースの連携に権限確認・実行履歴 — 統制の置き場所はクライアント・ロール・帳簿の三つに分かれる。残る五つの問い（開いている期間のレビューなしの書き込み、エージェントの識別、職務分掌と金額基準、取り消しと証跡、請求書の中のプロンプトインジェクション）、PCAOBにAI専用基準がないという実務解説、ERPベンダー向けの設計チェックリスト（仮伝票まで・承認は人、反対仕訳、外部テキストはデータとしてのみ扱う）">
+<meta property="og:description" content="会計 SaaS Digits が 2026-10-13 に出した Write MCP の分析。エージェントが帳簿を直し、締めた期間の修正は管理者の承認後に転記される Locked Periods、QuickBooks・Xero・NetSuite などとの統制位置の比較、ERP ベンダー向け設計チェックリストを収める。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/news-20261014-ledger-write-mcp/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="帳簿に書くエージェント — Digits Write MCPと「締め期間ロック」という答え">
-<meta name="twitter:description" content="会計SaaSのDigitsが2026-10-13にWrite MCPを公開した。4月21日に「設計上読み取り専用」として始めた無料MCPサーバーを半年で書き込みまで広げ、顧客が持ち込むエージェント（Claude・ChatGPT・Cursorなど）が取引（再分類・分割行・仕訳作成）・買掛・売掛・勘定科目表を修正できる。安全装置はユーザー権限の継承とLocked Periodsで、締めた期間に触れる修正はレビューキューで管理者が承認してから転記され（ロックは過去の月へ連鎖）、開いている期間は即時反映される。警告ポップアップや共有パスワード（QuickBooksの締め日パスワード）はエージェントを止められないというのが同社の主張で、安全性の主張はすべてプレスリリースのみ。業界比較 — QuickBooks公式オープンソースは既定で読み書き可（統制はクライアント任せ）、Xeroのオープンソース版は請求書・手動仕訳・支払いまで書けてホスト型接続は読み取り専用、NetSuite AI Connectorはロール権限に置き管理者ロールの接続を拒否、Dynamics 365 ERP MCPはデータエンティティのCRUDにロールセキュリティ・Coworkの事前要約承認・外部エージェントの呼び出しごとに0.1 Copilot Credit、SAP・Sage Intacctの財務書き込みは未確認、Douzone Bizon ONE AI PEはMCPベースの連携に権限確認・実行履歴 — 統制の置き場所はクライアント・ロール・帳簿の三つに分かれる。残る五つの問い（開いている期間のレビューなしの書き込み、エージェントの識別、職務分掌と金額基準、取り消しと証跡、請求書の中のプロンプトインジェクション）、PCAOBにAI専用基準がないという実務解説、ERPベンダー向けの設計チェックリスト（仮伝票まで・承認は人、反対仕訳、外部テキストはデータとしてのみ扱う）">
+<meta name="twitter:description" content="会計 SaaS Digits が 2026-10-13 に出した Write MCP の分析。エージェントが帳簿を直し、締めた期間の修正は管理者の承認後に転記される Locked Periods、QuickBooks・Xero・NetSuite などとの統制位置の比較、ERP ベンダー向け設計チェックリストを収める。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "帳簿に書くエージェント — Digits Write MCPと「締め期間ロック」という答え",
- "description": "会計SaaSのDigitsが2026-10-13にWrite MCPを公開した。4月21日に「設計上読み取り専用」として始めた無料MCPサーバーを半年で書き込みまで広げ、顧客が持ち込むエージェント（Claude・ChatGPT・Cursorなど）が取引（再分類・分割行・仕訳作成）・買掛・売掛・勘定科目表を修正できる。安全装置はユーザー権限の継承とLocked Periodsで、締めた期間に触れる修正はレビューキューで管理者が承認してから転記され（ロックは過去の月へ連鎖）、開いている期間は即時反映される。警告ポップアップや共有パスワード（QuickBooksの締め日パスワード）はエージェントを止められないというのが同社の主張で、安全性の主張はすべてプレスリリースのみ。業界比較 — QuickBooks公式オープンソースは既定で読み書き可（統制はクライアント任せ）、Xeroのオープンソース版は請求書・手動仕訳・支払いまで書けてホスト型接続は読み取り専用、NetSuite AI Connectorはロール権限に置き管理者ロールの接続を拒否、Dynamics 365 ERP MCPはデータエンティティのCRUDにロールセキュリティ・Coworkの事前要約承認・外部エージェントの呼び出しごとに0.1 Copilot Credit、SAP・Sage Intacctの財務書き込みは未確認、Douzone Bizon ONE AI PEはMCPベースの連携に権限確認・実行履歴 — 統制の置き場所はクライアント・ロール・帳簿の三つに分かれる。残る五つの問い（開いている期間のレビューなしの書き込み、エージェントの識別、職務分掌と金額基準、取り消しと証跡、請求書の中のプロンプトインジェクション）、PCAOBにAI専用基準がないという実務解説、ERPベンダー向けの設計チェックリスト（仮伝票まで・承認は人、反対仕訳、外部テキストはデータとしてのみ扱う）",
+ "description": "会計 SaaS Digits が 2026-10-13 に出した Write MCP の分析。エージェントが帳簿を直し、締めた期間の修正は管理者の承認後に転記される Locked Periods、QuickBooks・Xero・NetSuite などとの統制位置の比較、ERP ベンダー向け設計チェックリストを収める。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/news-20261014-ledger-write-mcp/",
  "mainEntityOfPage": "https://dewytear.github.io/#!news-20261014-ledger-write-mcp",

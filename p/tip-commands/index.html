@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>명령어 20선 — 시작·작업·리뷰·실행 순서로 익히는 슬래시 명령어</title>
-<meta name="description" content="Claude Code의 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠, 각각 무엇을 하는지와 그대로 따라 칠 수 있는 예제를 붙인 실용 정리. 시작 묶음은 /init(CLAUDE.md 생성, 200줄 이하 권장)·/model(줄임 이름과 opusplan)·/effort(다섯 단계, 최신 모델 기본값 medium, 버그 수정엔 high)·/advisor(더 강한 모델의 조언, 실험 기능)·/context(/compact와 /clear의 구분)를, 작업 중 묶음은 /btw(이력에 남지 않는 곁가지 질문, 도구 없음)·/background·/fork(워크트리 격리)·/tasks·/resume을, 리뷰 묶음은 /diff·/code-review(--fix·--comment·ultra)·/security-review·/autofix-pr·/insights(작업 습관 보고서)를, 실행 묶음은 /run·/verify(/run-skill-generator로 실행 절차 기록)·/claude-in-chrome·/debug(/doctor와 구분)·/claude-api를 다룬다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)와, 백그라운드 세션 열 개가 한도를 약 열 배 빨리 쓴다는 주의를 덧붙였다. 모든 동작은 2026-11-24 공식 문서로 확인했다">
+<meta name="description" content="Claude Code 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠 각각 무엇을 하는지와 따라 칠 수 있는 예제를 붙였다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)도 골랐다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/tip-commands/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/tip-commands/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="명령어 20선 — 시작·작업·리뷰·실행 순서로 익히는 슬래시 명령어">
-<meta property="og:description" content="Claude Code의 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠, 각각 무엇을 하는지와 그대로 따라 칠 수 있는 예제를 붙인 실용 정리. 시작 묶음은 /init(CLAUDE.md 생성, 200줄 이하 권장)·/model(줄임 이름과 opusplan)·/effort(다섯 단계, 최신 모델 기본값 medium, 버그 수정엔 high)·/advisor(더 강한 모델의 조언, 실험 기능)·/context(/compact와 /clear의 구분)를, 작업 중 묶음은 /btw(이력에 남지 않는 곁가지 질문, 도구 없음)·/background·/fork(워크트리 격리)·/tasks·/resume을, 리뷰 묶음은 /diff·/code-review(--fix·--comment·ultra)·/security-review·/autofix-pr·/insights(작업 습관 보고서)를, 실행 묶음은 /run·/verify(/run-skill-generator로 실행 절차 기록)·/claude-in-chrome·/debug(/doctor와 구분)·/claude-api를 다룬다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)와, 백그라운드 세션 열 개가 한도를 약 열 배 빨리 쓴다는 주의를 덧붙였다. 모든 동작은 2026-11-24 공식 문서로 확인했다">
+<meta property="og:description" content="Claude Code 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠 각각 무엇을 하는지와 따라 칠 수 있는 예제를 붙였다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)도 골랐다.">
 <meta property="og:url" content="https://dewytear.github.io/p/tip-commands/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="명령어 20선 — 시작·작업·리뷰·실행 순서로 익히는 슬래시 명령어">
-<meta name="twitter:description" content="Claude Code의 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠, 각각 무엇을 하는지와 그대로 따라 칠 수 있는 예제를 붙인 실용 정리. 시작 묶음은 /init(CLAUDE.md 생성, 200줄 이하 권장)·/model(줄임 이름과 opusplan)·/effort(다섯 단계, 최신 모델 기본값 medium, 버그 수정엔 high)·/advisor(더 강한 모델의 조언, 실험 기능)·/context(/compact와 /clear의 구분)를, 작업 중 묶음은 /btw(이력에 남지 않는 곁가지 질문, 도구 없음)·/background·/fork(워크트리 격리)·/tasks·/resume을, 리뷰 묶음은 /diff·/code-review(--fix·--comment·ultra)·/security-review·/autofix-pr·/insights(작업 습관 보고서)를, 실행 묶음은 /run·/verify(/run-skill-generator로 실행 절차 기록)·/claude-in-chrome·/debug(/doctor와 구분)·/claude-api를 다룬다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)와, 백그라운드 세션 열 개가 한도를 약 열 배 빨리 쓴다는 주의를 덧붙였다. 모든 동작은 2026-11-24 공식 문서로 확인했다">
+<meta name="twitter:description" content="Claude Code 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠 각각 무엇을 하는지와 따라 칠 수 있는 예제를 붙였다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)도 골랐다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "명령어 20선 — 시작·작업·리뷰·실행 순서로 익히는 슬래시 명령어",
- "description": "Claude Code의 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠, 각각 무엇을 하는지와 그대로 따라 칠 수 있는 예제를 붙인 실용 정리. 시작 묶음은 /init(CLAUDE.md 생성, 200줄 이하 권장)·/model(줄임 이름과 opusplan)·/effort(다섯 단계, 최신 모델 기본값 medium, 버그 수정엔 high)·/advisor(더 강한 모델의 조언, 실험 기능)·/context(/compact와 /clear의 구분)를, 작업 중 묶음은 /btw(이력에 남지 않는 곁가지 질문, 도구 없음)·/background·/fork(워크트리 격리)·/tasks·/resume을, 리뷰 묶음은 /diff·/code-review(--fix·--comment·ultra)·/security-review·/autofix-pr·/insights(작업 습관 보고서)를, 실행 묶음은 /run·/verify(/run-skill-generator로 실행 절차 기록)·/claude-in-chrome·/debug(/doctor와 구분)·/claude-api를 다룬다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)와, 백그라운드 세션 열 개가 한도를 약 열 배 빨리 쓴다는 주의를 덧붙였다. 모든 동작은 2026-11-24 공식 문서로 확인했다",
+ "description": "Claude Code 슬래시 명령어 20개를 쓰는 순서대로 네 묶음(시작·작업 중·리뷰·실행과 검증)으로 나눠 각각 무엇을 하는지와 따라 칠 수 있는 예제를 붙였다. 처음 쓰는 사람을 위한 네 개(/init → /run → /code-review → /verify)도 골랐다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/tip-commands/",
  "mainEntityOfPage": "https://dewytear.github.io/#!tip-commands",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP 서버가 주는 스킬 — Skills over MCP의 구조·쓰는 법·승인과 보안</title>
-<meta name="description" content="2026년 11월 24일 공개 베타로 나온 Skills over MCP를 발표문·Claude Code 문서·MCP 확장 명세를 직접 읽고 도식 4개·표 10개·예제로 정리한 문서. MCP 서버가 도구와 함께 쓰는 법(스킬)을 실어 보내며, 사용자가 따로 설치할 것 없이 서버와 함께 갱신되고 계정·조직별로 다른 스킬도 줄 수 있다(Shopify·HubSpot·Atlassian 사례). 규약은 확장 io.modelcontextprotocol/skills(기본 규약 2026-07-28 이상)로, 스킬 파일을 skill:// 리소스로 내주고 skills/list·skills/get이 프론트매터와 전체 파일 목록·SHA-256 해시를 돌려주며, 본문은 불러올 때만 가져오는 것이 의무다. Claude Code v2.1.331 이상에서 서버:스킬 이름으로 부르고, 로컬 스킬과 달리 allowed-tools·hooks·model 등 프론트매터와 ! 명령·@ 참조·변수 치환이 꺼진다. 승인은 네 갈래(deny 차단, ask 매번, auto 모드는 분류기가 스킬을 읽지 않고 판단, 수동 모드는 프롬프트와 &#x27;이 버전 허용&#x27;)이고 서버 단위 권한 규칙과 조직 스위치(disableDirectMcpSkills, Restrict to Ask/Blocked)를 표로 실었다. 명세의 보안 의무(신뢰하지 않는 입력, 출처 표시, 말없는 실행 금지, 출처 서버 안의 읽기, 이름 충돌, 해시는 신뢰 근거가 아님), Anthropic 스캔의 범위와 한도(텍스트 100KB·스킬 400KB·서버당 100개), v2.1.332의 PreSkillShellCommand 훅, 함께 나온 Tasks·Elicitation(정식)·File Uploads(예정), MCP SDK 누적 50억·월 7억 다운로드, 서버 도입 전 점검표와 문제 해결 표를 담았다">
+<meta name="description" content="2026년 11월 24일 공개 베타로 나온 Skills over MCP 해설. MCP 서버가 도구와 함께 스킬을 실어 보내는 확장 규약(skill:// 리소스, skills/list·skills/get), Claude Code에서 부르는 법, 네 갈래 승인과 보안 의무를 정리한다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/skl-mcp-skills/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/skl-mcp-skills/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="MCP 서버가 주는 스킬 — Skills over MCP의 구조·쓰는 법·승인과 보안">
-<meta property="og:description" content="2026년 11월 24일 공개 베타로 나온 Skills over MCP를 발표문·Claude Code 문서·MCP 확장 명세를 직접 읽고 도식 4개·표 10개·예제로 정리한 문서. MCP 서버가 도구와 함께 쓰는 법(스킬)을 실어 보내며, 사용자가 따로 설치할 것 없이 서버와 함께 갱신되고 계정·조직별로 다른 스킬도 줄 수 있다(Shopify·HubSpot·Atlassian 사례). 규약은 확장 io.modelcontextprotocol/skills(기본 규약 2026-07-28 이상)로, 스킬 파일을 skill:// 리소스로 내주고 skills/list·skills/get이 프론트매터와 전체 파일 목록·SHA-256 해시를 돌려주며, 본문은 불러올 때만 가져오는 것이 의무다. Claude Code v2.1.331 이상에서 서버:스킬 이름으로 부르고, 로컬 스킬과 달리 allowed-tools·hooks·model 등 프론트매터와 ! 명령·@ 참조·변수 치환이 꺼진다. 승인은 네 갈래(deny 차단, ask 매번, auto 모드는 분류기가 스킬을 읽지 않고 판단, 수동 모드는 프롬프트와 &#x27;이 버전 허용&#x27;)이고 서버 단위 권한 규칙과 조직 스위치(disableDirectMcpSkills, Restrict to Ask/Blocked)를 표로 실었다. 명세의 보안 의무(신뢰하지 않는 입력, 출처 표시, 말없는 실행 금지, 출처 서버 안의 읽기, 이름 충돌, 해시는 신뢰 근거가 아님), Anthropic 스캔의 범위와 한도(텍스트 100KB·스킬 400KB·서버당 100개), v2.1.332의 PreSkillShellCommand 훅, 함께 나온 Tasks·Elicitation(정식)·File Uploads(예정), MCP SDK 누적 50억·월 7억 다운로드, 서버 도입 전 점검표와 문제 해결 표를 담았다">
+<meta property="og:description" content="2026년 11월 24일 공개 베타로 나온 Skills over MCP 해설. MCP 서버가 도구와 함께 스킬을 실어 보내는 확장 규약(skill:// 리소스, skills/list·skills/get), Claude Code에서 부르는 법, 네 갈래 승인과 보안 의무를 정리한다.">
 <meta property="og:url" content="https://dewytear.github.io/p/skl-mcp-skills/">
 <meta property="og:image" content="https://dewytear.github.io/assets/ai/claude/code/skill/skl-mcp-skills/hero.webp">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MCP 서버가 주는 스킬 — Skills over MCP의 구조·쓰는 법·승인과 보안">
-<meta name="twitter:description" content="2026년 11월 24일 공개 베타로 나온 Skills over MCP를 발표문·Claude Code 문서·MCP 확장 명세를 직접 읽고 도식 4개·표 10개·예제로 정리한 문서. MCP 서버가 도구와 함께 쓰는 법(스킬)을 실어 보내며, 사용자가 따로 설치할 것 없이 서버와 함께 갱신되고 계정·조직별로 다른 스킬도 줄 수 있다(Shopify·HubSpot·Atlassian 사례). 규약은 확장 io.modelcontextprotocol/skills(기본 규약 2026-07-28 이상)로, 스킬 파일을 skill:// 리소스로 내주고 skills/list·skills/get이 프론트매터와 전체 파일 목록·SHA-256 해시를 돌려주며, 본문은 불러올 때만 가져오는 것이 의무다. Claude Code v2.1.331 이상에서 서버:스킬 이름으로 부르고, 로컬 스킬과 달리 allowed-tools·hooks·model 등 프론트매터와 ! 명령·@ 참조·변수 치환이 꺼진다. 승인은 네 갈래(deny 차단, ask 매번, auto 모드는 분류기가 스킬을 읽지 않고 판단, 수동 모드는 프롬프트와 &#x27;이 버전 허용&#x27;)이고 서버 단위 권한 규칙과 조직 스위치(disableDirectMcpSkills, Restrict to Ask/Blocked)를 표로 실었다. 명세의 보안 의무(신뢰하지 않는 입력, 출처 표시, 말없는 실행 금지, 출처 서버 안의 읽기, 이름 충돌, 해시는 신뢰 근거가 아님), Anthropic 스캔의 범위와 한도(텍스트 100KB·스킬 400KB·서버당 100개), v2.1.332의 PreSkillShellCommand 훅, 함께 나온 Tasks·Elicitation(정식)·File Uploads(예정), MCP SDK 누적 50억·월 7억 다운로드, 서버 도입 전 점검표와 문제 해결 표를 담았다">
+<meta name="twitter:description" content="2026년 11월 24일 공개 베타로 나온 Skills over MCP 해설. MCP 서버가 도구와 함께 스킬을 실어 보내는 확장 규약(skill:// 리소스, skills/list·skills/get), Claude Code에서 부르는 법, 네 갈래 승인과 보안 의무를 정리한다.">
 <meta name="twitter:image" content="https://dewytear.github.io/assets/ai/claude/code/skill/skl-mcp-skills/hero.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "MCP 서버가 주는 스킬 — Skills over MCP의 구조·쓰는 법·승인과 보안",
- "description": "2026년 11월 24일 공개 베타로 나온 Skills over MCP를 발표문·Claude Code 문서·MCP 확장 명세를 직접 읽고 도식 4개·표 10개·예제로 정리한 문서. MCP 서버가 도구와 함께 쓰는 법(스킬)을 실어 보내며, 사용자가 따로 설치할 것 없이 서버와 함께 갱신되고 계정·조직별로 다른 스킬도 줄 수 있다(Shopify·HubSpot·Atlassian 사례). 규약은 확장 io.modelcontextprotocol/skills(기본 규약 2026-07-28 이상)로, 스킬 파일을 skill:// 리소스로 내주고 skills/list·skills/get이 프론트매터와 전체 파일 목록·SHA-256 해시를 돌려주며, 본문은 불러올 때만 가져오는 것이 의무다. Claude Code v2.1.331 이상에서 서버:스킬 이름으로 부르고, 로컬 스킬과 달리 allowed-tools·hooks·model 등 프론트매터와 ! 명령·@ 참조·변수 치환이 꺼진다. 승인은 네 갈래(deny 차단, ask 매번, auto 모드는 분류기가 스킬을 읽지 않고 판단, 수동 모드는 프롬프트와 '이 버전 허용')이고 서버 단위 권한 규칙과 조직 스위치(disableDirectMcpSkills, Restrict to Ask/Blocked)를 표로 실었다. 명세의 보안 의무(신뢰하지 않는 입력, 출처 표시, 말없는 실행 금지, 출처 서버 안의 읽기, 이름 충돌, 해시는 신뢰 근거가 아님), Anthropic 스캔의 범위와 한도(텍스트 100KB·스킬 400KB·서버당 100개), v2.1.332의 PreSkillShellCommand 훅, 함께 나온 Tasks·Elicitation(정식)·File Uploads(예정), MCP SDK 누적 50억·월 7억 다운로드, 서버 도입 전 점검표와 문제 해결 표를 담았다",
+ "description": "2026년 11월 24일 공개 베타로 나온 Skills over MCP 해설. MCP 서버가 도구와 함께 스킬을 실어 보내는 확장 규약(skill:// 리소스, skills/list·skills/get), Claude Code에서 부르는 법, 네 갈래 승인과 보안 의무를 정리한다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/skl-mcp-skills/",
  "mainEntityOfPage": "https://dewytear.github.io/#!skl-mcp-skills",

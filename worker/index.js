@@ -32,6 +32,8 @@
  * 작정하고 `curl`을 도는 사람은 못 막는다. 그건 이 설계의 알려진 한계다.
  */
 
+import { handleMcp } from './mcp.js';
+
 const ALLOWED_ORIGINS = [
     'https://dewytear.github.io',
     'http://127.0.0.1:8799',   // 로컬 검증 하네스
@@ -250,6 +252,11 @@ export default {
     async fetch(request, env) {
         const origin = request.headers.get('Origin') || '';
         const url = new URL(request.url);
+
+        // 위키 MCP 서버(읽기 전용) — 좋아요·조회수 계층과 완전히 분리돼 있다.
+        // D1을 쓰지 않고 Origin 허용목록도 적용하지 않는다(MCP 클라이언트는 브라우저가
+        // 아니라 Origin이 없거나 제각각이다). 자세한 것은 worker/mcp.js 머리말.
+        if (url.pathname === '/mcp') return handleMcp(request);
 
         if (request.method === 'OPTIONS') {
             return new Response(null, { status: 204, headers: cors(origin) });

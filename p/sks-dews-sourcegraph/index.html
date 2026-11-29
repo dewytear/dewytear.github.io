@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dews-sourcegraph — 사내 코드 검색을 Claude에게 넘기는 스킬</title>
-<meta name="description" content="사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬. 비공개 인스턴스는 익명 접근이 401로 막혀 일반 웹 조회 도구로는 아무것도 못 읽는데, 이 스킬은 설치된 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용한다 — 개발자도구로 쿠키를 복사하는 절차가 없다. 캐시 브라우저를 쓰지 않는 이유(보안 에이전트가 ms-playwright 실행 파일을 차단하는 사내 PC에서 멈춤), 프로젝트 루트에 .claude 병합 + SourceGraph.md 세 줄 + npm install 로 끝나는 설치, Sourcegraph 표준 쿼리 문법, 그리고 로컬 우선 원칙과 [SG repo/파일:라인] 인용 규약을 담았다. 자격증명·세션 캐시 커밋 금지와 로그인 실패 시 재시도 금지(계정 잠금)를 함께 못 박았고, 조직 정보를 제거한 일반화 zip을 받을 수 있다">
+<meta name="description" content="사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬 dews-sourcegraph. 익명 접근이 401로 막힌 인스턴스에 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용하며, 설치법과 쿼리 문법, 금지 사항을 담았다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/sks-dews-sourcegraph/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/sks-dews-sourcegraph/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="dews-sourcegraph — 사내 코드 검색을 Claude에게 넘기는 스킬">
-<meta property="og:description" content="사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬. 비공개 인스턴스는 익명 접근이 401로 막혀 일반 웹 조회 도구로는 아무것도 못 읽는데, 이 스킬은 설치된 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용한다 — 개발자도구로 쿠키를 복사하는 절차가 없다. 캐시 브라우저를 쓰지 않는 이유(보안 에이전트가 ms-playwright 실행 파일을 차단하는 사내 PC에서 멈춤), 프로젝트 루트에 .claude 병합 + SourceGraph.md 세 줄 + npm install 로 끝나는 설치, Sourcegraph 표준 쿼리 문법, 그리고 로컬 우선 원칙과 [SG repo/파일:라인] 인용 규약을 담았다. 자격증명·세션 캐시 커밋 금지와 로그인 실패 시 재시도 금지(계정 잠금)를 함께 못 박았고, 조직 정보를 제거한 일반화 zip을 받을 수 있다">
+<meta property="og:description" content="사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬 dews-sourcegraph. 익명 접근이 401로 막힌 인스턴스에 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용하며, 설치법과 쿼리 문법, 금지 사항을 담았다.">
 <meta property="og:url" content="https://dewytear.github.io/p/sks-dews-sourcegraph/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="dews-sourcegraph — 사내 코드 검색을 Claude에게 넘기는 스킬">
-<meta name="twitter:description" content="사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬. 비공개 인스턴스는 익명 접근이 401로 막혀 일반 웹 조회 도구로는 아무것도 못 읽는데, 이 스킬은 설치된 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용한다 — 개발자도구로 쿠키를 복사하는 절차가 없다. 캐시 브라우저를 쓰지 않는 이유(보안 에이전트가 ms-playwright 실행 파일을 차단하는 사내 PC에서 멈춤), 프로젝트 루트에 .claude 병합 + SourceGraph.md 세 줄 + npm install 로 끝나는 설치, Sourcegraph 표준 쿼리 문법, 그리고 로컬 우선 원칙과 [SG repo/파일:라인] 인용 규약을 담았다. 자격증명·세션 캐시 커밋 금지와 로그인 실패 시 재시도 금지(계정 잠금)를 함께 못 박았고, 조직 정보를 제거한 일반화 zip을 받을 수 있다">
+<meta name="twitter:description" content="사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬 dews-sourcegraph. 익명 접근이 401로 막힌 인스턴스에 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용하며, 설치법과 쿼리 문법, 금지 사항을 담았다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "dews-sourcegraph — 사내 코드 검색을 Claude에게 넘기는 스킬",
- "description": "사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬. 비공개 인스턴스는 익명 접근이 401로 막혀 일반 웹 조회 도구로는 아무것도 못 읽는데, 이 스킬은 설치된 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용한다 — 개발자도구로 쿠키를 복사하는 절차가 없다. 캐시 브라우저를 쓰지 않는 이유(보안 에이전트가 ms-playwright 실행 파일을 차단하는 사내 PC에서 멈춤), 프로젝트 루트에 .claude 병합 + SourceGraph.md 세 줄 + npm install 로 끝나는 설치, Sourcegraph 표준 쿼리 문법, 그리고 로컬 우선 원칙과 [SG repo/파일:라인] 인용 규약을 담았다. 자격증명·세션 캐시 커밋 금지와 로그인 실패 시 재시도 금지(계정 잠금)를 함께 못 박았고, 조직 정보를 제거한 일반화 zip을 받을 수 있다",
+ "description": "사내 SourceGraph 인스턴스를 Claude Code가 직접 질의하게 만드는 스킬 dews-sourcegraph. 익명 접근이 401로 막힌 인스턴스에 Edge·Chrome으로 폼 로그인을 1회 자동 수행하고 세션을 캐시해 재사용하며, 설치법과 쿼리 문법, 금지 사항을 담았다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/sks-dews-sourcegraph/",
  "mainEntityOfPage": "https://dewytear.github.io/#!sks-dews-sourcegraph",

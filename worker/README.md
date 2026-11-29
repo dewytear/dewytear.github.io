@@ -214,3 +214,32 @@ D1은 `ON CONFLICT DO UPDATE SET n = n + 1` 한 문장으로 원자적이다.
 수집 없음"이라는 약속을 그대로 지킬 수 있다. 방어는 그 약속을 깨지 않는 선까지만
 한다 — Origin 허용목록, 문서 이름 정규식, 그리고 어디에도 쓰지 않는 아이솔레이트
 메모리 스로틀.
+
+---
+
+## 같은 Worker의 다른 경로 — 위키 MCP 서버 (`/mcp`)
+
+2026-11-29부터 이 Worker는 `POST /mcp`로 **읽기 전용 MCP 서버**도 겸한다. 좋아요·조회수
+계층과는 코드도 데이터도 섞이지 않는다 — D1을 쓰지 않고, 위키가 발행하는 정적 파일
+(`data/knowledge-graph.json` 등)을 가져와 답한다. 소스는 `worker/mcp.js` 한 파일이다.
+
+| 무엇 | 어디 |
+|---|---|
+| 도구 4개·규약 처리 | `worker/mcp.js` |
+| 스킬 원본 | `worker/skills/<이름>/SKILL.md` |
+| 스킬 번들(생성물) | `worker/skills.generated.js` ← `python3 tools/build_mcp_skills.py` |
+| 계약 검사 | `node tools/check_mcp.mjs` (CI `mcp-contract` 잡, 네트워크 불필요) |
+
+**스킬을 고쳤다면** `python3 tools/build_mcp_skills.py`로 번들을 다시 만든다. 안 만들면
+`check_all`의 `mcp skills chk`가 막는다 — 서버가 옛 글을 옛 다이제스트로 내주는 사고를 막기 위해서다.
+
+**배포 뒤 확인**(사람 손이 필요한 유일한 단계 — 클라우드 세션에서는 MCP 스킬이 지원되지 않는다):
+
+```
+claude mcp add --transport http wiki https://dewytear-wiki.youngjinkwak-5ee.workers.dev/mcp
+```
+
+Claude Code에서 `/mcp`를 열어 `wiki` 서버에 **Protocol** 줄이 뜨는지, `/skills`에
+`wiki:cite-wiki`·`wiki:traverse-graph`가 보이는지 본다. 도구만 보이고 스킬이 없으면
+클라이언트가 Skills 확장(베타)을 아직 켜지 않은 것이다 — 서버 쪽 문제는 아니다.
+

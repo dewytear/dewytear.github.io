@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ハーネスがスコアを動かす証拠 — Microsoft の白書と RHO・HarnessPro 研究を重ねて読む</title>
-<meta name="description" content="2026年後半に「ハーネスが結果を左右する」という主張が数値付きで出た三つの資料を一か所に並べる。Microsoft の11月9日の白書は同じモデル・同じタスクのままハーネスだけを替え、通過率が GPT-5.5 Chat で10.8ポイント、Claude Opus 4.8 で22.1ポイント上がり、モデル交換はほとんど効かなかったと報告する — ツール失敗後の再試行84~91%対7%未満、呼び出し約2倍なのにキャッシュ（入力の83~88%）で入力費用15~21%減。学界の RHO（香港城市大学・Microsoft Research Asia、EMNLP 2026 Findings）は正解ラベルなしに過去の軌跡だけでコアセット選択・グループロールアウト・自己選好選択の三段階を回し SWE-Bench Pro 59%→78% を出し、後続の HarnessPro はそのループを再帰で回して費用を第二の軸に入れ、パレートフロンティアからライト・ミディアム・ヘビーの三ハーネスを選ぶ（RHO 比ヘビー +2.0pt・費用 -26%、ミディアム -1pt・費用 -53%）。リポジトリを取得して進化したハーネスの実体（プロファイル選択器・呼び出し予算・出力圧縮・機能無効化・検証スクリプト）を確認し、清華大学の所属は報道にしかないため断定しなかった。反対の証拠である Scaffold Effect（トークン40倍差、通過率0~8pt）と並べ、通過率とトークンを併せて報告すべきだという結論を記す">
+<meta name="description" content="ハーネスが結果を左右するという主張を数値で示した 2026年後半の資料三つを重ねて読む。Microsoft の白書（ハーネスだけを替えて通過率が 10.8・22.1 ポイント上昇）、RHO（SWE-Bench Pro 59%→78%）、HarnessPro を反対の証拠 Scaffold Effect と並べる。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/hns-evidence/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/hns-evidence/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="ハーネスがスコアを動かす証拠 — Microsoft の白書と RHO・HarnessPro 研究を重ねて読む">
-<meta property="og:description" content="2026年後半に「ハーネスが結果を左右する」という主張が数値付きで出た三つの資料を一か所に並べる。Microsoft の11月9日の白書は同じモデル・同じタスクのままハーネスだけを替え、通過率が GPT-5.5 Chat で10.8ポイント、Claude Opus 4.8 で22.1ポイント上がり、モデル交換はほとんど効かなかったと報告する — ツール失敗後の再試行84~91%対7%未満、呼び出し約2倍なのにキャッシュ（入力の83~88%）で入力費用15~21%減。学界の RHO（香港城市大学・Microsoft Research Asia、EMNLP 2026 Findings）は正解ラベルなしに過去の軌跡だけでコアセット選択・グループロールアウト・自己選好選択の三段階を回し SWE-Bench Pro 59%→78% を出し、後続の HarnessPro はそのループを再帰で回して費用を第二の軸に入れ、パレートフロンティアからライト・ミディアム・ヘビーの三ハーネスを選ぶ（RHO 比ヘビー +2.0pt・費用 -26%、ミディアム -1pt・費用 -53%）。リポジトリを取得して進化したハーネスの実体（プロファイル選択器・呼び出し予算・出力圧縮・機能無効化・検証スクリプト）を確認し、清華大学の所属は報道にしかないため断定しなかった。反対の証拠である Scaffold Effect（トークン40倍差、通過率0~8pt）と並べ、通過率とトークンを併せて報告すべきだという結論を記す">
+<meta property="og:description" content="ハーネスが結果を左右するという主張を数値で示した 2026年後半の資料三つを重ねて読む。Microsoft の白書（ハーネスだけを替えて通過率が 10.8・22.1 ポイント上昇）、RHO（SWE-Bench Pro 59%→78%）、HarnessPro を反対の証拠 Scaffold Effect と並べる。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/hns-evidence/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ハーネスがスコアを動かす証拠 — Microsoft の白書と RHO・HarnessPro 研究を重ねて読む">
-<meta name="twitter:description" content="2026年後半に「ハーネスが結果を左右する」という主張が数値付きで出た三つの資料を一か所に並べる。Microsoft の11月9日の白書は同じモデル・同じタスクのままハーネスだけを替え、通過率が GPT-5.5 Chat で10.8ポイント、Claude Opus 4.8 で22.1ポイント上がり、モデル交換はほとんど効かなかったと報告する — ツール失敗後の再試行84~91%対7%未満、呼び出し約2倍なのにキャッシュ（入力の83~88%）で入力費用15~21%減。学界の RHO（香港城市大学・Microsoft Research Asia、EMNLP 2026 Findings）は正解ラベルなしに過去の軌跡だけでコアセット選択・グループロールアウト・自己選好選択の三段階を回し SWE-Bench Pro 59%→78% を出し、後続の HarnessPro はそのループを再帰で回して費用を第二の軸に入れ、パレートフロンティアからライト・ミディアム・ヘビーの三ハーネスを選ぶ（RHO 比ヘビー +2.0pt・費用 -26%、ミディアム -1pt・費用 -53%）。リポジトリを取得して進化したハーネスの実体（プロファイル選択器・呼び出し予算・出力圧縮・機能無効化・検証スクリプト）を確認し、清華大学の所属は報道にしかないため断定しなかった。反対の証拠である Scaffold Effect（トークン40倍差、通過率0~8pt）と並べ、通過率とトークンを併せて報告すべきだという結論を記す">
+<meta name="twitter:description" content="ハーネスが結果を左右するという主張を数値で示した 2026年後半の資料三つを重ねて読む。Microsoft の白書（ハーネスだけを替えて通過率が 10.8・22.1 ポイント上昇）、RHO（SWE-Bench Pro 59%→78%）、HarnessPro を反対の証拠 Scaffold Effect と並べる。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "ハーネスがスコアを動かす証拠 — Microsoft の白書と RHO・HarnessPro 研究を重ねて読む",
- "description": "2026年後半に「ハーネスが結果を左右する」という主張が数値付きで出た三つの資料を一か所に並べる。Microsoft の11月9日の白書は同じモデル・同じタスクのままハーネスだけを替え、通過率が GPT-5.5 Chat で10.8ポイント、Claude Opus 4.8 で22.1ポイント上がり、モデル交換はほとんど効かなかったと報告する — ツール失敗後の再試行84~91%対7%未満、呼び出し約2倍なのにキャッシュ（入力の83~88%）で入力費用15~21%減。学界の RHO（香港城市大学・Microsoft Research Asia、EMNLP 2026 Findings）は正解ラベルなしに過去の軌跡だけでコアセット選択・グループロールアウト・自己選好選択の三段階を回し SWE-Bench Pro 59%→78% を出し、後続の HarnessPro はそのループを再帰で回して費用を第二の軸に入れ、パレートフロンティアからライト・ミディアム・ヘビーの三ハーネスを選ぶ（RHO 比ヘビー +2.0pt・費用 -26%、ミディアム -1pt・費用 -53%）。リポジトリを取得して進化したハーネスの実体（プロファイル選択器・呼び出し予算・出力圧縮・機能無効化・検証スクリプト）を確認し、清華大学の所属は報道にしかないため断定しなかった。反対の証拠である Scaffold Effect（トークン40倍差、通過率0~8pt）と並べ、通過率とトークンを併せて報告すべきだという結論を記す",
+ "description": "ハーネスが結果を左右するという主張を数値で示した 2026年後半の資料三つを重ねて読む。Microsoft の白書（ハーネスだけを替えて通過率が 10.8・22.1 ポイント上昇）、RHO（SWE-Bench Pro 59%→78%）、HarnessPro を反対の証拠 Scaffold Effect と並べる。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/hns-evidence/",
  "mainEntityOfPage": "https://dewytear.github.io/#!hns-evidence",

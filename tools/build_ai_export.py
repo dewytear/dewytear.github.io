@@ -72,6 +72,9 @@ AI_CRAWLERS = [
 AI_TRAINING_TOKEN = '__usage_ai-training'
 
 
+# 위키 MCP 서버(worker/mcp.js) — 좋아요·조회수 Worker와 같은 배포본의 /mcp 경로.
+MCP_URL = 'https://dewytear-wiki.youngjinkwak-5ee.workers.dev/mcp'
+
 def _config():
     try:
         return json.load(open(os.path.join(ROOT, 'config.json'), encoding='utf-8'))
@@ -181,6 +184,7 @@ def build_graph():
             'name': d['name'],
             'title': d['title'],
             'summary': d['summary'],
+            **({'detail': d['detail']} if d.get('detail') else {}),
             'section': d['section'],
             'concepts': d['concepts'],
             'url': doc_url(d['name'], paths),
@@ -245,6 +249,9 @@ def build_llms():
                  % (BASE, snap_other.lstrip(', ')))
     lines.append('- [AI 순회 가이드](%sdocs/%s/ai/map/%s): 그래프를 어떻게 질의·순회·분석하는지의 '
                  '계약(노드·엣지·개념 조인·계층).' % (BASE, LANG, GUIDE_NAME))
+    lines.append('- MCP 서버(읽기 전용): `%s` — 도구 search_docs·get_doc·related_docs·list_sections와 '
+                 '스킬 cite-wiki·traverse-graph. 파일을 직접 fetch할 수 없는 에이전트는 이 서버를 연결한다 '
+                 '(MCP 2026-07-28, 이전 initialize 방식도 지원).' % MCP_URL)
     lines.append('- [지식 인덱스](%sdata/knowledge-index.%s.json) · [내비 트리](%slist) · '
                  '[문서 날짜](%sdata/doc-dates.json) · [Atom 피드](%sfeed.xml)'
                  % (BASE, LANG, BASE, BASE, BASE))

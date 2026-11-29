@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>上級 — 並列・自律・予約の8つ</title>
-<meta name="description" content="並列・自律・予約の上級のコツ8つ＋自己承認バイアス — claude --worktree で衝突なしの並列セッション、MCP の代わりに API 直接呼び出し（コンテキスト費用）、/loop・デスクトップ予約・クラウドのルーティンという予約の3階層、claude remote-control でスマホ遠隔操作、DB への自然言語クエリ、ultrathink と OMC の合意型 ralplan、settings.json の権限編集（auto モードのハードデナイ）、サブエージェント vs エージェントチーム（+OMC の team モード）。役割を分ける理由として自己承認（self-preference）バイアスを扱う — 自分の出力を見分ける能力と自己選好が線形に相関し、一つのエージェントの計画→実行→検証はそのバイアスがループになる。モデルを変えても同調とエコーチェンバーが残るため、計画者→設計者→検証者の差し戻し経路と、検証者に反論を担わせる二段構えが要る">
+<meta name="description" content="Claude Code の並列・自律・予約の上級のコツ 8 つ。claude --worktree の並列セッション、/loop・デスクトップ予約・クラウドのルーティンという予約の 3 階層、スマホ遠隔操作、サブエージェントとエージェントチームを扱い、役割を分ける理由である自己承認バイアスを説明する。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/tip-advanced/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/tip-advanced/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="上級 — 並列・自律・予約の8つ">
-<meta property="og:description" content="並列・自律・予約の上級のコツ8つ＋自己承認バイアス — claude --worktree で衝突なしの並列セッション、MCP の代わりに API 直接呼び出し（コンテキスト費用）、/loop・デスクトップ予約・クラウドのルーティンという予約の3階層、claude remote-control でスマホ遠隔操作、DB への自然言語クエリ、ultrathink と OMC の合意型 ralplan、settings.json の権限編集（auto モードのハードデナイ）、サブエージェント vs エージェントチーム（+OMC の team モード）。役割を分ける理由として自己承認（self-preference）バイアスを扱う — 自分の出力を見分ける能力と自己選好が線形に相関し、一つのエージェントの計画→実行→検証はそのバイアスがループになる。モデルを変えても同調とエコーチェンバーが残るため、計画者→設計者→検証者の差し戻し経路と、検証者に反論を担わせる二段構えが要る">
+<meta property="og:description" content="Claude Code の並列・自律・予約の上級のコツ 8 つ。claude --worktree の並列セッション、/loop・デスクトップ予約・クラウドのルーティンという予約の 3 階層、スマホ遠隔操作、サブエージェントとエージェントチームを扱い、役割を分ける理由である自己承認バイアスを説明する。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/tip-advanced/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="上級 — 並列・自律・予約の8つ">
-<meta name="twitter:description" content="並列・自律・予約の上級のコツ8つ＋自己承認バイアス — claude --worktree で衝突なしの並列セッション、MCP の代わりに API 直接呼び出し（コンテキスト費用）、/loop・デスクトップ予約・クラウドのルーティンという予約の3階層、claude remote-control でスマホ遠隔操作、DB への自然言語クエリ、ultrathink と OMC の合意型 ralplan、settings.json の権限編集（auto モードのハードデナイ）、サブエージェント vs エージェントチーム（+OMC の team モード）。役割を分ける理由として自己承認（self-preference）バイアスを扱う — 自分の出力を見分ける能力と自己選好が線形に相関し、一つのエージェントの計画→実行→検証はそのバイアスがループになる。モデルを変えても同調とエコーチェンバーが残るため、計画者→設計者→検証者の差し戻し経路と、検証者に反論を担わせる二段構えが要る">
+<meta name="twitter:description" content="Claude Code の並列・自律・予約の上級のコツ 8 つ。claude --worktree の並列セッション、/loop・デスクトップ予約・クラウドのルーティンという予約の 3 階層、スマホ遠隔操作、サブエージェントとエージェントチームを扱い、役割を分ける理由である自己承認バイアスを説明する。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "上級 — 並列・自律・予約の8つ",
- "description": "並列・自律・予約の上級のコツ8つ＋自己承認バイアス — claude --worktree で衝突なしの並列セッション、MCP の代わりに API 直接呼び出し（コンテキスト費用）、/loop・デスクトップ予約・クラウドのルーティンという予約の3階層、claude remote-control でスマホ遠隔操作、DB への自然言語クエリ、ultrathink と OMC の合意型 ralplan、settings.json の権限編集（auto モードのハードデナイ）、サブエージェント vs エージェントチーム（+OMC の team モード）。役割を分ける理由として自己承認（self-preference）バイアスを扱う — 自分の出力を見分ける能力と自己選好が線形に相関し、一つのエージェントの計画→実行→検証はそのバイアスがループになる。モデルを変えても同調とエコーチェンバーが残るため、計画者→設計者→検証者の差し戻し経路と、検証者に反論を担わせる二段構えが要る",
+ "description": "Claude Code の並列・自律・予約の上級のコツ 8 つ。claude --worktree の並列セッション、/loop・デスクトップ予約・クラウドのルーティンという予約の 3 階層、スマホ遠隔操作、サブエージェントとエージェントチームを扱い、役割を分ける理由である自己承認バイアスを説明する。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/tip-advanced/",
  "mainEntityOfPage": "https://dewytear.github.io/#!tip-advanced",

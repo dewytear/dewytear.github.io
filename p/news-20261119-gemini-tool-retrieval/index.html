@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자</title>
-<meta name="description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다">
+<meta name="description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval 정리. defer_loading: true인 도구는 이름과 설명만 싣고 스키마는 검색될 때만 불러오는 방식, 약 90% 감소 어림셈, Anthropic·OpenAI 비교를 다룬다.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자">
-<meta property="og:description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다">
+<meta property="og:description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval 정리. defer_loading: true인 도구는 이름과 설명만 싣고 스키마는 검색될 때만 불러오는 방식, 약 90% 감소 어림셈, Anthropic·OpenAI 비교를 다룬다.">
 <meta property="og:url" content="https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자">
-<meta name="twitter:description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다">
+<meta name="twitter:description" content="Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval 정리. defer_loading: true인 도구는 이름과 설명만 싣고 스키마는 검색될 때만 불러오는 방식, 약 90% 감소 어림셈, Anthropic·OpenAI 비교를 다룬다.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "Gemini API Tool Retrieval 한눈에 — 도구 설명서를 필요할 때만 꺼내는 세 번째 주자",
- "description": "Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval을 도식 5개·표 2개·예제 코드 4개로 정리한 기사. 도구 목록에 tool_search를 넣고 미뤄 둘 도구에 defer_loading: true를 붙이면, 요청에는 이름과 짧은 설명만 실리고(도구당 약 26토큰) 모델이 검색한 도구의 스키마만 불러온다. MCP 서버 단위로도 미룰 수 있고 검색·적재·호출은 interaction.steps에 남는다. 별도 요금은 없으나 불러온 스키마는 대화 끝까지 입력으로 과금되며 내릴 수 없다. 도구 100개 중 3개를 쓰는 요청을 설명서 평균 400토큰 가정으로 셈하면 40,000토큰 대 3,800토큰(약 90% 감소)이지만 검색 비용과 검색 실패는 빠진 어림셈이다. 안정된 도구 20개 미만이면 정적 적재, Interactions API(v1beta)·Gemini 3.6 이상 한정이라는 조건을 표로 실었다. Anthropic(2025년 11월, 도구 정의 85% 이상 감소, Opus 4에서 선택 정확도 49%→74%)과 OpenAI(2026년 3월, 전체 토큰 47% 감소)가 같은 defer_loading 플래그로 먼저 냈고 Google은 절감 수치를 공개하지 않았으며, 독립 시험(도구 4,027개에서 56~64%)은 검색 정확도가 여전히 과제임을 보여 준다. 지연 적재에서는 도구 이름과 설명이 곧 검색 품질이라는 점, 스킬의 점진적 공개와 같은 원리라는 점을 짚었다. Google 1차 자료를 직접 열지 못해 여러 해설이 일치하는 범위만 옮겼고 엇갈린 대목은 노트에 밝혔다",
+ "description": "Google이 2026년 11월 19일 Gemini API에 프리뷰로 넣은 Tool Retrieval 정리. defer_loading: true인 도구는 이름과 설명만 싣고 스키마는 검색될 때만 불러오는 방식, 약 90% 감소 어림셈, Anthropic·OpenAI 비교를 다룬다.",
  "inLanguage": "ko",
  "url": "https://dewytear.github.io/p/news-20261119-gemini-tool-retrieval/",
  "mainEntityOfPage": "https://dewytear.github.io/#!news-20261119-gemini-tool-retrieval",

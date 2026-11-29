@@ -133,6 +133,9 @@ def build(lang='ko'):
                               for r in e['relations']]
     docs = [{'name': e['name'], 'title': e['title'].strip(),
              'summary': e['summary'].strip(),
+             # 긴 요약(선택) — summary는 한 문장으로 두고 자세한 정리는 여기에.
+             # 메타 설명·호버·llms.txt는 summary만, 검색·그래프 JSON은 둘 다 쓴다.
+             **({'detail': e['detail'].strip()} if (e.get('detail') or '').strip() else {}),
              'concepts': [c.strip() for c in e['concepts'] if c.strip()],
              # Curated semantic relations (additive passthrough) — DISTINCT from
              # the computed `related` below. Author-declared {target,type,

@@ -351,6 +351,39 @@ def token_in_body(token, body_text, flat):
     return False
 
 
+# summary는 한두 문장 — 메타 설명·호버 미리보기·llms.txt·피드에 그대로 나간다.
+# 스키마는 처음부터 "1문장"이었는데 상한이 없어서, 2026-09 이후 등재분의 요약이
+# 600~2,000자까지 불었다(86편 중 20편). 긴 정리는 선택 칸 `detail`로 옮기고
+# 여기서 길이를 막는다(2026-11-29). 영어는 같은 뜻에 글자가 약 두 배 든다
+# (새로 쓴 41편 실측: ko 최대 160자일 때 en 최대 300자).
+SUMMARY_LIMIT = {'ko': 200, 'en': 320, 'ja': 200}
+
+
+def check_summary_length(root):
+    findings = []
+    tools_dir = os.path.join(root, 'tools')
+    for fn in sorted(os.listdir(tools_dir)):
+        m = re.match(r'doc-entries\.([A-Za-z-]+)\.json$', fn)
+        if not m:
+            continue
+        lang = m.group(1)
+        limit = SUMMARY_LIMIT.get(lang, 320)
+        try:
+            with open(os.path.join(tools_dir, fn), encoding='utf-8') as f:
+                entries = json.load(f)
+        except (OSError, ValueError):
+            continue
+        for e in entries:
+            n = len((e.get('summary') or '').strip())
+            if n > limit:
+                findings.append({
+                    'level': 'ERROR', 'check': 'summary-too-long', 'name': e.get('name', '-'),
+                    'message': '%s summary %d자 > 상한 %d자 — 한두 문장으로 줄이고 긴 정리는 detail 칸으로 '
+                               '(tools/schema.md §1.1)' % (fn, n, limit),
+                })
+    return findings
+
+
 def check_summary_content_mismatch(entries, bodies):
     findings = []
     for e in entries:
@@ -689,6 +722,7 @@ def run(root):
     findings += check_tag_content_mismatch(doc_nodes, bodies)
     findings += check_title_mismatch(entries, bodies)
     findings += check_summary_content_mismatch(entries, bodies)
+    findings += check_summary_length(root)
     findings += check_unindexed_sanity(doc_nodes, entries)
     findings += check_orphan_entries(doc_nodes, entries)
     findings += check_banned_astronomy_metaphor(doc_nodes, entries, bodies)

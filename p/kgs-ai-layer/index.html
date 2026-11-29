@@ -47,7 +47,7 @@
  },
  "isAccessibleForFree": true,
  "datePublished": "2026-07-11T19:47:53+09:00",
- "dateModified": "2026-11-02T08:17:03+09:00"
+ "dateModified": "2026-11-29T23:16:45+09:00"
 }
 </script>
 <style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
@@ -102,6 +102,20 @@
 
 <p>실제 2홉 순회를 예로 들면(이 절을 쓴 2026년 8월의 그래프 기준): <a href="/p/hns-install/">하네스 실행하기</a>에서 출발하면 1홉에 이웃 4편, 2홉이면 <strong>6편</strong>에 닿습니다. AI는 이렇게 도달한 문서 집합에서 <strong>공유 개념(shared)</strong>을 근거로 "이 문서들이 왜 한 묶음인지"를 설명하며 분석할 수 있습니다 — 낱장 검색으로는 불가능한, <strong>관계 기반</strong> 독해입니다. 여기에 <code>relations</code>가 더해지면 단순히 "관련 있다"를 넘어 <strong>선행·구현·근거 같은 관계의 종류와 방향</strong>까지 읽어, "무엇을 먼저 읽어야 하는지"·"어느 문서가 어느 주장의 근거인지"를 짚어 분석할 수 있습니다.</p>
 
+<h3>도구로 묻는 손님을 위한 문 — MCP 서버</h3>
+<p>위의 문들은 손님이 파일을 직접 가져올 수 있다는 전제에 서 있습니다. 그렇지 못한 에이전트, 또는 파일을 통째로 읽기보다 물어서 찾고 싶은 에이전트를 위해 <strong>읽기 전용 MCP 서버</strong>를 하나 더 열었습니다(2026-11-29). MCP는 에이전트를 외부 서비스에 연결하는 표준 규약입니다. 서버는 새 데이터를 갖지 않고 위의 생성물을 그대로 가져다 답하므로, 드리프트 게이트의 보증이 여기까지 이어집니다.</p>
+<pre><code>claude mcp add --transport http wiki https://dewytear-wiki.youngjinkwak-5ee.workers.dev/mcp</code></pre>
+<table>
+<thead><tr><th>도구</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>search_docs</code></td><td>키워드로 문서를 찾습니다. 개념·제목·섹션·요약을 봅니다(본문 전문은 보지 않습니다)</td></tr>
+<tr><td><code>get_doc</code></td><td>문서 한 편을 텍스트로 돌려줍니다. 머리말에 페이지 주소·생성일·라이선스가 붙고, 도식은 설명문으로 바뀝니다</td></tr>
+<tr><td><code>related_docs</code></td><td>한 문서의 <code>related</code>·<code>relations</code>·들어오는 관계를 근거 문장과 함께 돌려줍니다</td></tr>
+<tr><td><code>list_sections</code></td><td>섹션과 그 안의 문서를 읽는 순서대로 나열합니다</td></tr>
+</tbody>
+</table>
+<p>서버는 스킬도 두 개 내줍니다. <code>cite-wiki</code>는 찾고, 읽고, 페이지 주소와 사실검증 노트의 한정 표기를 지켜 인용하는 절차이고, <code>traverse-graph</code>는 세 가지 연결(<code>related</code>·<code>relations</code>·<code>citedBy</code>)을 구분해 따라가는 법입니다. 서버가 스킬을 싣는 방식은 <a href="/p/skl-mcp-skills/">MCP 서버가 주는 스킬</a>이 설명합니다. 규약은 MCP 2026-07-28판이고 그 이전의 초기화 방식도 받습니다. 스킬 확장은 아직 베타라 클라이언트에 따라 도구만 보일 수 있습니다.</p>
+
 <h3>절대 어긋나지 않게 — 드리프트 게이트</h3>
 <p>기계판독 파일이 실제 지식과 어긋나면 없느니만 못합니다. 그래서 이 파일들은 손으로 쓰지 않고 <strong>지식 인덱스에서 자동 생성</strong>되며(robots.txt·피드까지 전부 생성물), CI의 <code>--check</code> 게이트가 "문서를 추가·수정하고 재생성하지 않으면 머지 불가"를 강제합니다. 피드의 시각조차 빌드 시각이 아니라 git 이력(<code>doc-dates.json</code>)에서 오므로 재생성해도 결과가 흔들리지 않습니다. 결과: <strong>문서가 늘어나는 순간 llms.txt·llms-full.txt·피드·그래프 JSON·sitemap·정적 스냅샷이 항상 함께 최신</strong>이 됩니다. 스냅샷 게이트는 한 걸음 더 나아가 <strong>더 이상 생성되지 않는 옛 스냅샷(stale)</strong>까지 잡습니다 — 문서 이름이 바뀌면 옛 페이지가 유령처럼 남아 검색엔진에 계속 노출되기 때문입니다. 이 문서를 쓴 시점(2026년 7월)의 검증에서는 97개 노드의 URL이 전부 실제 파일과 일치하고, 끊어진 참조(dangling)가 0임을 기계적으로 확인했습니다.</p>
 
@@ -110,7 +124,7 @@
     프롬프트에 한 줄이면 충분합니다 — <em>"dewytear.github.io/llms.txt를 먼저 읽고, knowledge-graph.json의 연관 관계(related·relations·concepts)를 따라 분석하라."</em> 스키마 상세와 순회 규칙은 <a href="/p/ai-guide/">AI 순회 가이드</a>가 계약으로 보증합니다. 이런 지식관리 구조 덕에, 위키가 커질수록 AI의 분석 반경도 자동으로 함께 커집니다.
 </div>
 </article>
-<p class="pr-meta"><span class="pr-k">분류</span> AI · Wiki · 지식 체계 &middot; <span class="pr-k">생성일자</span> 2026-07-11 &middot; <span class="pr-k">수정일자</span> 2026-11-02</p>
+<p class="pr-meta"><span class="pr-k">분류</span> AI · Wiki · 지식 체계 &middot; <span class="pr-k">생성일자</span> 2026-07-11 &middot; <span class="pr-k">수정일자</span> 2026-11-29</p>
 
 <nav class="pr-rel"><h2>연관 문서</h2>
 <ul><li><a href="/p/kgs-accuracy/">이 위키는 얼마나 맞히는가 — 검색과 그래프 순회를 재 봤다</a></li><li><a href="/p/news-20260922-harness-catalog/">부를 수 있는 목록 — 하네스 167종 순위표를 받아서 뜯어봤다</a></li><li><a href="/p/kgs-overview/">지식은 어떻게 쌓이는가</a></li></ul>
