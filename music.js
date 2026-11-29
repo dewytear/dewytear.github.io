@@ -23,6 +23,44 @@ function parseYouTubeList(input){
     return '';
 }
 
+// 재생 중 제목을 채운다. 칸보다 길면 잘라 두지 않고 천천히 흘린다.
+//
+// 칸 너비는 min(46vw, 260px)라 한글 스무 자 남짓에서 넘친다. 예전엔 넘친 뒷부분이
+// 그냥 잘렸다(2026-11-30 지적). 넘칠 때만 같은 글을 한 벌 더 이어 붙여 끊김 없이
+// 돌린다 — 한 바퀴의 처음에 잠깐 멈춰 제목 첫머리를 읽을 틈을 준다. 짧은 제목은
+// 예전 그대로 가만히 있다. 움직임 줄이기를 켠 사용자에게는 흘리지 않고 말줄임표로 둔다.
+var MUSIC_TITLE_GAP = 56;     // 한 벌과 다음 벌 사이 간격(px)
+var MUSIC_TITLE_SPEED = 26;   // 흐르는 속도(px/s) — 낮은 존재감을 위해 느리게
+function layoutMusicTitle(el, text){
+    if(!el){ return; }
+    if(typeof text === 'string'){ el.setAttribute('data-title', text); }
+    var t = el.getAttribute('data-title') || '';
+    el.classList.remove('marquee');
+    el.style.removeProperty('--mt-shift');
+    el.style.removeProperty('--mt-dur');
+    el.textContent = '';
+    if(!t){ return; }
+    var run = document.createElement('span');
+    run.className = 'mt-run';
+    var one = document.createElement('span');
+    one.className = 'mt-text';
+    one.textContent = t;
+    run.appendChild(one);
+    el.appendChild(run);
+    // 넘치기 전의 칸은 글을 말줄임표로 줄여 두므로 보이는 너비가 아니라 글의 실제 너비로 잰다.
+    var full = one.scrollWidth;
+    var over = full - el.clientWidth;
+    var still = false;
+    try{ still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    if(over <= 1 || still){ return; }
+    var two = one.cloneNode(true);
+    run.appendChild(two);
+    var shift = full + MUSIC_TITLE_GAP;
+    el.style.setProperty('--mt-shift', (-shift) + 'px');
+    el.style.setProperty('--mt-dur', Math.max(8, shift / MUSIC_TITLE_SPEED).toFixed(1) + 's');
+    el.classList.add('marquee');
+}
+
 // ---- Floating background music (YouTube IFrame API) ----
 (function(){
     // Site default: a single video. A personal pick in settings may be
@@ -134,13 +172,19 @@ function parseYouTubeList(input){
             return (d && d.title) ? String(d.title) : '';
         }catch(e){ return ''; }
     }
+    var titleResize = null;
+    window.addEventListener('resize', function(){
+        if(!titleEl || !titleEl.classList.contains('show')){ return; }
+        clearTimeout(titleResize);
+        titleResize = setTimeout(function(){ layoutMusicTitle(titleEl); }, 200);
+    });
     function renderTitle(tries){
         if(!titleEl){ return; }
         clearTimeout(titleTimer);
         if(!playing || failed){ titleEl.classList.remove('show'); return; }
         var t = trackTitle();
         if(t){
-            titleEl.textContent = t;
+            layoutMusicTitle(titleEl, t);
             titleEl.classList.add('show');
             return;
         }

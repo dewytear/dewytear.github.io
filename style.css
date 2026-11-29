@@ -3372,6 +3372,37 @@
                         transform 1.05s cubic-bezier(.42, 0, .45, 1),
                         clip-path 1.05s cubic-bezier(.42, 0, .45, 1);
         }
+        /* 제목이 칸보다 길 때(music.js가 .marquee를 붙인다) — 자르지 않고 흘린다.
+           같은 글 두 벌을 이어 붙여 한 벌 길이만큼 옮기면 끊김 없이 이어진다.
+           양 끝은 살짝 흐려 글자가 벽에서 튀어나오는 느낌을 없앤다. */
+        #music-title .mt-run{
+            display: inline-flex;
+            flex: none;
+            min-width: 0;
+        }
+        #music-title .mt-text{
+            flex: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #music-title:not(.marquee) .mt-run{ max-width: 100%; }
+        #music-title:not(.marquee) .mt-text{ max-width: 100%; }
+        #music-title.marquee{
+            width: min(46vw, 260px);
+            -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+                    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+        }
+        #music-title.marquee .mt-text{ padding-right: 56px; overflow: visible; }
+        #music-title.marquee .mt-run{
+            transform: translateX(16px);   /* 흐려지는 왼쪽 끝을 비켜 첫 글자가 온전히 보이게 */
+            /* 펼쳐지는 동작(1.05s)이 끝난 뒤에 흐르기 시작한다. */
+            animation: music-title-flow var(--mt-dur, 14s) linear 1.4s infinite;
+            will-change: transform;
+        }
+        @keyframes music-title-flow{
+            0%, 14% { transform: translateX(16px); }
+            100%    { transform: translateX(calc(var(--mt-shift, -200px) + 16px)); }
+        }
         /* Narrow phones: the corner is crowded enough without a title. */
         @media (max-width: 420px){
             #music-title{ display: none; }
