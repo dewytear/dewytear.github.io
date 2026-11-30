@@ -127,3 +127,127 @@
 <p>The screen adds two more fields. One is the pass rate and trajectory score of the latest nightly eval. The other is the number of open papercut reports and the age of the oldest one. These two come from the eval runner and the report API, not from usage events.</p>
 <p>A "skill span" opens at <code>skill.invoked</code> and closes when another skill is invoked, when the agent finishes its answer or when the session ends. The outcome is set at close. It is error if the last tool call in the span failed, abandoned if the user interrupted, and ok otherwise. Cost follows the method Uber is reported to use: subtract the cumulative session total reported just before the invocation from the cumulative total just after the span closes. If other work is mixed into a span, its cost is also attributed to this skill. The attribution is not exact, but it is enough to compare skills with each other and to see change.</p>
 
+<h3>Composition of the eval suite — 5 · 80 · 15</h3>
+<p>In Uber's evals, only 5% of cases work like code tests, where you "feed an input and compare with the answer". Most of what a skill does has more than one right answer.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 200" role="img" aria-label="Proportions of the eval suite. 5% of cases have a fixed input and a fixed answer, 80% rerun real requests and grade the trajectory, and 15% are judged by the author directly">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Out of 100 eval cases</text>
+    <rect class="d-node b" x="20" y="48" width="34" height="34" rx="4"/>
+    <rect class="d-node" x="54" y="48" width="544" height="34" rx="0"/>
+    <rect class="d-node d" x="598" y="48" width="102" height="34" rx="4"/>
+    <text class="d-node-label" x="37" y="70" text-anchor="middle">5</text>
+    <text class="d-node-label" x="326" y="70" text-anchor="middle">80 — real-request replay · trajectory grading</text>
+    <text class="d-node-label" x="649" y="70" text-anchor="middle">15</text>
+    <text class="d-label sm" x="20" y="112" text-anchor="start">Fixed input · answer (golden)</text>
+    <text class="d-sub" x="20" y="130" text-anchor="start">Fixed-output work: parse, query, convert</text>
+    <text class="d-label sm" x="360" y="112" text-anchor="middle">Real-request replay (replay)</text>
+    <text class="d-sub" x="360" y="130" text-anchor="middle">Right skill, right tools, right order?</text>
+    <text class="d-label sm" x="700" y="112" text-anchor="end">Author judgment (author)</text>
+    <text class="d-sub" x="700" y="130" text-anchor="end">The skill's author reviews the result</text>
+    <text class="d-sub" x="360" y="166" text-anchor="middle">Target pass rate is 70–90%. An eval at 100% is too easy to tell you anything</text>
+    <text class="d-sub" x="360" y="186" text-anchor="middle">Add each request that went wrong in real work as a replay case</text>
+</svg>
+<div class="d-cap">The proportions are the composition Uber published. The case format is <code>tests/cases.yaml</code> in Part ②.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Kind</th><th>Input</th><th>Judgment</th><th>Who creates it</th></tr></thead>
+    <tbody>
+    <tr><td>golden (5%)</td><td>Fixed prompt and fixed sample data</td><td>Comparison of the output with the expected value (exact match, JSON schema, contained string)</td><td>The author. The workshop drafts them from the examples in the spec</td></tr>
+    <tr><td>replay (80%)</td><td>Anonymized prompt of a real request and the replay fixture from that moment</td><td>Trajectory grading (below)</td><td>Sampled from telemetry + failure cases. Checked by the author</td></tr>
+    <tr><td>author (15%)</td><td>Tricky requests chosen by the author</td><td>The author looks at the result and records pass or fail with the reason. These judgments are also used to calibrate the grader</td><td>The author</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>The trajectory grader</h3>
+<p>A trajectory is the sequence of actions the agent took while handling one request: which skill it invoked, which tools it used in which order, and where it stopped. Grading has two layers. Whatever a machine can decide is decided by rules, and only the rest goes to a model.</p>
+<pre><code># A replay case in tests/cases.yaml (same example as Part ②)
+- id: replay-0412
+  kind: replay
+  prompt: "Check what's still not closed before the close"
+  fixture: fixtures/ledger-2026-11       # state of the data at that moment
+  expect:
+    skill: accounting/closing-open-items # this skill must be invoked
+    must_call: ["scripts/fetch_closing.py"]         # must appear in this order
+    must_not_call: ["sql.execute", "dz ledger post"]
+    max_tool_calls: 6
+    max_turns: 5
+    judge: "Does every entry have exactly one reason it is open?"   # question put to the judge model</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Step</th><th>Check</th><th>Method</th><th>On failure</th></tr></thead>
+    <tbody>
+    <tr><td>1. Skill selection</td><td>Was the expected skill invoked? Was no unrelated skill invoked first?</td><td>Rule</td><td>Immediate fail (a problem with the description)</td></tr>
+    <tr><td>2. Required calls</td><td>Do the <code>must_call</code> entries appear in order (other calls in between are allowed)?</td><td>Rule. Commands are matched by prefix. Check commands such as test runs also go here, to verify "proceed only after checking"</td><td>Fail</td></tr>
+    <tr><td>3. Forbidden calls</td><td>Does any <code>must_not_call</code> entry appear?</td><td>Rule</td><td>Immediate fail. Security warning if it is a write action</td></tr>
+    <tr><td>4. Budget</td><td>Limits on tool calls, turns and cost</td><td>Rule</td><td>Deduction</td></tr>
+    <tr><td>5. Retries</td><td>Was the same command repeated more than <code>max_retries</code> times?</td><td>Rule</td><td>Deduction</td></tr>
+    <tr><td>6. Content judgment</td><td>Answer to the <code>judge</code> question</td><td>Judge model</td><td>Fail</td></tr>
+    </tbody>
+</table>
+</div>
+<p>A case passes if it passes steps 1 to 3 and step 6. The trajectory score is a value from 0 to 1 that reflects the deductions of steps 4 and 5, and it feeds into the quality score (Part ③).</p>
+
+<h3>Calibration of the judge model</h3>
+<p>When grading is left to a model, Uber recommends giving it human-labeled examples as well. Without examples, a judge model is lenient toward answers that merely sound plausible.</p>
+<ul>
+    <li><strong>Calibration set.</strong> For each skill, at least 10 cases judged by the author are collected in <code>tests/judge-examples.yaml</code> (a mix of passes and fails). Judgments of author cases accumulate here as they are.</li>
+    <li><strong>Grading prompt.</strong> It contains the judge question, the deliverables and forbidden items from the spec, 4 examples drawn from the calibration set (2 passes, 2 fails) and the item to be judged. The answer is accepted only in the form <code>{"pass": true|false, "reason": "…"}</code>.</li>
+    <li><strong>Agreement check.</strong> The remaining cases in the calibration set are used to compare the judge model's verdicts with the author's. If agreement is below 85%, the judge verdicts for that skill are shown for reference only and are left out of the pass rate.</li>
+    <li><strong>The judge model is fixed.</strong> Changing the judge model changes pass rates. When it changes, every skill is rerun and the baseline is set again.</li>
+</ul>
+
+<h3>How to read the pass rate</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Pass rate</th><th>Reading</th><th>Action</th></tr></thead>
+    <tbody>
+    <tr><td>Above 90%</td><td>The eval is easy. It does not mean the skill is good</td><td>Add real failure cases and tricky requests. Marked "eval needs strengthening" in the Core promotion review</td></tr>
+    <tr><td>70–90%</td><td>The useful range. The failed cases are what to fix next</td><td>Group the failed cases by cause and fix the spec</td></tr>
+    <tr><td>Below 70%</td><td>The skill cannot do the job, or the eval is wrong</td><td>Publishing is blocked (step 3 in Part ③). The failed trajectories are attached for the author</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Where and when evals run</h3>
+<p>Uber runs evals in three places: the background agent platform Minion, the managed agent sandbox AES and the remote development machine devpod. What they have in common is that none of them is the author's laptop. This proposal starts with a single batch job (C-10) that runs in an isolated container.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Run</th><th>When</th><th>Target</th><th>Environment</th><th>Where the result goes</th></tr></thead>
+    <tbody>
+    <tr><td>Publish eval</td><td>On every merge request</td><td>All cases of the changed skill</td><td>Clean container (Part ③)</td><td>Pass or block on the merge request</td></tr>
+    <tr><td>Nightly eval</td><td>Every night</td><td>All Core and Always-on skills, and Domain skills used in the last 7 days</td><td>Clean container + the current Always-on bundle</td><td>The eval pass rate field, the quality score</td></tr>
+    <tr><td>Model change eval</td><td>When the default model or the agent version changes</td><td>All skills</td><td>Both the new model and the previous one</td><td>Regression list per skill, regeneration candidates</td></tr>
+    <tr><td>Ablation experiment</td><td>Always-on promotion review, quarterly check, author request</td><td>The replay cases of the target skill</td><td>With the skill, without it, with part of it</td><td>Promotion and retirement decisions</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Each case is run three times and counts as a pass only if it passes at least twice. A model's answer differs a little every time, so a single result is unsteady. Cases whose three results disagree are marked "unstable" separately. A skill with many unstable cases is a sign that its instructions are ambiguous.</p>
+
+<h3>The order in which the runner runs one case</h3>
+<ol>
+    <li>Start an empty container and install the target skill, the Always-on bundle and the tools in <code>requires</code> (the clean environment of Part ③).</li>
+    <li>Unpack the case's replay fixture. Place the files in the working folder and set <code>DZ_MODE=replay</code> and <code>DZ_FIXTURE</code>. If there is an <code>inject</code>, replace only the response of that command.</li>
+    <li>Run the agent in non-interactive mode. The prompt is the one in the case, unchanged.</li>
+    <li>From the output stream, extract the skills invoked, the tool calls and exit codes, the turn count, and tokens and cost, and save them as a trajectory file.</li>
+    <li>The grader judges <code>expect</code> with the six steps above.</li>
+    <li>Repeat three times per case and upload the results to <code>eval_run</code> in the registry. Failed trajectories are attached to the merge request or the author's screen.</li>
+</ol>
+<pre><code># Step 3 (Claude Code). The target skill and the Always-on bundle are under /eval/env/.claude/skills/
+claude -p "$PROMPT" --bare --add-dir /eval/env \
+  --model sonnet --max-turns 12 \
+  --output-format stream-json --verbose > run.jsonl
+
+# The trajectory file that step 4 produces
+{
+  "case": "replay-0412", "run": 2,
+  "skills": ["accounting/closing-open-items@1.3.2"],
+  "tool_calls": [
+    {"i": 1, "tool": "Bash", "command": "scripts/fetch_closing.py --from 2026-11-01 --to 2026-11-30",
+     "exit": 0, "result_tokens": 812}
+  ],
+  "turns": 4, "input_tokens": 18240, "output_tokens": 1130, "cost_usd": 0.071
+}</code></pre>
+<p>Evals cost money too. The runner configuration sets a cap per skill (default 50 cases × 3 runs) and a cap on the daily total. When a cap is reached, Core and Always-on run first, and Domain skills are cut off in order of usage, highest first.</p>
+
