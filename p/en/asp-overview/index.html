@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Skill Platform Proposal ① — The Uber Case and the Overall Design</title>
+<meta name="description" content="The first part of a proposal that breaks down how Uber runs 5,000+ internal agent skills and over a million invocations a month into 42 practices, then maps them onto an in-house skill platform: 12 components, the contracts between them, and a four-phase roadmap.">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/en/asp-overview/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/asp-overview/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/asp-overview/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/asp-overview/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/asp-overview/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Skill Platform Proposal ① — The Uber Case and the Overall Design">
+<meta property="og:description" content="The first part of a proposal that breaks down how Uber runs 5,000+ internal agent skills and over a million invocations a month into 42 practices, then maps them onto an in-house skill platform: 12 components, the contracts between them, and a four-phase roadmap.">
+<meta property="og:url" content="https://dewytear.github.io/p/en/asp-overview/">
+<meta property="og:image" content="https://dewytear.github.io/assets/douzone/dev-center/proposal/ai-skill-platform/asp-overview/hero.webp">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI Skill Platform Proposal ① — The Uber Case and the Overall Design">
+<meta name="twitter:description" content="The first part of a proposal that breaks down how Uber runs 5,000+ internal agent skills and over a million invocations a month into 42 practices, then maps them onto an in-house skill platform: 12 components, the contracts between them, and a four-phase roadmap.">
+<meta name="twitter:image" content="https://dewytear.github.io/assets/douzone/dev-center/proposal/ai-skill-platform/asp-overview/hero.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "AI Skill Platform Proposal ① — The Uber Case and the Overall Design",
+ "description": "The first part of a proposal that breaks down how Uber runs 5,000+ internal agent skills and over a million invocations a month into 42 practices, then maps them onto an in-house skill platform: 12 components, the contracts between them, and a four-phase roadmap.",
+ "inLanguage": "en",
+ "url": "https://dewytear.github.io/p/en/asp-overview/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!asp-overview",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-30T23:26:21+09:00",
+ "dateModified": "2026-12-01T00:04:15+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!asp-overview">This is a static snapshot — open it in the wiki &#8599;</a>
+  &middot; <a href="/p/asp-overview/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/ja/asp-overview/" hreflang="ja">日本語</a>
+</p>
+<article>
+<h2>AI Skill Platform Proposal ① — The Uber Case and the Overall Design</h2>
+
+<figure class="doc-img">
+    <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-overview/hero.webp" width="1440" height="756"
+         alt="Concept diagram of the skill platform cycle. Six stages, Spec, Lint, Eval, Publish, Use and Measure, form a ring around the Marketplace (registry and three tiers) in the centre, and a feedback arrow returns from Measure to Spec. Authors, reviewers, users and agents are shown on the outside">
+    <figcaption>The cycle in which a skill starts from a spec, goes through measurement and comes back to the spec. Concept diagram drawn by this wiki.</figcaption>
+</figure>
+
+<h3>Summary in three lines</h3>
+<ul>
+    <li>Uber started with one skill in October 2025. A year later it was running <strong>more than 5,000 internal skills</strong> and <strong>more than 1 million invocations a month</strong>, and in November 2026 it described how it operates them on its engineering blog. The conclusion fits in one line. <strong>Design and operate skills like software, not like prompts.</strong></li>
+    <li>This proposal breaks that approach down into 42 items, builds a traceability table so that none is missed, and turns them into <strong>the design of an internal system that does the same job</strong>. It has five blocks: authoring, marketplace, configuration distribution, execution, and telemetry and evals.</li>
+    <li>The series has four parts. This document covers the overall picture and the roadmap, <a href="/p/en/asp-authoring/">②</a> the standard for writing skills, <a href="/p/en/asp-marketplace/">③</a> registration, distribution and discovery, and <a href="/p/en/asp-evals/">④</a> evals, telemetry and cost. Each part goes down to schemas, commands and rule lists so that implementation can start right away.</li>
+</ul>
+
+<div class="note"><span class="nh">What kind of document this is</span>
+Read the facts Uber published and the design proposal of this wiki separately. A sentence written as "Uber did …" is a fact based on public material. A sentence in the plain present tense, such as "the linter blocks …" or "this proposal puts …", is a <strong>proposal</strong> that assumes the Douzone environment. The tool names (<code>skillctl</code>, <code>aicfg</code> and so on) and the schemas are working names chosen as a starting point for the implementation discussion.</div>
+
+<h3>Why it is needed — four problems that appear as skills multiply</h3>
+<p>A skill is a markdown document that writes down in advance the procedure an agent should follow. Coding agents such as Claude Code and Codex read it from a file named <code>SKILL.md</code>. Uber uses skills for work such as requesting a code review, querying internal data and preparing the weekly revenue report. The basic concept is explained in <a href="/p/en/skl-overview/">What is a skill</a>. A few files are enough while one or two people use them, but things change once the whole organization starts to. Uber ran into four problems.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Problem</th><th>What actually happened at Uber</th><th>Mechanism needed</th></tr></thead>
+    <tbody>
+    <tr><td>The effect is unknown</td><td>Nobody could tell whether a skill raised productivity or only burned tokens</td><td>Evals and per-skill metrics</td></tr>
+    <tr><td>It does not run on someone else's machine</td><td>Skills written against paths, documents and tools that existed only on the author's laptop failed for other people</td><td>Verification in a clean environment with nothing installed</td></tr>
+    <tr><td>It cannot be found</td><td>Picking the skill that fits the current task out of thousands became a job in itself</td><td>A marketplace, a skill that finds skills, a quality score</td></tr>
+    <tr><td>Cost leaks</td><td>Reading tool descriptions up front alone cost 50,000 to 70,000 tokens per session, and in the most expensive sessions the turns that checked whether work had finished made up a third of the cost</td><td>Per-invocation telemetry and structural fixes</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Uber's numbers</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 330" role="img" aria-label="Figures published by Uber. The skill count grew from 1 in October 2025 to more than 5,000 a year later, and monthly invocations passed 1 million. In an experiment that removed the data warehouse query skill, tool calls rose 13%, tool errors rose sixfold and duration rose 31%. In a blind comparison the answer that used the skill won 87% of the time">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Scale and effect — figures Uber published</text>
+    <text class="d-sub" x="20" y="52" text-anchor="start">Skill count</text>
+    <text class="d-label sm" x="20" y="76" text-anchor="start">Oct 2025</text>
+    <rect class="d-node dim" x="150" y="64" width="3" height="14" rx="1"/>
+    <text class="d-label sm" x="162" y="76" text-anchor="start">1</text>
+    <text class="d-label sm" x="20" y="100" text-anchor="start">1 year later</text>
+    <rect class="d-node" x="150" y="88" width="430" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="100" text-anchor="start">over 5,000</text>
+    <text class="d-sub" x="150" y="122" text-anchor="start">Over 1M calls a month · written by thousands of employees · about 100 preinstalled</text>
+    <text class="d-sub" x="20" y="158" text-anchor="start">With the skill removed (data warehouse query skill, same requests replayed with and without it)</text>
+    <text class="d-label sm" x="20" y="184" text-anchor="start">Tool calls</text>
+    <rect class="d-node b" x="150" y="172" width="11" height="14" rx="3"/>
+    <text class="d-label sm" x="171" y="184" text-anchor="start">+13%</text>
+    <text class="d-label sm" x="20" y="208" text-anchor="start">Duration</text>
+    <rect class="d-node b" x="150" y="196" width="27" height="14" rx="3"/>
+    <text class="d-label sm" x="187" y="208" text-anchor="start">+31%</text>
+    <text class="d-label sm" x="20" y="232" text-anchor="start">Tool errors</text>
+    <rect class="d-node b" x="150" y="220" width="430" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="232" text-anchor="start">6x (+500%)</text>
+    <text class="d-sub" x="20" y="268" text-anchor="start">Share of wins in a blind comparison</text>
+    <rect class="d-node dim" x="150" y="280" width="430" height="14" rx="3"/>
+    <rect class="d-node" x="150" y="280" width="374" height="14" rx="3"/>
+    <text class="d-label sm" x="20" y="292" text-anchor="start">Answer with skill</text>
+    <text class="d-label sm" x="590" y="292" text-anchor="start">87%</text>
+    <text class="d-sub" x="360" y="320" text-anchor="middle">Bar lengths are proportional only within the same group</text>
+</svg>
+<div class="d-cap">Source: Uber Engineering, "How Uber Evals 1 Million Agent Skill Invocations a Month" (November 2026). The values are Uber's own measurements as published.</div>
+</div>
+<p>The largest effect came from skills that carry <strong>proprietary internal knowledge an agent can hardly work out on its own</strong>, such as how to read internal documents or how to query the data warehouse. The same holds for Douzone. Skills for knowledge that cannot be learned from outside, such as ERP domain rules, the structure of internal repositories and deployment procedures, come before general coding tips.</p>
+
+<h3>Uber's system seen as five blocks</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 380" role="img" aria-label="Overall layout of the AI Skill Platform. In the authoring block a spec is written, the workshop generates SKILL.md and tests, and the linter checks them. In the marketplace block a skill goes through review and CI, is registered in the registry, and gets a quality score. In the distribution block six layers of configuration are merged and installed into each agent. In the execution block the agent finds and uses skills through find-skills and calls tools through a CLI behind the gateway. The telemetry and evals block collects invocation events and eval results and feeds them back as quality scores and papercut reports">
+    <text class="d-label" x="360" y="24" text-anchor="middle">AI Skill Platform — five blocks and feedback</text>
+    <rect class="d-box" x="20" y="44" width="212" height="132" rx="10"/>
+    <text class="d-label sm" x="126" y="66" text-anchor="middle">A. Authoring</text>
+    <text class="d-sub" x="126" y="88" text-anchor="middle">spec.md (design document)</text>
+    <text class="d-sub" x="126" y="108" text-anchor="middle">Skill Workshop (generation)</text>
+    <text class="d-sub" x="126" y="128" text-anchor="middle">Linter (format checks)</text>
+    <text class="d-sub" x="126" y="148" text-anchor="middle">scripts · references · tests</text>
+    <text class="d-sub" x="126" y="168" text-anchor="middle">→ Part ②</text>
+    <line class="d-edge" x1="232" y1="110" x2="246" y2="110"/><polygon class="d-arrow" points="244,106 252,110 244,114"/>
+    <rect class="d-box accent" x="254" y="44" width="212" height="132" rx="10"/>
+    <text class="d-label sm" x="360" y="66" text-anchor="middle">B. Marketplace</text>
+    <text class="d-sub" x="360" y="88" text-anchor="middle">Git repository + registry</text>
+    <text class="d-sub" x="360" y="108" text-anchor="middle">Peer approval + CI + clean check</text>
+    <text class="d-sub" x="360" y="128" text-anchor="middle">Tiers: Domain · Core · Always-on</text>
+    <text class="d-sub" x="360" y="148" text-anchor="middle">Quality score · find-skills index</text>
+    <text class="d-sub" x="360" y="168" text-anchor="middle">→ Part ③</text>
+    <line class="d-edge" x1="466" y1="110" x2="480" y2="110"/><polygon class="d-arrow" points="478,106 486,110 478,114"/>
+    <rect class="d-box" x="488" y="44" width="212" height="132" rx="10"/>
+    <text class="d-label sm" x="594" y="66" text-anchor="middle">C. Config distribution</text>
+    <text class="d-sub" x="594" y="88" text-anchor="middle">Six-layer merge (aicfg)</text>
+    <text class="d-sub" x="594" y="108" text-anchor="middle">Company → team → repo → folder</text>
+    <text class="d-sub" x="594" y="128" text-anchor="middle">→ personal → local</text>
+    <text class="d-sub" x="594" y="148" text-anchor="middle">One install for every agent</text>
+    <text class="d-sub" x="594" y="168" text-anchor="middle">→ Part ③</text>
+    <line class="d-edge" x1="594" y1="176" x2="594" y2="198"/><polygon class="d-arrow" points="590,196 594,204 598,196"/>
+    <rect class="d-box accent" x="488" y="206" width="212" height="112" rx="10"/>
+    <text class="d-label sm" x="594" y="228" text-anchor="middle">D. Execution</text>
+    <text class="d-sub" x="594" y="250" text-anchor="middle">Agent (Claude Code etc.)</text>
+    <text class="d-sub" x="594" y="270" text-anchor="middle">Find and use via find-skills</text>
+    <text class="d-sub" x="594" y="290" text-anchor="middle">Tools via CLI behind gateway</text>
+    <text class="d-sub" x="594" y="310" text-anchor="middle">→ Parts ③·④</text>
+    <line class="d-edge" x1="488" y1="262" x2="474" y2="262"/><polygon class="d-arrow" points="476,258 468,262 476,266"/>
+    <rect class="d-box" x="20" y="206" width="446" height="112" rx="10"/>
+    <text class="d-label sm" x="243" y="228" text-anchor="middle">E. Telemetry and evals</text>
+    <text class="d-sub" x="243" y="250" text-anchor="middle">Invocation events (OpenTelemetry hooks) → 12 metrics per skill</text>
+    <text class="d-sub" x="243" y="270" text-anchor="middle">Evals: fixed 5% · real-request trajectories 80% · author judgment 15%</text>
+    <text class="d-sub" x="243" y="290" text-anchor="middle">Ablation experiments · diet tests · agents' papercut reports</text>
+    <text class="d-sub" x="243" y="310" text-anchor="middle">→ Part ④</text>
+    <line class="d-edge" x1="126" y1="206" x2="126" y2="184"/><polygon class="d-arrow" points="122,186 126,178 130,186"/>
+    <line class="d-edge" x1="360" y1="206" x2="360" y2="184"/><polygon class="d-arrow" points="356,186 360,178 364,186"/>
+    <text class="d-sub" x="360" y="346" text-anchor="middle">E to A: failed requests become test cases, and papercut reports fix the spec</text>
+    <text class="d-sub" x="360" y="366" text-anchor="middle">E to B: eval results and run counts become the quality score</text>
+</svg>
+<div class="d-cap">The upper arrows show the direction a skill flows. The lower arrows show the direction measurement results flow back.</div>
+</div>
+
+<h3>Traceability table — Uber's 42 practices and the matching design</h3>
+<p>What Uber published is split into items, and each item is assigned to the component of this proposal that handles it. Used as a checklist during implementation, the table shows what is missing. The "Check" column is the level of source confirmation. ● means two or more sources citing Uber's post agree, and ○ means the item was confirmed in a single source. Items marked ○ are carried into the design all the same. No component is left empty because its source is thin.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>#</th><th>Uber's practice</th><th>Component in this proposal</th><th>Part</th><th>Check</th></tr></thead>
+    <tbody>
+    <tr><td>U-01</td><td>Design skills like software, not like prompts</td><td>The whole lifecycle with spec, tests, review and telemetry</td><td>①</td><td>●</td></tr>
+    <tr><td>U-02</td><td>An internal marketplace where anyone can publish and find skills</td><td>Skill repository + registry service + web UI</td><td>③</td><td>●</td></tr>
+    <tr><td>U-03</td><td>Three tiers (Domain · Core · Always-on), with a higher quality bar at each higher tier</td><td>Promotion criteria table per tier</td><td>③</td><td>●</td></tr>
+    <tr><td>U-04</td><td>About 100 company-wide default skills, usable by a new hire from the first run</td><td>Always-on bundle + company default configuration layer</td><td>③</td><td>●</td></tr>
+    <tr><td>U-05</td><td>The Domain tier needs no central approval: one peer approval per domain + CI</td><td>Per-domain reviewer file + merge rules</td><td>③</td><td>●</td></tr>
+    <tr><td>U-06</td><td>In the Core tier the platform team reviews every change</td><td>Required-approver rule on the Core path</td><td>③</td><td>●</td></tr>
+    <tr><td>U-07</td><td>Verify a skill by running it in a clean environment with nothing in it</td><td>Clean container eval stage in CI</td><td>③·④</td><td>●</td></tr>
+    <tr><td>U-08</td><td>find-skills, a skill that finds skills</td><td>find-skills skill + search API</td><td>③</td><td>●</td></tr>
+    <tr><td>U-09</td><td>Precompute a quality score from eval results and run counts</td><td>Nightly batch quality score calculator</td><td>③</td><td>●</td></tr>
+    <tr><td>U-10</td><td>Recommendation linked to the internal context graph ("skills my peers use and I do not")</td><td>Recommendation query based on the org chart and repository membership</td><td>③</td><td>○</td></tr>
+    <tr><td>U-11</td><td>Six-layer configuration merge (company, team, repository, working folder, personal, local), in which a lower layer cannot silently remove a skill from a higher layer</td><td>Configuration merge tool aicfg</td><td>③</td><td>●</td></tr>
+    <tr><td>U-12</td><td>One install applies to several agents (Claude Code, Codex, OpenCode, in-house agents)</td><td>Install adapter per agent</td><td>③</td><td>●</td></tr>
+    <tr><td>U-13</td><td>Agent hooks emit OpenTelemetry events (skill name, version, whether the agent or the user picked it)</td><td>Telemetry hooks + event schema</td><td>④</td><td>●</td></tr>
+    <tr><td>U-14</td><td>12 metrics per skill (usage, reuse, reach, cost, duration, errors and so on). Cost per invocation is the difference between the cumulative totals reported just before and just after the invocation</td><td>Definition of the 12 metrics + dashboard</td><td>④</td><td>●</td></tr>
+    <tr><td>U-15</td><td>Installing 100 or more MCP tools by default costs 50,000 to 70,000 tokens in descriptions alone. Uber removed preloading and exposed the tools through a CLI behind a gateway</td><td>Tool gateway + CLI</td><td>④</td><td>●</td></tr>
+    <tr><td>U-16</td><td>Status-check polling moved to a background agent on a cheap model</td><td>Background watcher agent pattern</td><td>④</td><td>●</td></tr>
+    <tr><td>U-17</td><td>Analysis of the 20 most expensive sessions: notification and completion-check turns were about a third of the cost</td><td>Weekly analysis procedure for high-cost sessions</td><td>④</td><td>●</td></tr>
+    <tr><td>U-18</td><td>Eval mix of 5% (fixed input and expected answer) · 80% (trajectory grading of real requests) · 15% (author judgment)</td><td>Eval suite composition rules</td><td>④</td><td>●</td></tr>
+    <tr><td>U-19</td><td>Trajectory grading: did the agent use the right skills and tools in the right order</td><td>Trajectory grader</td><td>④</td><td>●</td></tr>
+    <tr><td>U-20</td><td>An eval with a 70–90% pass rate is more useful than one at 100%</td><td>Eval difficulty check rule</td><td>④</td><td>●</td></tr>
+    <tr><td>U-21</td><td>When grading is handed to an AI, give it examples labelled by people</td><td>Grader calibration set</td><td>④</td><td>○</td></tr>
+    <tr><td>U-22</td><td>Ablation experiment: replay the same requests with the skill, without it and with only part of it, and let a blind judge decide</td><td>Ablation experiment runner</td><td>④</td><td>●</td></tr>
+    <tr><td>U-23</td><td>Automate the criteria for a good skill in a linter (extracted from successful and problematic skills, papers and model vendors' guides)</td><td>Skill linter</td><td>②</td><td>●</td></tr>
+    <tr><td>U-24</td><td>Rule: number the steps, and give each step one goal and a way to check the result</td><td>Lint rules S-01 to S-03</td><td>②</td><td>●</td></tr>
+    <tr><td>U-25</td><td>Rule: give a concrete command at each step, and move on only after checking the output</td><td>Lint rule S-04</td><td>②</td><td>●</td></tr>
+    <tr><td>U-26</td><td>Rule: a table that pairs failures with fixes</td><td>Lint rules F-01 to F-02</td><td>②</td><td>●</td></tr>
+    <tr><td>U-27</td><td>Name and description take about 100 tokens and state the purpose clearly</td><td>Lint rules M-01 to M-03</td><td>②</td><td>●</td></tr>
+    <tr><td>U-28</td><td>Body of 500 lines or fewer, with detailed instructions and reference material in separate files</td><td>Lint rule L-01, folder layout</td><td>②</td><td>●</td></tr>
+    <tr><td>U-29</td><td>spec.md before SKILL.md (goal, deliverables, tool behaviour that is required and forbidden, target agents and models)</td><td>Spec template</td><td>②</td><td>●</td></tr>
+    <tr><td>U-30</td><td>Skill Workshop generates SKILL.md and test prompts from the spec, and regenerates them from the spec when the model changes</td><td>Workshop generation pipeline</td><td>②</td><td>●</td></tr>
+    <tr><td>U-31</td><td>Work that follows a fixed procedure (DB queries, messenger, code search, mail) goes into scripts</td><td>Criteria for scripting + script contract</td><td>②</td><td>○</td></tr>
+    <tr><td>U-32</td><td>Scripts are bundled with a skill and reused from other skills</td><td>Shared script bundle</td><td>②</td><td>○</td></tr>
+    <tr><td>U-33</td><td>Heavy work is handed to a worker agent on a cheap model and only the summary comes back (cost per invocation of the tracing skill −46%)</td><td>Worker delegation pattern</td><td>④</td><td>●</td></tr>
+    <tr><td>U-34</td><td>The search skill fetches results as soon as it is called (4 turns → 3 turns, average cost −32%)</td><td>Run-at-load pattern</td><td>④</td><td>●</td></tr>
+    <tr><td>U-35</td><td>Measure the real effect per skill after a fix (the deploy skill's cost did not fall in the first week)</td><td>Before-and-after comparison report</td><td>④</td><td>●</td></tr>
+    <tr><td>U-36</td><td>An always-on skill through which the agent reports where it got stuck (log-papercut), with a dashboard that groups the reports by skill</td><td>Papercut report skill + triage dashboard</td><td>④</td><td>●</td></tr>
+    <tr><td>U-37</td><td>Diet test: fix the input, delete wording or the whole skill, and measure whether performance holds</td><td>Word removal experiment</td><td>④</td><td>●</td></tr>
+    <tr><td>U-38</td><td>When models improve, fix the skill or retire it</td><td>Retirement criteria and procedure</td><td>④</td><td>●</td></tr>
+    <tr><td>U-39</td><td>Add errors from real work as test cases, one at a time</td><td>Regression case collection procedure</td><td>②·④</td><td>●</td></tr>
+    <tr><td>U-40</td><td>Next tasks: skills tailored per model family, large-scale A/B tests of wording and structure, gradual rollout of important skills</td><td>Variant structure + A/B assignment + staged rollout</td><td>②·④</td><td>●</td></tr>
+    <tr><td>U-41</td><td>The largest effect comes from skills that carry proprietary internal knowledge an agent can hardly work out on its own. Skills that repeat what the model already knows are the first candidates for deletion</td><td>Pilot skill selection criteria, item 1 of the author checklist, retirement criteria</td><td>①·②·④</td><td>○</td></tr>
+    <tr><td>U-42</td><td>Evals run in three shared execution environments, not on the author's laptop (the background agent platform Minion, the managed sandbox AES, the remote development machine devpod)</td><td>Execution environment and schedule of the eval runner</td><td>④</td><td>●</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Component list</h3>
+<p>Regrouped into units of implementation, the right-hand column of the table above comes to twelve. The technology choices follow Douzone's existing proposal (<a href="/p/en/dzp-core/">AI Development Knowledge Platform</a>), which assumes GitLab.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ID</th><th>Component</th><th>What it does</th><th>Proposed implementation</th><th>Part</th></tr></thead>
+    <tbody>
+    <tr><td>C-01</td><td>Skill repository</td><td>The source of every skill. The unit of change history and review</td><td>One GitLab monorepo, owner files per path</td><td>③</td></tr>
+    <tr><td>C-02</td><td>Skill linter</td><td>Judges format rules as pass or fail</td><td>CLI <code>skillctl lint</code>, rules declared in YAML</td><td>②</td></tr>
+    <tr><td>C-03</td><td>Skill Workshop</td><td>Generates SKILL.md and tests from the spec, shows metrics</td><td>Web UI + <code>skillctl gen</code></td><td>②</td></tr>
+    <tr><td>C-04</td><td>Publish pipeline</td><td>Lint → security check → clean environment eval → approval → publish</td><td>Five GitLab CI stages</td><td>③</td></tr>
+    <tr><td>C-05</td><td>Registry</td><td>Stores the skill list, versions, tiers and quality scores, serves the search API</td><td>PostgreSQL + REST service</td><td>③</td></tr>
+    <tr><td>C-06</td><td>Marketplace UI</td><td>Search, detail, metrics, install guide</td><td>Static web app that reads the registry API</td><td>③</td></tr>
+    <tr><td>C-07</td><td>Configuration merge tool</td><td>Merges the six layers into per-agent configuration</td><td>CLI <code>aicfg sync</code></td><td>③</td></tr>
+    <tr><td>C-08</td><td>find-skills</td><td>Finds the skill that fits a request, downloads it and runs it</td><td>One Always-on skill + search API</td><td>③</td></tr>
+    <tr><td>C-09</td><td>Telemetry collector</td><td>Collects session, tool and skill events and computes metrics</td><td>Agent hooks → OpenTelemetry Collector → analytics DB</td><td>④</td></tr>
+    <tr><td>C-10</td><td>Eval runner</td><td>Runs eval suites, trajectory grading and ablation experiments</td><td>Batch jobs running in isolated containers</td><td>④</td></tr>
+    <tr><td>C-11</td><td>Tool gateway</td><td>Exposes internal tools as a CLI, with authentication and auditing in one place</td><td>Gateway service + CLI <code>dz</code></td><td>④</td></tr>
+    <tr><td>C-12</td><td>Papercut report collection</td><td>Gathers agents' reports of where they got stuck and sorts them by skill</td><td>One Always-on skill + report API + dashboard</td><td>④</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Contracts between components</h3>
+<p>For the twelve to work together, what they exchange has to be fixed first. A component cannot be built until its "Takes" cell in the table below is filled. The order of the roadmap comes from this table.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ID</th><th>Takes (depends on)</th><th>Produces</th><th>Phase first needed</th></tr></thead>
+    <tbody>
+    <tr><td>C-01 Repository</td><td>Nothing</td><td>Skill folders, bundle and policy files, merge requests</td><td>1</td></tr>
+    <tr><td>C-02 Linter</td><td>Skill folders from C-01, <code>policy/lint-rules.yaml</code></td><td>Pass or fail per rule (JSON) and an exit code</td><td>1</td></tr>
+    <tr><td>C-03 Skill Workshop</td><td>spec.md, <code>policy/model-guides/</code>, C-02</td><td>SKILL.md, <code>skill.yaml</code>, draft tests</td><td>1 (command line), 3 (web)</td></tr>
+    <tr><td>C-04 Publish pipeline</td><td>C-02, C-10, <code>policy/REVIEWERS.yaml</code></td><td>Version registered in the registry</td><td>2</td></tr>
+    <tr><td>C-05 Registry</td><td>Registrations from C-04, eval results from C-10, daily aggregates from C-09</td><td>REST API (Part ③), quality score</td><td>2</td></tr>
+    <tr><td>C-06 UI</td><td>API of C-05</td><td>Web UI</td><td>3</td></tr>
+    <tr><td>C-07 aicfg</td><td>Bundle and download API of C-05, configuration files of the six layers</td><td>The agent's skill folder and configuration, telemetry hooks, lock file</td><td>2</td></tr>
+    <tr><td>C-08 find-skills</td><td>Search API of C-05</td><td>Skills downloaded into the session cache</td><td>3</td></tr>
+    <tr><td>C-09 Telemetry</td><td>Hooks installed by C-07</td><td>Events, daily aggregates per skill</td><td>3</td></tr>
+    <tr><td>C-10 Eval runner</td><td>Skill folder and <code>tests/</code>, replay mode of C-11, non-interactive runs of the agent</td><td>Eval results, trajectory files</td><td>2 (v1), 3 (v2)</td></tr>
+    <tr><td>C-11 Gateway</td><td>Internal SSO, the API of each internal system</td><td>CLI <code>dz</code>, audit records, recording files for replay</td><td>2 (v1), 4 (expansion)</td></tr>
+    <tr><td>C-12 Papercut reports</td><td>Session identifier from C-09, C-05</td><td>Report bundles, draft test cases</td><td>4</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Shared foundation</th><th>What is fixed</th></tr></thead>
+    <tbody>
+    <tr><td>Authentication</td><td>For people, <code>skillctl</code>, <code>aicfg</code> and <code>dz</code> share one short-lived token obtained through internal SSO (a single <code>dz auth login</code>). CI and the eval runner use service accounts. Only CI holds a token that can write to the registry</td></tr>
+    <tr><td>Identifiers</td><td>A skill is <code>&lt;domain&gt;/&lt;name&gt;@&lt;version&gt;</code>. A person is a one-way hash of the employee ID. A session is the session ID the agent creates</td></tr>
+    <tr><td>Storage</td><td>The source is Git (C-01). The registry lives in PostgreSQL with a vector extension enabled for search. Events first go into a separate schema of the same PostgreSQL and move to a columnar DB once they pass 1 million a day</td></tr>
+    <tr><td>Execution form</td><td>The registry, the gateway and the collector are always-on services. Evals, nightly aggregation and quality score calculation run as scheduled GitLab CI pipelines</td></tr>
+    <tr><td>Behaviour on failure</td><td>If the registry is down, <code>aicfg</code> keeps the install as the last lock file describes it. If the collector is down, the hooks drop events and do not block the agent. If the gateway is down, <code>dz</code> returns exit code 6 and the skill's failure-and-fix table handles it. If the eval runner is down, publishing stops. There is no way to skip evals</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>The life of one skill</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Eight stages of the skill lifecycle. Write the spec, generate, lint, eval, review, publish, use and telemetry, improve or retire. Improvement goes back to the spec">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Skill lifecycle — eight stages</text>
+    <rect class="d-box accent" x="20" y="46" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="98" y="70" text-anchor="middle">1. Write spec</text>
+    <text class="d-sub" x="98" y="90" text-anchor="middle">spec.md</text>
+    <line class="d-edge" x1="176" y1="74" x2="193" y2="74"/><polygon class="d-arrow" points="191,70 199,74 191,78"/>
+    <rect class="d-box" x="201" y="46" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="279" y="70" text-anchor="middle">2. Generate</text>
+    <text class="d-sub" x="279" y="90" text-anchor="middle">SKILL.md + tests</text>
+    <line class="d-edge" x1="357" y1="74" x2="374" y2="74"/><polygon class="d-arrow" points="372,70 380,74 372,78"/>
+    <rect class="d-box" x="382" y="46" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="460" y="70" text-anchor="middle">3. Lint</text>
+    <text class="d-sub" x="460" y="90" text-anchor="middle">Format rules pass</text>
+    <line class="d-edge" x1="538" y1="74" x2="555" y2="74"/><polygon class="d-arrow" points="553,70 561,74 553,78"/>
+    <rect class="d-box" x="563" y="46" width="137" height="56" rx="9"/>
+    <text class="d-label sm" x="631" y="70" text-anchor="middle">4. Eval</text>
+    <text class="d-sub" x="631" y="90" text-anchor="middle">In clean environment</text>
+    <line class="d-edge" x1="631" y1="102" x2="631" y2="132"/><polygon class="d-arrow" points="627,130 631,138 635,130"/>
+    <rect class="d-box" x="563" y="140" width="137" height="56" rx="9"/>
+    <text class="d-label sm" x="631" y="164" text-anchor="middle">5. Review</text>
+    <text class="d-sub" x="631" y="184" text-anchor="middle">One peer approval</text>
+    <line class="d-edge" x1="563" y1="168" x2="546" y2="168"/><polygon class="d-arrow" points="548,164 540,168 548,172"/>
+    <rect class="d-box accent" x="382" y="140" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="460" y="164" text-anchor="middle">6. Publish</text>
+    <text class="d-sub" x="460" y="184" text-anchor="middle">Added to registry</text>
+    <line class="d-edge" x1="382" y1="168" x2="365" y2="168"/><polygon class="d-arrow" points="367,164 359,168 367,172"/>
+    <rect class="d-box" x="201" y="140" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="279" y="164" text-anchor="middle">7. Use and telemetry</text>
+    <text class="d-sub" x="279" y="184" text-anchor="middle">The 12 metrics</text>
+    <line class="d-edge" x1="201" y1="168" x2="184" y2="168"/><polygon class="d-arrow" points="186,164 178,168 186,172"/>
+    <rect class="d-box" x="20" y="140" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="98" y="164" text-anchor="middle">8. Improve or retire</text>
+    <text class="d-sub" x="98" y="184" text-anchor="middle">Report · test · deprecate</text>
+    <line class="d-edge" x1="98" y1="140" x2="98" y2="110"/><polygon class="d-arrow" points="94,112 98,104 102,112"/>
+    <text class="d-sub" x="360" y="226" text-anchor="middle">Going from 8 back to 1, what gets fixed is the spec, not SKILL.md</text>
+    <text class="d-sub" x="360" y="244" text-anchor="middle">When the model changes, the spec stays as it is and the cycle reruns from stage 2</text>
+</svg>
+</div>
+
+<h3>Roles and responsibilities</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Role</th><th>Who</th><th>Responsibility</th><th>Permissions</th></tr></thead>
+    <tbody>
+    <tr><td>Platform team</td><td>2–3 dedicated people in dev.Center</td><td>Building and operating C-01 to C-12, Core tier review, maintaining lint rules, weekly cost analysis</td><td>Merges on the Core and Always-on paths, tier promotion decisions</td></tr>
+    <tr><td>Domain reviewer</td><td>Two or more people named by the team for each domain (for example accounting, HR, infrastructure)</td><td>Reviewing Domain skills in their own domain: whether the content is right and whether there is any dangerous behaviour</td><td>Merge approval on their own domain's path</td></tr>
+    <tr><td>Author</td><td>Every employee</td><td>Writing the spec, the eval judgments for the 15% share, responding to papercut reports</td><td>Creating merge requests</td></tr>
+    <tr><td>User</td><td>Every employee and their agents</td><td>Installing and using. Reporting when stuck (the agent does it for them)</td><td>Configuration in the personal and local layers</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Implementation roadmap — four phases</h3>
+<p>Not everything is built at once. Uber also started from one skill. A phase begins only after the exit criteria of the previous phase are met.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 244" role="img" aria-label="Implementation roadmap in four phases. Phase 1, 4 weeks: standard and repository, linter, skillctl, 10 pilot skills. Phase 2, 6 weeks: eval runner v1, dz v1, publish pipeline, registry, aicfg. Phase 3, 6 weeks: telemetry, eval runner v2, find-skills, quality score, UI. Phase 4, 8 weeks and then ongoing: gateway expansion, papercut reports, ablation experiments, variants and A/B">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Scope by phase (durations are planned values for 2–3 dedicated people)</text>
+    <rect class="d-node" x="20" y="48" width="112" height="22" rx="4"/>
+    <text class="d-node-label" x="76" y="63" text-anchor="middle">Phase 1 · 4 weeks</text>
+    <text class="d-sub" x="20" y="88" text-anchor="start">Standard (Part ②), repository, linter, skillctl, 10 pilot skills</text>
+    <rect class="d-node" x="132" y="96" width="168" height="22" rx="4"/>
+    <text class="d-node-label" x="216" y="111" text-anchor="middle">Phase 2 · 6 weeks</text>
+    <text class="d-sub" x="132" y="136" text-anchor="start">Eval runner v1, dz v1, publish pipeline, registry, aicfg</text>
+    <rect class="d-node" x="300" y="144" width="168" height="22" rx="4"/>
+    <text class="d-node-label" x="384" y="159" text-anchor="middle">Phase 3 · 6 weeks</text>
+    <text class="d-sub" x="300" y="184" text-anchor="start">Telemetry, eval runner v2, find-skills, quality score, UI</text>
+    <rect class="d-node b" x="468" y="192" width="232" height="22" rx="4"/>
+    <text class="d-node-label" x="584" y="207" text-anchor="middle">Phase 4 · 8 weeks, then ongoing</text>
+    <text class="d-sub" x="700" y="232" text-anchor="end">Gateway expansion, papercut reports, ablation experiments, variants · A/B</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Phase</th><th>What is built</th><th>Exit criteria</th></tr></thead>
+    <tbody>
+    <tr><td>1. Standard</td><td>C-01 repository, C-02 linter, the command line of C-03 (<code>skillctl new·gen·lint·try</code>), spec template, 10 pilot skills (chosen mainly for proprietary internal knowledge)</td><td>All 10 pilot skills pass lint. Three people who are not the author run each skill successfully on their own machines</td></tr>
+    <tr><td>2. Distribution</td><td>C-10 eval runner v1 (clean container, golden cases and rule-based grading), C-11 <code>dz</code> v1 (authentication, record and replay, 2–3 internal systems), C-04 pipeline, C-05 registry, C-07 aicfg, Always-on bundle of 20</td><td>On a new machine a single <code>aicfg sync</code> installs the default skills. From merge request to publishing, the only thing a person does is one approval. Every published skill has passed the clean eval</td></tr>
+    <tr><td>3. Measurement</td><td>C-09 telemetry, C-10 eval runner v2 (collecting replay cases, judge model calibration, nightly evals), C-08 find-skills, C-06 UI, the web UI of C-03, quality score</td><td>The 12 metrics per skill are refreshed every day. At least 20 skills have an eval suite with a pass rate between 70% and 90%</td></tr>
+    <tr><td>4. Optimization</td><td>C-11 expansion (all internal systems, zero default MCP tools), C-12 papercut reports, ablation experiments, diet tests, per-model variants, A/B and gradual rollout</td><td>The 5 most expensive skills have a before-and-after cost comparison. Papercut reports are handled within a two-week cycle</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The order comes from the contracts table above. The clean eval in the publish pipeline needs the eval runner, and for the clean eval to run without internal systems, <code>dz</code> needs record and replay. So a minimal version of each is pulled forward to phase 2. The large-scope parts (judge model, nightly evals, connecting all internal systems) come later. The pilot skills of phase 1 wrap existing internal CLIs in the script contract (Part ②), and in phase 2 only the inside of the scripts is switched to <code>dz</code>.</p>
+
+<h3>How success is measured</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Metric</th><th>How it is measured</th><th>Target for the first 6 months (proposed)</th></tr></thead>
+    <tbody>
+    <tr><td>Active skills</td><td>Skills invoked at least once in the last 30 days</td><td>100</td></tr>
+    <tr><td>Reuse rate</td><td>Share of users who used a skill two weeks in a row</td><td>40% or more</td></tr>
+    <tr><td>Clean environment pass rate</td><td>Share of skills that pass the clean eval at publish time</td><td>100% (a skill that fails cannot be published)</td></tr>
+    <tr><td>Eval coverage</td><td>Share of the 50 most-invoked skills that have an eval suite</td><td>100%</td></tr>
+    <tr><td>Session start tokens</td><td>Tokens loaded into the context before the user types anything</td><td>50% below the baseline</td></tr>
+    <tr><td>Ablation experiment win rate</td><td>Share of blind comparisons between with-skill and without-skill that with-skill wins</td><td>70% or more on average for the top 20 skills</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The target figures were written by this wiki for discussion. They are not carried over from Uber's figures, and they are set again after the real baseline is measured at the end of phase 1.</p>
+
+<h3>Default decisions — settle them and start</h3>
+<p>Forks in the road are not left open. A default is set, and it changes when a condition for changing it appears.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Decision</th><th>Default</th><th>Condition for revisiting</th></tr></thead>
+    <tbody>
+    <tr><td>Target agent</td><td>Start with Claude Code alone. Its hooks and skill syntax are fixed in official documentation, so C-07 and C-09 can be built right away. The parts that differ per agent are separated into adapters from the start (Part ③)</td><td>Add an adapter when users of another coding agent exceed 20% of the total</td></tr>
+    <tr><td>Eval execution environment</td><td>Isolated containers on GitLab Runner. The network is open only to the model API and the registry. Calls to internal systems are answered from recording files by the replay mode of <code>dz</code> (Part ③)</td><td>Attach a read-only test environment when a skill appears that can be verified only by reaching the real system</td></tr>
+    <tr><td>Privacy scope of telemetry</td><td>Prompt and response bodies are not collected. Only pseudonymized identifiers and numbers are kept (<a href="/p/en/asp-evals/">Part ④</a>)</td><td>Replay samples for evals are collected separately only when the team has consented</td></tr>
+    <tr><td>Domains and reviewers</td><td>Domains follow product organization units (for example accounting, HR, infrastructure), and shared skills go in common. Each domain names two or more reviewers</td><td>Split a domain into subdomains when it passes 200 skills</td></tr>
+    <tr><td>Generation and judge models</td><td>The generation model of Skill Workshop and the judge model of evals are pinned to a version. When either changes, every skill is evaluated again to set a new baseline</td><td>When the default model changes</td></tr>
+    <tr><td>Boundary with the knowledge platform</td><td>It uses the same GitLab and the same SSO as the <a href="/p/en/dzp-overview/">AI Development Knowledge Platform</a>. Knowledge documents are what a skill's reference material (references) points to, and they are not copied into the skill repository</td><td>None</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The Uber case is based on the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (posted November 2026). At the time of writing (30 November 2026, KST) the original could not be opened directly, so the content was cross-checked against several public commentaries that cite the post and against search results. A ● in the traceability table marks an item on which two or more sources agree. These are: the skill count (1 in October 2025 → more than 5,000 a year later, with one commentary giving more than 5,300 as of 1 November 2026), authorship by thousands of employees, more than 1 million invocations a month, the three tiers, about 100 preinstalled skills, one peer approval plus CI, the six-layer merge, OpenTelemetry hooks and 12 metrics, the three environments that run evals, 50,000 to 70,000 tokens of MCP tool descriptions, check turns making up about a third of the cost in the 20 most expensive sessions, the 5·80·15 eval mix, the 70–90% pass rate, the 13%, 6x, 31% and 87% of the ablation experiment, the three linter rules, about 100 tokens for name and description and a 500-line body, spec first and Skill Workshop, the −46% and −32% cost changes, the deploy skill's first week, log-papercut, the test that removes words, retirement as models improve, and the plans for per-model tailoring and A/B. A ○ marks an item confirmed in a single source. These are: the examples of what skills are used for, the effect of proprietary internal knowledge skills, context graph recommendation, how cost per invocation is calculated, human-labelled examples given to the judge model, the examples of work moved into scripts and their reuse, and the thousands of reports over three months. <strong>Some summaries give October 2024 as the starting point, but Uber's post and most commentaries say October 2025.</strong> All of Uber's figures are self-reported, and the baseline from before skills were introduced has not been published, so the total amount saved cannot be known from this material. The component IDs, tool names, contracts between components, roadmap durations, target figures, role split and default decisions are proposals of this wiki and are not Uber's.</p>
+</article>
+<p class="pr-meta"><span class="pr-k">Section</span> Douzone · dev.Center · Proposal · AI Skill Platform &middot; <span class="pr-k">Created</span> 2026-11-30 &middot; <span class="pr-k">Updated</span> 2026-12-01</p>
+
+<nav class="pr-rel"><h2>Related documents</h2>
+<ul><li><a href="/p/en/asp-marketplace/">AI Skill Platform Proposal ③ — The Marketplace: Publish, Distribute, Find, Configure</a></li><li><a href="/p/en/skl-overview/">What Skills Are — Background and Strengths</a></li><li><a href="/p/en/asp-evals/">AI Skill Platform Proposal ④ — Evals, Telemetry, Cost: The Measure-and-Fix Loop</a></li><li><a href="/p/en/dzp-overview/">Proposal Overview — Why Now, What</a></li></ul>
+</nav>
+</body>
+</html>

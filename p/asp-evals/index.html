@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 스킬 플랫폼 제안 ④ — 평가·관측·비용: 측정하고 고치는 순환</title>
+<meta name="description" content="스킬을 측정하고 고치는 순환의 설계. 훅 기반 계측과 지표 12종, 5·80·15 평가 세트와 궤적 채점, 절제 실험과 다이어트 테스트, 도구 게이트웨이와 비용 패턴, 에이전트의 개선 보고, 은퇴와 A/B 실험을 다룬다.">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/asp-evals/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/asp-evals/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/asp-evals/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/asp-evals/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/asp-evals/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI 스킬 플랫폼 제안 ④ — 평가·관측·비용: 측정하고 고치는 순환">
+<meta property="og:description" content="스킬을 측정하고 고치는 순환의 설계. 훅 기반 계측과 지표 12종, 5·80·15 평가 세트와 궤적 채점, 절제 실험과 다이어트 테스트, 도구 게이트웨이와 비용 패턴, 에이전트의 개선 보고, 은퇴와 A/B 실험을 다룬다.">
+<meta property="og:url" content="https://dewytear.github.io/p/asp-evals/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI 스킬 플랫폼 제안 ④ — 평가·관측·비용: 측정하고 고치는 순환">
+<meta name="twitter:description" content="스킬을 측정하고 고치는 순환의 설계. 훅 기반 계측과 지표 12종, 5·80·15 평가 세트와 궤적 채점, 절제 실험과 다이어트 테스트, 도구 게이트웨이와 비용 패턴, 에이전트의 개선 보고, 은퇴와 A/B 실험을 다룬다.">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "AI 스킬 플랫폼 제안 ④ — 평가·관측·비용: 측정하고 고치는 순환",
+ "description": "스킬을 측정하고 고치는 순환의 설계. 훅 기반 계측과 지표 12종, 5·80·15 평가 세트와 궤적 채점, 절제 실험과 다이어트 테스트, 도구 게이트웨이와 비용 패턴, 에이전트의 개선 보고, 은퇴와 A/B 실험을 다룬다.",
+ "inLanguage": "ko",
+ "url": "https://dewytear.github.io/p/asp-evals/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!asp-evals",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-11-30T23:26:21+09:00",
+ "dateModified": "2026-11-30T23:40:58+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!asp-evals">이 페이지는 정적 스냅샷입니다 — 위키에서 열기 &#8599;</a>
+  &middot; <a href="/p/en/asp-evals/" hreflang="en">English</a>
+  &middot; <a href="/p/ja/asp-evals/" hreflang="ja">日本語</a>
+</p>
+<article>
+<h2>AI 스킬 플랫폼 제안 ④ — 평가·관측·비용: 측정하고 고치는 순환</h2>
+
+<h3>세 줄 요약</h3>
+<ul>
+    <li>스킬이 실제로 쓰이는지, 얼마가 드는지, 어디서 틀리는지는 <strong>계측</strong>으로 안다. 에이전트의 훅이 이벤트를 내보내고, 스킬마다 지표 12종을 매일 계산한다.</li>
+    <li>스킬이 맞게 일하는지는 <strong>평가</strong>로 안다. 정답이 정해진 케이스는 5%뿐이고, 80%는 실제 요청을 다시 돌려 "맞는 스킬과 도구를 맞는 순서로 썼는가"를 본다. 스킬을 뺀 채로 같은 요청을 돌리는 절제 실험이 "이 스킬이 정말 필요한가"에 답한다.</li>
+    <li>비용은 대부분 <strong>컨텍스트에 무엇을 싣느냐</strong>에서 나온다. 도구 설명을 미리 싣지 않고, 기다리는 일과 무거운 일을 싼 모델로 넘기고, 고친 뒤에는 반드시 다시 잰다.</li>
+</ul>
+<p>이 문서는 <a href="/p/asp-overview/">①편</a>의 구성요소 C-09~C-12와 추적표 U-13~U-22, U-33~U-42를 다룬다. 스킬을 쓰는 표준은 <a href="/p/asp-authoring/">②편</a>, 등록과 배포는 <a href="/p/asp-marketplace/">③편</a>에 있다.</p>
+
+<h3>계측 — 훅에서 지표까지</h3>
+<p>Uber는 에이전트의 훅(에이전트가 특정 시점에 자동으로 실행하는 명령)으로 OpenTelemetry 이벤트를 내보낸다. OpenTelemetry는 프로그램의 동작 기록을 표준 형식으로 수집하는 공개 규격이다. 이벤트에는 스킬 이름과 버전, 그리고 그 스킬을 에이전트가 골랐는지 사용자가 명령으로 직접 불렀는지가 들어간다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 230" role="img" aria-label="계측의 흐름. 에이전트의 훅이 세션, 스킬, 도구 이벤트를 내보내면 수집기가 받아 개인 식별 정보를 걸러 분석 DB에 넣는다. 야간 배치가 스킬별 지표 12종과 품질 점수를 계산하고, 결과는 마켓플레이스 화면, 스킬 저자 알림, 주간 비용 분석으로 간다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">에이전트 훅 → 수집기 → 분석 DB → 지표</text>
+    <rect class="d-box soft" x="20" y="52" width="140" height="66" rx="9"/>
+    <text class="d-label sm" x="90" y="78" text-anchor="middle">에이전트 훅</text>
+    <text class="d-sub" x="90" y="98" text-anchor="middle">세션·스킬·도구 이벤트</text>
+    <line class="d-edge" x1="160" y1="85" x2="182" y2="85"/><polygon class="d-arrow" points="180,81 188,85 180,89"/>
+    <rect class="d-box" x="190" y="52" width="150" height="66" rx="9"/>
+    <text class="d-label sm" x="265" y="78" text-anchor="middle">수집기</text>
+    <text class="d-sub" x="265" y="98" text-anchor="middle">식별자 가명화 · 필터</text>
+    <line class="d-edge" x1="340" y1="85" x2="362" y2="85"/><polygon class="d-arrow" points="360,81 368,85 360,89"/>
+    <rect class="d-box" x="370" y="52" width="140" height="66" rx="9"/>
+    <text class="d-label sm" x="440" y="78" text-anchor="middle">분석 DB</text>
+    <text class="d-sub" x="440" y="98" text-anchor="middle">원본 이벤트 90일</text>
+    <line class="d-edge" x1="510" y1="85" x2="532" y2="85"/><polygon class="d-arrow" points="530,81 538,85 530,89"/>
+    <rect class="d-box accent" x="540" y="52" width="160" height="66" rx="9"/>
+    <text class="d-label sm" x="620" y="78" text-anchor="middle">야간 배치</text>
+    <text class="d-sub" x="620" y="98" text-anchor="middle">지표 12종 · 품질 점수</text>
+    <line class="d-edge" x1="620" y1="118" x2="620" y2="142"/><polygon class="d-arrow" points="616,140 620,148 624,140"/>
+    <rect class="d-box soft" x="20" y="150" width="210" height="50" rx="9"/>
+    <text class="d-label sm" x="125" y="172" text-anchor="middle">마켓플레이스 화면</text>
+    <text class="d-sub" x="125" y="190" text-anchor="middle">스킬 상세의 지표와 순위</text>
+    <rect class="d-box soft" x="255" y="150" width="210" height="50" rx="9"/>
+    <text class="d-label sm" x="360" y="172" text-anchor="middle">저자 알림</text>
+    <text class="d-sub" x="360" y="190" text-anchor="middle">기준 미달 · 오류율 급증</text>
+    <rect class="d-box soft" x="490" y="150" width="210" height="50" rx="9"/>
+    <text class="d-label sm" x="595" y="172" text-anchor="middle">주간 비용 분석</text>
+    <text class="d-sub" x="595" y="190" text-anchor="middle">가장 비싼 세션 20개</text>
+    <text class="d-sub" x="360" y="222" text-anchor="middle">프롬프트 본문과 도구 결과는 기본으로 수집하지 않는다</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>이벤트</th><th>언제</th><th>주요 속성</th></tr></thead>
+    <tbody>
+    <tr><td><code>session.start</code> / <code>session.end</code></td><td>세션 시작·종료</td><td>session_id, user_hash, team, repo_hash, agent, model, 설치된 스킬 수, 항상 실린 토큰 수 / 총 입력·출력·캐시 토큰, 비용, 턴 수, 시간</td></tr>
+    <tr><td><code>skill.invoked</code></td><td>스킬 본문이 컨텍스트에 실릴 때</td><td>skill, version, variant, tier, <code>selected_by</code>(agent | user), <code>source</code>(installed | find-skills), turn_index</td></tr>
+    <tr><td><code>skill.completed</code></td><td>스킬 구간이 닫힐 때(아래 정의)</td><td>skill, version, outcome(ok | error | abandoned), 소요 시간, 그 구간의 토큰과 비용, 도구 호출 수, 도구 오류 수</td></tr>
+    <tr><td><code>tool.call</code></td><td>도구 호출마다</td><td>tool, 명령의 첫 단어(인자는 버림), exit_code, 소요 시간, 결과 크기(토큰), 속한 스킬</td></tr>
+    <tr><td><code>subagent.run</code></td><td>하위 에이전트 실행</td><td>model, 토큰, 비용, 부모에게 돌려준 요약의 크기, 속한 스킬</td></tr>
+    <tr><td><code>find.search</code></td><td>find-skills 검색</td><td>후보 수, 고른 스킬, 후보 없음 여부(검색어는 해시와 길이만)</td></tr>
+    <tr><td><code>config.sync</code></td><td><code>aicfg sync</code>가 돌 때</td><td>설치된 스킬 목록(이름@버전), 끈 스킬과 그 계층·사유</td></tr>
+    <tr><td><code>papercut.filed</code></td><td>개선 보고 접수</td><td>skill, report_id</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Claude Code를 기준으로 하면 각 이벤트를 잡는 자리는 아래와 같다. 다른 에이전트는 어댑터(③편)가 같은 이벤트를 그 에이전트의 방식으로 내보낸다.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>이벤트</th><th>Claude Code에서 잡는 곳</th><th>비고</th></tr></thead>
+    <tbody>
+    <tr><td><code>session.start</code>, <code>config.sync</code></td><td><code>SessionStart</code> 훅</td><td><code>aicfg sync</code>도 여기서 돈다</td></tr>
+    <tr><td><code>skill.invoked</code> (agent)</td><td><code>PreToolUse</code> 훅, 대상 도구 <code>Skill</code></td><td>에이전트가 스스로 골라 부른 경우</td></tr>
+    <tr><td><code>skill.invoked</code> (user)</td><td><code>UserPromptExpansion</code> 훅</td><td>사용자가 <code>/스킬이름</code>을 직접 친 경우. 이 경로는 <code>PreToolUse</code>를 거치지 않으므로 따로 잡아야 한다</td></tr>
+    <tr><td><code>tool.call</code></td><td><code>PostToolUse</code>, <code>PostToolUseFailure</code> 훅</td><td>실패는 별도 훅으로 온다</td></tr>
+    <tr><td><code>subagent.run</code></td><td><code>SubagentStop</code> 훅</td><td></td></tr>
+    <tr><td><code>skill.completed</code></td><td><code>Stop</code> 훅, 또는 다음 <code>skill.invoked</code></td><td>구간을 닫는 계산은 수집기가 한다</td></tr>
+    <tr><td><code>session.end</code></td><td><code>SessionEnd</code> 훅</td><td>이 훅은 주어진 시간이 짧다. 전송은 백그라운드로 넘긴다</td></tr>
+    <tr><td>토큰·비용</td><td>내장 OpenTelemetry 내보내기(<code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>)</td><td>프롬프트 본문은 기본으로 가려져 나간다</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code>{
+  "name": "skill.invoked",
+  "time": "2027-03-04T01:12:09Z",
+  "attributes": {
+    "session.id": "s_8f2c…",
+    "user.hash": "u_41ab…",          // 사번을 수집기에서 단방향 해시
+    "team": "accounting-dev",
+    "agent": "claude-code",
+    "model.family": "sonnet",
+    "skill.name": "accounting/closing-open-items",
+    "skill.version": "1.3.2",
+    "skill.variant": "default",
+    "skill.tier": "domain",
+    "selected_by": "agent",
+    "source": "installed",
+    "turn.index": 2
+  }
+}</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>개인정보·보안 원칙</th><th>구현</th></tr></thead>
+    <tbody>
+    <tr><td>본문은 수집하지 않는다</td><td>프롬프트, 응답, 도구 인자와 결과는 이벤트에 넣지 않는다. 크기와 종류만 남긴다. Claude Code의 내장 내보내기도 본문 기록은 따로 켜야 하는 선택 항목이고, 이 제안은 켜지 않는다</td></tr>
+    <tr><td>사람은 가명으로</td><td>사번은 수집기에서 해시한다. 지표 화면은 5명 미만 집단의 수치를 숨긴다</td></tr>
+    <tr><td>평가용 재생 표본은 동의 기반</td><td>실제 요청을 평가 케이스로 쓰려면(아래 80%) 팀 단위로 수집을 켜고, 저장 전에 비밀과 개인정보를 가린다. 저자가 케이스를 확인한 뒤에만 저장소에 들어간다</td></tr>
+    <tr><td>보존 기간</td><td>원본 이벤트 90일, 일 단위 집계는 2년</td></tr>
+    <tr><td>용도 제한</td><td>스킬 개선과 비용 관리에만 쓴다. 개인 평가에 쓰지 않는다는 것을 운영 규정에 적는다</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>지표 12종</h3>
+<p>Uber는 스킬마다 12개 지표를 계산해 Skill Workshop에서 보여 준다. 검색으로 확인한 이름은 usage, retention, reach, co-use, cost, context, latency, errors, tools, versions, agent, installs다. 이름은 Uber의 것을 그대로 쓰고, 계산식은 이 제안이 아래와 같이 정한다.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>#</th><th>지표</th><th>계산</th><th>무엇을 알려 주나</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td>usage · 사용량</td><td>최근 7일·30일의 호출 수와 고유 사용자 수</td><td>쓰이는 양</td></tr>
+    <tr><td>2</td><td>retention · 재사용</td><td>지난주 사용자 가운데 이번 주에도 쓴 비율</td><td>한 번 써 보고 버리는지</td></tr>
+    <tr><td>3</td><td>reach · 도달 범위</td><td>최근 30일에 쓴 팀 수와 저장소 수</td><td>한 팀의 도구인지 전사의 도구인지. Core 승격의 근거</td></tr>
+    <tr><td>4</td><td>co-use · 함께 쓰임</td><td>같은 세션에서 함께 불린 스킬 상위 5개와 비율</td><td>묶음 구성, 통합 후보, 추천</td></tr>
+    <tr><td>5</td><td>cost · 비용</td><td>스킬 구간 비용의 중앙값과 p90</td><td>비싼 스킬</td></tr>
+    <tr><td>6</td><td>context · 컨텍스트</td><td>본문 토큰 + 참고 파일 로드 토큰 + 도구 결과 토큰의 평균</td><td>다이어트 대상</td></tr>
+    <tr><td>7</td><td>latency · 소요 시간</td><td>구간 시간의 중앙값과 p90, 턴 수의 중앙값</td><td>기다림. 왕복이 많으면 로드 시 실행 후보</td></tr>
+    <tr><td>8</td><td>errors · 오류</td><td>구간의 도구 오류 수 / 도구 호출 수, outcome이 error나 abandoned인 비율</td><td>명령과 스크립트가 맞는지, 끝까지 가는지</td></tr>
+    <tr><td>9</td><td>tools · 도구</td><td>호출당 도구 호출 수, 많이 쓴 도구 상위 5개</td><td>스크립트 하나로 묶을 후보</td></tr>
+    <tr><td>10</td><td>versions · 버전</td><td>버전별 호출 비율</td><td>새 버전이 퍼졌는지. 변경 전후 비교의 기준</td></tr>
+    <tr><td>11</td><td>agent · 에이전트</td><td>에이전트·모델 계열별 호출 비율, <code>selected_by = agent</code> 비율</td><td>어디서 쓰이는지. 자동 선택 비율이 낮으면 설명이 발동 조건을 못 전하는 것이다</td></tr>
+    <tr><td>12</td><td>installs · 설치</td><td>병합 결과에 이 스킬이 든 사용자 수, 끄기 건수</td><td>설치만 되고 안 쓰이는 스킬</td></tr>
+    </tbody>
+</table>
+</div>
+<p>화면에는 두 칸을 더 붙인다. 최근 야간 평가의 통과율과 궤적 점수, 그리고 열린 개선 보고 수와 가장 오래된 보고의 나이다. 둘은 사용 이벤트가 아니라 평가 러너와 보고 API에서 온다.</p>
+<p>"스킬 구간"은 <code>skill.invoked</code>에서 열리고, 다른 스킬이 불리거나 에이전트가 답을 마치거나 세션이 끝날 때 닫힌다. 닫힐 때 outcome을 정한다. 구간의 마지막 도구 호출이 실패했으면 error, 사용자가 중단했으면 abandoned, 그 밖은 ok다. 비용은 Uber가 쓴다고 알려진 방식을 따른다. 호출 직전에 보고된 세션 누적 합계와 구간이 닫힌 직후의 누적 합계를 빼는 것이다. 한 구간 안에 다른 일이 섞이면 그 비용도 이 스킬에 붙는다. 정확한 귀속은 아니지만 스킬끼리 비교하고 변화를 보는 데는 충분하다.</p>
+
+<h3>평가 세트의 구성 — 5 · 80 · 15</h3>
+<p>Uber의 평가는 코드 테스트처럼 "입력을 넣고 정답과 비교"하는 케이스가 5%뿐이다. 스킬이 하는 일은 대개 정답이 하나가 아니기 때문이다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 200" role="img" aria-label="평가 세트의 구성 비율. 고정 입력과 정답이 있는 케이스 5%, 실제 요청을 다시 돌려 궤적을 채점하는 케이스 80%, 저자가 직접 판정하는 케이스 15%">
+    <text class="d-label" x="360" y="24" text-anchor="middle">평가 케이스 100건이라면</text>
+    <rect class="d-node b" x="20" y="48" width="34" height="34" rx="4"/>
+    <rect class="d-node" x="54" y="48" width="544" height="34" rx="0"/>
+    <rect class="d-node d" x="598" y="48" width="102" height="34" rx="4"/>
+    <text class="d-node-label" x="37" y="70" text-anchor="middle">5</text>
+    <text class="d-node-label" x="326" y="70" text-anchor="middle">80 — 실제 요청 재생 · 궤적 채점</text>
+    <text class="d-node-label" x="649" y="70" text-anchor="middle">15</text>
+    <text class="d-label sm" x="20" y="112" text-anchor="start">고정 입력 · 정답 (golden)</text>
+    <text class="d-sub" x="20" y="130" text-anchor="start">출력이 정해진 일만. 파싱, 조회, 변환</text>
+    <text class="d-label sm" x="360" y="112" text-anchor="middle">실제 요청 재생 (replay)</text>
+    <text class="d-sub" x="360" y="130" text-anchor="middle">맞는 스킬·도구를 맞는 순서로 썼는가</text>
+    <text class="d-label sm" x="700" y="112" text-anchor="end">저자 판정 (author)</text>
+    <text class="d-sub" x="700" y="130" text-anchor="end">스킬을 만든 사람이 결과를 본다</text>
+    <text class="d-sub" x="360" y="166" text-anchor="middle">통과율 목표는 70~90%. 100%인 평가는 너무 쉬워서 아무것도 알려 주지 않는다</text>
+    <text class="d-sub" x="360" y="186" text-anchor="middle">실무에서 틀린 요청은 하나씩 replay 케이스로 더한다</text>
+</svg>
+<div class="d-cap">비율은 Uber가 공개한 구성이다. 케이스 형식은 ②편의 <code>tests/cases.yaml</code>.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>종류</th><th>입력</th><th>판정</th><th>누가 만드나</th></tr></thead>
+    <tbody>
+    <tr><td>golden (5%)</td><td>고정 프롬프트와 고정 표본 자료</td><td>출력과 기대값의 비교(정확 일치, JSON 스키마, 포함 문자열)</td><td>저자. 워크숍이 스펙의 예시에서 초안을 만든다</td></tr>
+    <tr><td>replay (80%)</td><td>실제 요청을 익명화한 프롬프트와 그때의 재생 자료(fixture)</td><td>궤적 채점(아래)</td><td>계측에서 표본 추출 + 실패 사례. 저자가 확인</td></tr>
+    <tr><td>author (15%)</td><td>저자가 고른 까다로운 요청</td><td>저자가 결과를 보고 통과·실패와 이유를 적는다. 이 판정은 채점기 보정에도 쓴다</td><td>저자</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>궤적 채점기</h3>
+<p>궤적은 에이전트가 한 요청을 처리하며 거친 행동의 순서다. 어떤 스킬을 불렀고, 어떤 도구를 어떤 순서로 썼고, 어디서 멈췄는가. 채점은 두 겹으로 한다. 기계로 판정할 수 있는 것은 규칙으로, 나머지만 모델에게 맡긴다.</p>
+<pre><code># tests/cases.yaml 의 replay 케이스 (②편과 같은 예)
+- id: replay-0412
+  kind: replay
+  prompt: "마감 전에 안 닫힌 거 뭐 있는지 봐줘"
+  fixture: fixtures/ledger-2026-11       # 그때의 자료 상태
+  expect:
+    skill: accounting/closing-open-items # 이 스킬이 불려야 한다
+    must_call: ["scripts/fetch_closing.py"]         # 순서대로 나타나야 한다
+    must_not_call: ["sql.execute", "dz ledger post"]
+    max_tool_calls: 6
+    max_turns: 5
+    judge: "모든 전표에 미결 사유가 하나씩 붙었는가"   # 채점 모델에게 묻는 질문</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>단계</th><th>검사</th><th>방식</th><th>실패 시</th></tr></thead>
+    <tbody>
+    <tr><td>1. 스킬 선택</td><td>기대한 스킬이 불렸는가. 엉뚱한 스킬이 먼저 불리지 않았는가</td><td>규칙</td><td>즉시 실패(설명의 문제)</td></tr>
+    <tr><td>2. 필수 호출</td><td><code>must_call</code>이 순서대로 나타나는가(사이에 다른 호출은 허용)</td><td>규칙. 명령은 앞부분 일치. 테스트 실행 같은 확인 명령도 여기에 넣어 "확인한 뒤에만 진행"을 검사한다</td><td>실패</td></tr>
+    <tr><td>3. 금지 호출</td><td><code>must_not_call</code>이 하나라도 있는가</td><td>규칙</td><td>즉시 실패. 쓰기 동작이면 보안 경고</td></tr>
+    <tr><td>4. 예산</td><td>도구 호출 수, 턴 수, 비용 상한</td><td>규칙</td><td>감점</td></tr>
+    <tr><td>5. 재시도</td><td>같은 명령을 <code>max_retries</code>보다 많이 되풀이했는가</td><td>규칙</td><td>감점</td></tr>
+    <tr><td>6. 내용 판정</td><td><code>judge</code> 질문에 대한 답</td><td>채점 모델</td><td>실패</td></tr>
+    </tbody>
+</table>
+</div>
+<p>1~3과 6을 모두 통과하면 통과다. 궤적 점수는 4~5의 감점을 반영한 0~1 값이고 품질 점수(③편)에 들어간다.</p>
+
+<h3>채점 모델의 보정</h3>
+<p>모델에게 채점을 맡길 때 Uber가 권하는 것은 사람이 라벨을 붙인 예시를 함께 주는 것이다. 예시가 없으면 채점 모델은 그럴듯한 답에 후하다.</p>
+<ul>
+    <li><strong>보정 세트.</strong> 스킬마다 저자가 판정한 사례를 <code>tests/judge-examples.yaml</code>에 10건 이상 모은다(통과와 실패가 섞이게). author 케이스의 판정이 그대로 쌓인다.</li>
+    <li><strong>채점 프롬프트.</strong> 판정 질문, 스펙의 산출물과 금지 항목, 보정 세트에서 뽑은 예시 4건(통과 2, 실패 2), 판정 대상을 넣는다. 답은 <code>{"pass": true|false, "reason": "…"}</code> 형식으로만 받는다.</li>
+    <li><strong>일치율 점검.</strong> 보정 세트의 나머지 사례로 채점 모델과 저자의 판정을 비교한다. 일치율이 85% 미만이면 그 스킬의 judge 판정은 참고용으로만 표시하고 통과율 계산에서 뺀다.</li>
+    <li><strong>채점 모델은 고정.</strong> 채점 모델을 바꾸면 통과율이 달라진다. 바꿀 때는 전 스킬을 다시 돌려 기준선을 새로 잡는다.</li>
+</ul>
+
+<h3>통과율 읽는 법</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>통과율</th><th>해석</th><th>조치</th></tr></thead>
+    <tbody>
+    <tr><td>90% 초과</td><td>평가가 쉽다. 스킬이 좋다는 뜻이 아니다</td><td>실무 실패 사례와 까다로운 요청을 더한다. Core 승격 심사에서 "평가 보강 필요"로 표시</td></tr>
+    <tr><td>70~90%</td><td>쓸모 있는 구간. 실패한 케이스가 다음에 고칠 곳이다</td><td>실패 케이스를 원인별로 묶어 스펙을 고친다</td></tr>
+    <tr><td>70% 미만</td><td>스킬이 일을 못 하거나 평가가 잘못됐다</td><td>발행 차단(③편 3단계). 실패 궤적을 저자에게 첨부</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>평가를 돌리는 곳과 때</h3>
+<p>Uber는 평가를 세 곳에서 돌린다. 백그라운드 에이전트 플랫폼 Minion, 관리형 에이전트 샌드박스 AES, 원격 개발 머신 devpod다. 공통점은 저자의 노트북이 아니라는 것이다. 이 제안에서는 격리 컨테이너에서 도는 배치 작업 하나(C-10)로 시작한다.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>실행</th><th>언제</th><th>대상</th><th>환경</th><th>결과가 가는 곳</th></tr></thead>
+    <tbody>
+    <tr><td>발행 평가</td><td>머지 요청마다</td><td>바뀐 스킬의 전체 케이스</td><td>클린 컨테이너(③편)</td><td>머지 요청의 통과·차단</td></tr>
+    <tr><td>야간 평가</td><td>매일 밤</td><td>Core·Always-on 전부, Domain은 최근 7일 사용분</td><td>클린 컨테이너 + 현재 Always-on 묶음</td><td>평가 통과율 칸, 품질 점수</td></tr>
+    <tr><td>모델 변경 평가</td><td>기본 모델이나 에이전트 버전이 바뀔 때</td><td>전 스킬</td><td>새 모델과 이전 모델 양쪽</td><td>스킬별 회귀 목록, 재생성 후보</td></tr>
+    <tr><td>절제 실험</td><td>Always-on 승격 심사, 분기 점검, 저자 요청</td><td>대상 스킬의 replay 케이스</td><td>스킬 있음·없음·일부</td><td>승격·은퇴 판단</td></tr>
+    </tbody>
+</table>
+</div>
+<p>케이스 하나는 세 번 돌려 두 번 이상 통과해야 통과로 친다. 모델의 답은 매번 조금씩 달라서 한 번의 결과로는 흔들린다. 세 번의 결과가 갈리는 케이스는 "불안정"으로 따로 표시한다. 불안정 케이스가 많은 스킬은 지침이 모호하다는 신호다.</p>
+
+<h3>러너가 케이스 하나를 돌리는 순서</h3>
+<ol>
+    <li>빈 컨테이너를 띄우고 대상 스킬, Always-on 묶음, <code>requires</code>의 도구를 설치한다(③편의 클린 환경).</li>
+    <li>케이스의 재생 자료를 푼다. 작업 폴더에 파일을 놓고 <code>DZ_MODE=replay</code>와 <code>DZ_FIXTURE</code>를 건다. <code>inject</code>가 있으면 그 명령의 응답만 바꾼다.</li>
+    <li>에이전트를 비대화 모드로 실행한다. 프롬프트는 케이스의 것 그대로다.</li>
+    <li>출력 스트림에서 불린 스킬, 도구 호출과 종료 코드, 턴 수, 토큰과 비용을 뽑아 궤적 파일로 저장한다.</li>
+    <li>채점기가 <code>expect</code>를 위 여섯 단계로 판정한다.</li>
+    <li>케이스마다 세 번 되풀이하고 결과를 레지스트리의 <code>eval_run</code>에 올린다. 실패한 궤적은 머지 요청이나 저자 화면에 붙인다.</li>
+</ol>
+<pre><code># 3단계 (Claude Code). /eval/env/.claude/skills/ 아래에 대상 스킬과 Always-on 묶음이 있다
+claude -p "$PROMPT" --bare --add-dir /eval/env \
+  --model sonnet --max-turns 12 \
+  --output-format stream-json --verbose > run.jsonl
+
+# 4단계가 만드는 궤적 파일
+{
+  "case": "replay-0412", "run": 2,
+  "skills": ["accounting/closing-open-items@1.3.2"],
+  "tool_calls": [
+    {"i": 1, "tool": "Bash", "command": "scripts/fetch_closing.py --from 2026-11-01 --to 2026-11-30",
+     "exit": 0, "result_tokens": 812}
+  ],
+  "turns": 4, "input_tokens": 18240, "output_tokens": 1130, "cost_usd": 0.071
+}</code></pre>
+<p>평가에도 돈이 든다. 러너 설정에 스킬당 상한(기본 50건 × 3회)과 하루 총액 상한을 둔다. 상한에 닿으면 Core와 Always-on을 먼저 돌리고, Domain은 사용량이 많은 순으로 자른다.</p>
+
+<h3>절제 실험 — 이 스킬이 정말 필요한가</h3>
+<p>절제 실험은 무언가를 빼고 돌려서 그것의 기여를 재는 방법이다. Uber는 같은 요청을 스킬 전체가 있을 때, 없을 때, 일부만 있을 때로 다시 돌리고, 어느 답이 어느 조건에서 나왔는지 모르는 심판에게 더 나은 쪽을 고르게 한다. 데이터 웨어하우스 조회 스킬에서는 스킬이 없을 때 도구 호출이 13% 늘고 도구 오류가 6배가 됐으며 시간이 31% 더 걸렸고, 스킬을 쓴 답이 87% 이겼다(①편의 그래프).</p>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="절제 실험의 절차. 같은 replay 케이스를 세 조건으로 돌린다. A는 스킬 전체, B는 스킬 없음, C는 스킬의 일부만. 세 결과의 출처를 가리고 순서를 섞어 심판 모델에게 두 개씩 비교시키고, 승률과 도구 호출·오류·시간·비용의 차이를 표로 만든다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">같은 요청을 세 조건으로 다시 돌린다</text>
+    <rect class="d-box soft" x="20" y="92" width="130" height="62" rx="9"/>
+    <text class="d-label sm" x="85" y="118" text-anchor="middle">replay 케이스</text>
+    <text class="d-sub" x="85" y="138" text-anchor="middle">30건 이상</text>
+    <line class="d-edge" x1="150" y1="110" x2="188" y2="74"/><polygon class="d-arrow" points="182,73 192,70 187,79"/>
+    <line class="d-edge" x1="150" y1="123" x2="184" y2="123"/><polygon class="d-arrow" points="182,119 190,123 182,127"/>
+    <line class="d-edge" x1="150" y1="136" x2="188" y2="172"/><polygon class="d-arrow" points="187,167 192,176 182,173"/>
+    <rect class="d-box accent" x="194" y="44" width="150" height="48" rx="9"/>
+    <text class="d-label sm" x="269" y="64" text-anchor="middle">A. 스킬 전체</text>
+    <text class="d-sub" x="269" y="82" text-anchor="middle">지금 발행된 그대로</text>
+    <rect class="d-box" x="194" y="99" width="150" height="48" rx="9"/>
+    <text class="d-label sm" x="269" y="119" text-anchor="middle">B. 스킬 없음</text>
+    <text class="d-sub" x="269" y="137" text-anchor="middle">설치에서 제외</text>
+    <rect class="d-box" x="194" y="154" width="150" height="48" rx="9"/>
+    <text class="d-label sm" x="269" y="174" text-anchor="middle">C. 일부만</text>
+    <text class="d-sub" x="269" y="192" text-anchor="middle">절 하나를 뺀 판</text>
+    <line class="d-edge" x1="344" y1="123" x2="372" y2="123"/><polygon class="d-arrow" points="370,119 378,123 370,127"/>
+    <rect class="d-box" x="380" y="92" width="140" height="62" rx="9"/>
+    <text class="d-label sm" x="450" y="118" text-anchor="middle">가림 심판</text>
+    <text class="d-sub" x="450" y="138" text-anchor="middle">출처를 숨기고 둘씩 비교</text>
+    <line class="d-edge" x1="520" y1="123" x2="548" y2="123"/><polygon class="d-arrow" points="546,119 554,123 546,127"/>
+    <rect class="d-box accent" x="556" y="72" width="144" height="102" rx="9"/>
+    <text class="d-label sm" x="628" y="96" text-anchor="middle">비교표</text>
+    <text class="d-sub" x="628" y="116" text-anchor="middle">승률</text>
+    <text class="d-sub" x="628" y="134" text-anchor="middle">도구 호출 · 오류</text>
+    <text class="d-sub" x="628" y="152" text-anchor="middle">시간 · 비용</text>
+    <text class="d-sub" x="360" y="232" text-anchor="middle">A가 B를 못 이기면 은퇴 후보, C가 A와 비기면 뺀 절은 지운다</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>항목</th><th>규칙</th></tr></thead>
+    <tbody>
+    <tr><td>실행</td><td><code>skillctl ablate &lt;스킬&gt;</code>. 조건 C에서 뺄 부분은 <code>--drop "&lt;절 제목&gt;"</code>으로 고르고, 생략하면 절마다 한 번씩 돈다</td></tr>
+    <tr><td>표본</td><td>replay 케이스 30건 이상. 부족하면 계측에서 최근 요청을 추가로 뽑는다</td></tr>
+    <tr><td>조건 B</td><td>대상 스킬만 설치에서 뺀다. 다른 스킬과 도구는 그대로</td></tr>
+    <tr><td>조건 C</td><td>본문의 절(2단계 제목) 하나 또는 참고 파일 하나를 뺀 판을 러너가 자동으로 만든다</td></tr>
+    <tr><td>심판</td><td>두 답을 무작위 순서로 주고 A/B 표시를 지운다. 판정 기준은 스펙의 산출물 절. 순서를 바꿔 한 번 더 판정해 두 번이 다르면 무승부</td></tr>
+    <tr><td>보고</td><td>승률(무승부 제외), 도구 호출 수·도구 오류 수·시간·비용의 중앙값 차이. 케이스 수를 항상 함께 적는다</td></tr>
+    <tr><td>판정</td><td>A의 승률 60% 이상이면 유지. 45~60%면 "효과 불분명"으로 저자에게 알림. 45% 미만이 두 분기 이어지면 은퇴 후보</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>다이어트 테스트 — 빼도 되는 글을 찾는다</h3>
+<p>Uber는 스킬에서 단어를 빼도 성능이 유지되는지 시험한다. 격리된 평가 환경에서 입력을 고정하고 문구나 스킬 전체를 지워 차이를 잰다. 모델이 좋아질수록 장황한 지침이 오히려 성능을 깎을 수 있어서다. 모델이 이미 아는 것을 되풀이하는 문장이 첫 후보다. 스킬 본문은 불릴 때마다 컨텍스트에 실리므로, 줄인 만큼 매 호출의 비용이 준다. 절제 실험의 조건 C를 자동으로 반복하는 것으로 구현한다(<code>skillctl diet</code>).</p>
+<ol>
+    <li>본문을 단위로 나눈다. 절, 문단, 표의 행, 예시 블록.</li>
+    <li>단위 하나를 뺀 판으로 평가 세트를 돌린다. 통과율과 궤적 점수가 원본의 오차 범위(원본을 세 번 돌린 결과의 폭) 안이면 "빼도 됨" 후보로 표시한다.</li>
+    <li>후보를 큰 것부터 한꺼번에 뺀 판을 만들어 다시 돌린다. 여전히 범위 안이면 그 판을 저자에게 제안한다.</li>
+    <li>저자가 받아들이면 스펙의 해당 항목을 지우고 다시 생성한다. SKILL.md만 손으로 줄이지 않는다(②편의 원칙).</li>
+</ol>
+<p>실패–해결 표와 금지 항목은 평가 케이스가 그 상황을 다루지 않으면 "빼도 됨"으로 잘못 나올 수 있다. 이 둘은 대응하는 케이스가 있을 때만 다이어트 대상에 넣는다.</p>
+
+<h3>비용 — 컨텍스트에 무엇이 실리는가</h3>
+<p>모델 사용료는 읽고 쓴 토큰 수로 매겨진다. 턴은 에이전트가 한 번 읽고 답하는 왕복이고, 턴마다 그때까지 쌓인 대화를 다시 읽는다. 그래서 비용은 컨텍스트의 크기와 턴 수를 함께 따라간다. Uber가 비용을 줄인 방법은 다섯 가지고, 모두 "모델이 읽는 양을 줄인다"로 모인다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Uber가 공개한 비용 절감 수치. MCP 도구 100개 이상을 기본 설치하면 도구 설명만 5만에서 7만 토큰이 세션마다 실렸다. 추적 스킬은 무거운 작업을 싼 모델의 하위 에이전트에 넘겨 호출당 비용이 46% 줄었다. 검색 스킬은 불리자마자 스크립트를 실행해 평균 비용이 32% 줄고 턴이 4에서 3으로 줄었다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">고치기 전과 후 — Uber 공개 수치</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">도구 설명의 사전 로드 (세션마다 실리는 토큰)</text>
+    <text class="d-label sm" x="20" y="78" text-anchor="start">MCP 100개 이상</text>
+    <rect class="d-node b" x="150" y="66" width="430" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="78" text-anchor="start">5만~7만</text>
+    <text class="d-label sm" x="20" y="102" text-anchor="start">CLI로 전환</text>
+    <rect class="d-node" x="150" y="90" width="6" height="14" rx="2"/>
+    <text class="d-label sm" x="166" y="102" text-anchor="start">사전 로드 없음</text>
+    <text class="d-sub" x="20" y="138" text-anchor="start">호출당 비용 (고치기 전을 100으로)</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">추적 스킬</text>
+    <rect class="d-node dim" x="150" y="150" width="430" height="14" rx="3"/>
+    <rect class="d-node" x="150" y="150" width="232" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="162" text-anchor="start">−46%</text>
+    <text class="d-sub" x="150" y="180" text-anchor="start">무거운 조회를 싼 모델의 하위 에이전트에 넘기고 요약만 받음</text>
+    <text class="d-label sm" x="20" y="208" text-anchor="start">검색 스킬</text>
+    <rect class="d-node dim" x="150" y="196" width="430" height="14" rx="3"/>
+    <rect class="d-node" x="150" y="196" width="292" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="208" text-anchor="start">−32%</text>
+    <text class="d-sub" x="150" y="226" text-anchor="start">불리자마자 스크립트가 결과를 가져옴 · 4턴 → 3턴</text>
+</svg>
+<div class="d-cap">출처: Uber Engineering 「How Uber Evals 1 Million Agent Skill Invocations a Month」(2026년 11월). Uber가 자체 측정해 공개한 값이다.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>#</th><th>지렛대</th><th>문제</th><th>고친 방법</th><th>이 제안의 구현</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td>도구 설명을 미리 싣지 않는다</td><td>MCP 도구 100개 이상을 기본 설치하니 설명만 5만~7만 토큰이 세션마다 실렸다</td><td>사전 로드를 없애고, 중앙 게이트웨이 뒤의 CLI로 노출</td><td>도구 게이트웨이와 CLI <code>dz</code>(아래)</td></tr>
+    <tr><td>2</td><td>기다리는 일은 싼 모델로</td><td>CI나 배포가 끝났는지 주 에이전트가 계속 확인했다. 확인할 때마다 그동안 쌓인 대화 전체를 다시 읽는다</td><td>폴링을 싼 모델의 백그라운드 에이전트로 이전</td><td>감시 에이전트 패턴(아래)</td></tr>
+    <tr><td>3</td><td>무거운 일은 하위 에이전트로</td><td>로그·추적 조회처럼 결과가 큰 작업이 주 컨텍스트를 채웠다</td><td>싼 모델의 하위 에이전트가 처리하고 요약만 돌려준다(추적 스킬 −46%)</td><td>워커 위임 패턴(아래)</td></tr>
+    <tr><td>4</td><td>불리자마자 실행</td><td>스킬을 읽고, 명령을 정하고, 실행하고, 결과를 읽는 데 턴이 든다</td><td>스킬이 실릴 때 스크립트를 먼저 돌려 결과를 함께 싣는다(검색 스킬 4턴 → 3턴, −32%)</td><td>로드 시 실행 패턴(아래)</td></tr>
+    <tr><td>5</td><td>정해진 절차는 스크립트로</td><td>매번 같은 순서의 조회를 모델이 한 단계씩 생각하며 했다</td><td>스크립트 하나로 묶는다</td><td>②편의 스크립트화 기준과 계약</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>도구 게이트웨이와 CLI <code>dz</code></h3>
+<p>MCP(Model Context Protocol)는 에이전트에 외부 도구를 연결하는 규격이다. 연결한 도구의 이름과 설명, 입력 형식은 쓰든 안 쓰든 세션이 시작될 때 컨텍스트에 실린다. 도구가 100개면 일을 시작하기도 전에 수만 토큰이 나간다. CLI는 다르다. 에이전트는 <code>dz --help</code>를 필요할 때만 읽고, 한 줄 명령으로 부른다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 240" role="img" aria-label="도구 연결의 두 방식. 이전 방식은 MCP 서버 여러 개를 에이전트에 직접 연결해 도구 설명 수만 토큰이 세션마다 실린다. 바뀐 방식은 에이전트가 CLI dz 한 개만 알고, dz가 게이트웨이를 거쳐 사내 시스템을 부른다. 게이트웨이가 인증, 권한, 감사 기록, 결과 크기 제한을 맡는다">
+    <text class="d-label" x="180" y="24" text-anchor="middle">이전 — 도구를 전부 미리 연결</text>
+    <text class="d-label" x="540" y="24" text-anchor="middle">이후 — CLI 하나, 필요할 때만</text>
+    <line class="d-edge" x1="360" y1="36" x2="360" y2="226" stroke-dasharray="4 4"/>
+    <rect class="d-box soft" x="20" y="48" width="130" height="50" rx="9"/>
+    <text class="d-label sm" x="85" y="70" text-anchor="middle">에이전트</text>
+    <text class="d-sub" x="85" y="88" text-anchor="middle">설명 5만~7만 토큰</text>
+    <line class="d-edge" x1="150" y1="64" x2="202" y2="60"/><polygon class="d-arrow" points="200,56 208,60 200,64"/>
+    <line class="d-edge" x1="150" y1="78" x2="202" y2="112"/><polygon class="d-arrow" points="198,106 208,115 196,114"/>
+    <line class="d-edge" x1="130" y1="98" x2="202" y2="166"/><polygon class="d-arrow" points="199,160 208,171 196,167"/>
+    <rect class="d-box" x="210" y="44" width="130" height="36" rx="8"/>
+    <text class="d-label sm" x="275" y="66" text-anchor="middle">MCP 서버 A</text>
+    <rect class="d-box" x="210" y="98" width="130" height="36" rx="8"/>
+    <text class="d-label sm" x="275" y="120" text-anchor="middle">MCP 서버 B</text>
+    <rect class="d-box" x="210" y="152" width="130" height="36" rx="8"/>
+    <text class="d-label sm" x="275" y="174" text-anchor="middle">MCP 서버 …</text>
+    <text class="d-sub" x="180" y="216" text-anchor="middle">쓰지 않는 도구의 설명도 매 세션 실린다</text>
+    <rect class="d-box soft" x="380" y="88" width="84" height="56" rx="9"/>
+    <text class="d-label sm" x="422" y="112" text-anchor="middle">에이전트</text>
+    <text class="d-sub" x="422" y="130" text-anchor="middle">dz 한 줄</text>
+    <line class="d-edge" x1="464" y1="116" x2="478" y2="116"/><polygon class="d-arrow" points="476,112 484,116 476,120"/>
+    <rect class="d-box accent" x="486" y="72" width="104" height="88" rx="9"/>
+    <text class="d-label sm" x="538" y="94" text-anchor="middle">게이트웨이</text>
+    <text class="d-sub" x="538" y="112" text-anchor="middle">인증 · 권한</text>
+    <text class="d-sub" x="538" y="128" text-anchor="middle">감사 기록</text>
+    <text class="d-sub" x="538" y="144" text-anchor="middle">결과 크기 제한</text>
+    <line class="d-edge" x1="590" y1="116" x2="604" y2="116"/><polygon class="d-arrow" points="602,112 610,116 602,120"/>
+    <rect class="d-box" x="612" y="88" width="88" height="56" rx="9"/>
+    <text class="d-label sm" x="656" y="112" text-anchor="middle">사내 시스템</text>
+    <text class="d-sub" x="656" y="130" text-anchor="middle">API · DB</text>
+    <text class="d-sub" x="540" y="216" text-anchor="middle">도움말은 필요할 때만 읽는다</text>
+</svg>
+</div>
+<pre><code>$ dz --help                     # 최상위 도움말은 20줄 이내
+$ dz ledger --help              # 하위 명령의 도움말은 그 명령을 쓸 때만
+$ dz ledger open-items --month 2026-11 --format json --limit 200
+$ dz ci status --pipeline 48211 --wait --timeout 20m     # 끝날 때까지 기다렸다가 한 번만 출력
+$ dz search code "ClosingService" --repo erp-core --max 20</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>설계 규칙</th><th>내용</th></tr></thead>
+    <tbody>
+    <tr><td>명령 체계</td><td><code>dz &lt;시스템&gt; &lt;동작&gt; [옵션]</code>. 시스템마다 플러그인 하나. 플러그인은 게이트웨이의 API 명세에서 생성한다</td></tr>
+    <tr><td>출력</td><td>기본은 사람이 읽는 요약, <code>--format json</code>은 고정 스키마. 기본 <code>--limit</code>을 두어 결과가 컨텍스트를 채우지 못하게 한다. 잘렸으면 마지막 줄에 "N건 중 M건, 더 보려면 --page 2"</td></tr>
+    <tr><td>종료 코드</td><td>②편의 스크립트 계약과 같다(0 성공, 2 입력 오류, 3 인증 만료, 4 권한 없음, 5 대상 없음, 6 일시 장애)</td></tr>
+    <tr><td>인증</td><td>사용자의 SSO 토큰을 게이트웨이가 검증한다. 스킬과 스크립트는 자격 증명을 다루지 않는다</td></tr>
+    <tr><td>읽기와 쓰기</td><td>쓰기 명령은 <code>--apply</code> 없이는 무엇을 바꿀지만 보여 준다(②편 계약과 같은 옵션). 에이전트의 권한 설정에서 쓰기 명령을 따로 허용받게 한다</td></tr>
+    <tr><td>감사</td><td>누가, 어느 세션에서, 어느 스킬 구간에서 불렀는지 게이트웨이가 남긴다</td></tr>
+    <tr><td>기다림</td><td><code>--wait</code>가 서버 쪽에서 기다린다. 에이전트가 반복해서 물을 필요가 없다</td></tr>
+    <tr><td>MCP는 언제</td><td>대화형 인증이나 스트리밍처럼 CLI로 어색한 도구만 MCP로 두고, 팀·저장소 계층에서 필요한 곳에만 켠다. 회사 계층의 기본 MCP는 0개를 목표로 한다</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>세 가지 패턴</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>패턴</th><th>언제 쓰나</th><th>스킬에 쓰는 방법</th><th>주의</th></tr></thead>
+    <tbody>
+    <tr><td>감시 에이전트</td><td>CI, 배포, 배치처럼 끝나기를 기다리는 일</td><td>스펙의 보조 모델 칸에 <code>watch: haiku</code>. 본문에는 "기다림은 백그라운드 감시에 맡기고, 끝났다는 알림을 받으면 이어 간다". 가능하면 <code>dz … --wait</code> 한 번으로 대체</td><td>감시 에이전트에는 상태 조회 권한만 준다. 최대 대기 시간과 실패 시 보고 문구를 스펙에 적는다</td></tr>
+    <tr><td>워커 위임</td><td>로그·추적·대량 검색처럼 읽는 양이 많고 결론은 짧은 일</td><td>스펙의 보조 모델 칸에 <code>worker: haiku</code>와 "돌려받을 요약의 형식"을 적는다. 워커는 원자료를 읽고 정해진 형식의 요약만 돌려준다. Claude Code에서는 스킬 머리말의 <code>context: fork</code>와 <code>model</code>로 생성된다</td><td>요약 형식에 근거(파일·줄·식별자)를 넣게 한다. 주 에이전트가 요약을 믿을 수 없으면 다시 읽게 되어 절감이 사라진다</td></tr>
+    <tr><td>로드 시 실행</td><td>스킬이 불리면 항상 같은 첫 조회를 하는 경우</td><td>SKILL.md 본문에 동적 삽입 줄을 두어, 스킬이 실릴 때 스크립트가 먼저 돌고 결과가 본문에 끼워지게 한다. 이 문법이 없는 에이전트용으로는 "첫 행동으로 이 스크립트를 실행"이라는 1단계로 생성한다</td><td>첫 조회의 결과가 크면 오히려 손해다. 출력 상한을 스크립트에 둔다. 읽기 전용 스크립트만 허용한다(린트 C-03)</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code># 로드 시 실행 — find-skills 의 SKILL.md 앞부분 (Claude Code). 실패–해결 표는 줄였다
+---
+name: find-skills
+description: 설치된 스킬 가운데 요청에 맞는 것이 없을 때 사내 마켓플레이스에서
+  스킬을 찾아 내려받는다. 요청 문장을 인자로 넘긴다.
+---
+## 후보 (스킬이 실릴 때 이미 채워져 있다)
+!`python3 ${CLAUDE_SKILL_DIR}/scripts/search.py "$ARGUMENTS" --limit 5`
+
+## 단계
+1. 위 후보에서 설명이 요청과 맞고 점수가 가장 높은 것을 고른다
+   - 확인: 후보의 대상 모델에 지금 모델 계열이 있다
+2. scripts/fetch.py &lt;스킬&gt; 로 세션 캐시에 내려받는다
+   - 확인: 종료 코드 0, 출력에 SKILL.md 경로가 있다
+3. 그 SKILL.md 를 읽고 거기 적힌 단계대로 원래 요청을 처리한다
+   - 확인: 그 스킬의 마지막 단계의 확인 조건
+
+# 워커 위임 — 추적 조회 스킬의 머리말 (Claude Code)
+---
+name: trace-lookup
+description: 요청 ID로 실행 추적을 조회해 실패 지점과 원인을 요약한다.
+context: fork         # 별도 컨텍스트의 하위 에이전트에서 실행
+model: haiku          # 그 하위 에이전트가 쓰는 모델
+background: false     # 결과를 기다렸다가 같은 턴에서 받는다
+---</code></pre>
+<p>첫 줄의 <code>!</code>와 백틱으로 감싼 명령은 Claude Code가 스킬 본문을 모델에게 보내기 전에 실행해 그 자리에 출력을 끼워 넣는다. 모델은 명령이 아니라 결과를 읽는다. 어떤 명령이 이렇게 돌 수 있는지는 회사 계층의 <code>PreSkillShellCommand</code> 훅으로 묶는다. 스킬 폴더의 <code>scripts/</code>와 <code>dz</code>의 읽기 명령만 허용하고 나머지는 막는다.</p>
+
+<h3>고친 뒤에는 다시 잰다</h3>
+<p>Uber는 고친 효과를 스킬별로 다시 측정한다. 배포 스킬은 고친 뒤 첫 주에 비용이 줄지 않았다. 고쳤다는 것과 나아졌다는 것은 다른 일이다.</p>
+<pre><code>$ skillctl compare infra/deploy-checklist --from 2.3.0 --to 2.4.0 --days 7
+                      2.3.0 (n=412)    2.4.0 (n=388)    변화
+호출당 비용(중앙값)     $0.184           $0.181           -1.6%   (오차 범위 안)
+호출당 턴               6                5                -1
+도구 오류율             4.1%             3.8%             -0.3%p
+완료율                  91%              92%              +1%p
+평가 통과율             82%              84%              +2%p
+→ 비용 변화 없음. 감시 에이전트로 넘긴 폴링이 전체 비용의 8%뿐이었음</code></pre>
+<ul>
+    <li><strong>변경 전후 비교.</strong> 버전이 바뀌면 7일 뒤 자동으로 위 표를 만들어 저자에게 보낸다. 두 기간의 요청 구성이 다를 수 있으므로, 평가 세트를 두 버전으로 돌린 비용 비교를 함께 싣는다.</li>
+    <li><strong>주간 고비용 세션 분석.</strong> 매주 가장 비싼 세션 20개를 뽑아 비용이 어디서 났는지 분류한다(완료 확인 폴링, 큰 도구 결과, 반복 재시도, 긴 대화의 누적). Uber는 가장 비싼 세션 20개에서 알림과 완료 확인에 쓰인 턴이 비용의 약 3분의 1이라는 것을 찾았고, 그 뒤 풀 리퀘스트 감시 스킬의 폴링을 싼 모델의 백그라운드 에이전트로 옮겼다. 분류 결과는 스킬 저자와 게이트웨이 담당에게 간다.</li>
+    <li><strong>비용 예산.</strong> 스펙에 호출당 비용 상한을 적을 수 있다. 7일 중앙값이 상한의 1.5배를 넘으면 저자에게 알린다.</li>
+</ul>
+
+<h3>개선 보고 — 에이전트가 막힌 곳을 스스로 적는다</h3>
+<p>Uber에는 <code>log-papercut</code>이라는 상시 스킬이 있다. papercut은 종이에 베인 상처, 곧 작지만 거슬리는 불편을 뜻한다. 에이전트가 일하다 막히면 무엇을 하려 했고, 무엇이 일어날 줄 알았고, 실제로 무엇이 일어났는지를 직접 보고한다. 보고는 스킬별로 모여 저자가 한 화면에서 본다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 210" role="img" aria-label="개선 보고의 흐름. 에이전트가 막히면 개선 보고 스킬이 보고서를 만들어 보고 API로 보낸다. 야간 분류기가 같은 원인의 보고를 묶어 스킬 저자의 대시보드에 올린다. 저자는 스펙을 고치거나, 보고를 평가 케이스로 추가하거나, 해당 없음으로 닫는다">
+    <text class="d-label" x="360" y="24" text-anchor="middle">막힘 → 보고 → 묶음 → 스펙 수정 또는 테스트 추가</text>
+    <rect class="d-box soft" x="20" y="54" width="130" height="62" rx="9"/>
+    <text class="d-label sm" x="85" y="80" text-anchor="middle">에이전트</text>
+    <text class="d-sub" x="85" y="100" text-anchor="middle">스킬을 쓰다 막힘</text>
+    <line class="d-edge" x1="150" y1="85" x2="168" y2="85"/><polygon class="d-arrow" points="166,81 174,85 166,89"/>
+    <rect class="d-box accent" x="176" y="54" width="130" height="62" rx="9"/>
+    <text class="d-label sm" x="241" y="80" text-anchor="middle">log-papercut</text>
+    <text class="d-sub" x="241" y="100" text-anchor="middle">Always-on · 잠금</text>
+    <line class="d-edge" x1="306" y1="85" x2="324" y2="85"/><polygon class="d-arrow" points="322,81 330,85 322,89"/>
+    <rect class="d-box" x="332" y="54" width="120" height="62" rx="9"/>
+    <text class="d-label sm" x="392" y="80" text-anchor="middle">보고 API</text>
+    <text class="d-sub" x="392" y="100" text-anchor="middle">비밀 가림 후 저장</text>
+    <line class="d-edge" x1="452" y1="85" x2="470" y2="85"/><polygon class="d-arrow" points="468,81 476,85 468,89"/>
+    <rect class="d-box" x="478" y="54" width="100" height="62" rx="9"/>
+    <text class="d-label sm" x="528" y="80" text-anchor="middle">야간 분류</text>
+    <text class="d-sub" x="528" y="100" text-anchor="middle">같은 원인 묶기</text>
+    <line class="d-edge" x1="578" y1="85" x2="596" y2="85"/><polygon class="d-arrow" points="594,81 602,85 594,89"/>
+    <rect class="d-box accent" x="604" y="54" width="96" height="62" rx="9"/>
+    <text class="d-label sm" x="652" y="80" text-anchor="middle">저자 화면</text>
+    <text class="d-sub" x="652" y="100" text-anchor="middle">스킬별 목록</text>
+    <text class="d-sub" x="360" y="150" text-anchor="middle">저자의 선택: 스펙 수정 후 재생성 · "테스트로 추가" · 해당 없음으로 닫기</text>
+    <text class="d-sub" x="360" y="172" text-anchor="middle">같은 묶음이 5건을 넘으면 저자에게 알림, 14일 넘게 열려 있으면 품질 점수 감점</text>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">사용자에게는 묻지 않는다. 보고는 작업을 멈추지 않고 뒤에서 나간다</text>
+</svg>
+</div>
+<pre><code># log-papercut 이 보내는 보고 (POST /papercuts)
+skill: accounting/closing-open-items     # 막힌 시점에 쓰던 스킬. 없으면 null
+skill_version: 1.3.2
+step: "2. 미결 전표 조회"                 # 스킬의 몇 번째 단계였나
+tried: "scripts/fetch_closing.py --month 2026-11 실행"
+expected: "11월 미결 전표 목록(JSON)"
+happened: "exit 2: unknown option --month"
+workaround: "--help 를 읽고 --from 2026-11-01 --to 2026-11-30 으로 다시 실행해 성공"
+suggestion: "SKILL.md 2단계의 옵션을 --from, --to 로 고칠 것"
+category: wrong-instruction              # wrong-instruction | missing-step | tool-error
+                                         # | missing-permission | unclear-trigger | env-assumption
+session_id: s_8f2c…                      # 궤적을 찾아갈 수 있게</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>설계 항목</th><th>내용</th></tr></thead>
+    <tbody>
+    <tr><td>언제 보고하나</td><td>스킬의 지침대로 했는데 실패했을 때, 지침에 없는 단계를 스스로 찾아야 했을 때, 같은 명령을 두 번 넘게 고쳐 다시 실행했을 때. 설명은 "스킬이나 도구가 기대와 다르게 동작해 우회해야 했다면 사용"으로 쓴다</td></tr>
+    <tr><td>보고하지 않는 것</td><td>사용자 요청이 모호해서 생긴 문제, 사용자의 코드 버그. 스킬과 도구의 문제만</td></tr>
+    <tr><td>비용</td><td>보고는 스크립트 한 번(<code>report.py</code>). 본문은 30줄 이내로 유지해 Always-on 예산을 지킨다</td></tr>
+    <tr><td>분류</td><td>야간에 묶는다. happened에서 숫자, 경로, 식별자를 지운 문자열이 같고 스킬·단계·category가 같으면 한 묶음이다. 문자열이 달라도 임베딩 유사도가 0.85 이상이면 같은 묶음에 넣는다. 묶음마다 건수, 처음과 마지막 발생일, 대표 사례를 보여 준다</td></tr>
+    <tr><td>테스트로 추가</td><td>화면의 버튼이 그 세션의 요청을 익명화해 replay 케이스 초안으로 만들고 머지 요청을 연다. 저자는 기대 궤적만 채우면 된다</td></tr>
+    <tr><td>닫는 조건</td><td>고친 버전이 발행되고 7일 동안 같은 묶음의 보고가 없으면 자동으로 닫는다</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Uber는 석 달 동안 수천 건의 보고를 받았고, 그 가운데 수백 건을 고쳐 작업 전반의 불필요한 토큰 사용을 줄였다고 한다. 계측이 "어느 스킬의 오류율이 높다"까지 알려 준다면, 개선 보고는 "몇 단계의 어떤 문장이 틀렸다"를 알려 준다.</p>
+
+<h3>은퇴 — 모델이 좋아지면 스킬을 덜어 낸다</h3>
+<p>스킬은 모델이 혼자 못 하는 일을 메우려고 쓴다. 모델이 좋아지면 메울 틈이 줄고, 남은 지침은 비용만 차지하거나 새 모델의 더 나은 판단을 막는다. Uber도 모델이 발전하면 스킬을 고치거나 은퇴시킬 계획이라고 밝혔다.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>신호</th><th>기준</th><th>조치</th></tr></thead>
+    <tbody>
+    <tr><td>쓰이지 않는다</td><td>90일 동안 호출 0(Domain), 30일 사용자 5명 미만(Core)</td><td>저자에게 알림 → 30일 뒤 deprecated</td></tr>
+    <tr><td>없어도 된다</td><td>절제 실험에서 승률 45% 미만이 두 분기 연속</td><td>은퇴 후보. 저자가 반론하지 않으면 deprecated</td></tr>
+    <tr><td>새 모델에서 회귀</td><td>모델 변경 평가에서 통과율이 10%p 넘게 하락</td><td>스펙에서 재생성. 그래도 낮으면 그 모델에서는 비활성</td></tr>
+    <tr><td>돌보는 사람이 없다</td><td>소유자가 모두 조직을 떠났거나, 개선 보고가 60일 넘게 방치</td><td>분야 리뷰어에게 인수 요청 → 없으면 deprecated</td></tr>
+    <tr><td>겹친다</td><td>설명의 의미 유사도가 높고 사용 팀이 겹치는 스킬 쌍</td><td>두 저자에게 통합 제안. 평가 세트를 합쳐 더 나은 쪽을 남긴다</td></tr>
+    </tbody>
+</table>
+</div>
+<p>은퇴는 삭제가 아니다. 스펙과 평가 세트는 저장소에 남는다. 모델이 바뀌어 다시 필요해지면 스펙에서 되살린다.</p>
+
+<h3>모델별 변형과 A/B 실험</h3>
+<p>Uber가 다음 과제로 꼽은 것들이다. 모델 계열마다 맞춘 스킬, 문구와 구조를 대규모로 비교하는 A/B 테스트, 그리고 중요한 스킬의 점진 배포. ②편의 <code>variants/</code> 폴더가 그 그릇이다.</p>
+<pre><code># skill.yaml 의 실험 선언
+experiments:
+  - id: exp-short-steps
+    variants:
+      control: SKILL.md
+      treatment: variants/SKILL.exp-short-steps.md
+    split: 50/50                  # user_hash 기준 고정 배정
+    target: { model_family: sonnet }
+    primary_metric: cost_per_invocation
+    guardrails:                   # 하나라도 나빠지면 자동 중단
+      completion_rate: ">= control - 2pp"
+      tool_error_rate: "<= control + 1pp"
+    min_samples: 300              # 팔마다
+    max_days: 21</code></pre>
+<ul>
+    <li><strong>배정.</strong> <code>aicfg sync</code>가 user_hash로 팔을 정해 그 변형을 설치한다. 같은 사람은 실험 기간 내내 같은 변형을 쓴다. 이벤트의 <code>skill.variant</code>에 팔 이름이 남는다.</li>
+    <li><strong>사전 관문.</strong> 실험 변형도 발행 파이프라인(린트, 클린 평가)을 통과해야 한다. 평가 통과율이 대조군보다 5%p 넘게 낮으면 실험을 시작하지 않는다.</li>
+    <li><strong>판정.</strong> 최소 표본이 차면 주 지표의 차이와 신뢰 구간을 보고한다. 차이가 구간 안에서 0을 포함하면 "차이 없음"이고, 이때는 더 짧은 쪽을 고른다.</li>
+    <li><strong>점진 배포.</strong> Core와 Always-on 스킬의 새 버전은 사용자 5% → 25% → 100% 순으로 넓힌다. 단계마다 24시간 동안 도구 오류율과 완료 비율이 이전 버전보다 나빠지지 않아야 다음으로 간다. 배정은 실험과 같은 user_hash 방식이다.</li>
+    <li><strong>동시 실험.</strong> 스킬 하나에 실험 하나. Always-on 스킬의 실험은 플랫폼 팀 승인이 필요하다.</li>
+    <li><strong>모델별 변형의 승격.</strong> 특정 모델 계열에서 이긴 변형은 <code>variants/SKILL.&lt;계열&gt;.md</code>로 굳히고, 스펙의 "모델별 메모"에 왜 다른지 한 줄 적는다.</li>
+</ul>
+
+<h3>대시보드와 알림</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>화면</th><th>보는 사람</th><th>내용</th></tr></thead>
+    <tbody>
+    <tr><td>스킬 상세</td><td>누구나</td><td>지표 12종의 30일 추이, 버전 표시선, 평가 통과율, 열린 개선 보고 수</td></tr>
+    <tr><td>내 스킬</td><td>저자</td><td>기준 미달 항목, 개선 보고 묶음, 변경 전후 비교, 진행 중인 실험</td></tr>
+    <tr><td>플랫폼 현황</td><td>플랫폼 팀</td><td>전체 스킬 수와 티어 분포, 주간 활성 사용자, 세션당 평균 비용과 항상 실리는 토큰, 비싼 스킬 20개, 오류율 높은 스킬 20개, 꺼진 스킬과 사유</td></tr>
+    <tr><td>빈 검색</td><td>플랫폼 팀·분야 리뷰어</td><td>find-skills가 후보를 못 찾은 요청의 주제별 묶음</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>알림</th><th>조건</th><th>받는 사람</th></tr></thead>
+    <tbody>
+    <tr><td>발행 후 회귀</td><td>발행 24시간 내 도구 오류율이 이전 버전의 2배 초과</td><td>저자 + 자동 되돌리기(③편)</td></tr>
+    <tr><td>야간 평가 하락</td><td>통과율이 전날보다 10%p 넘게 하락</td><td>저자. Core 이상이면 플랫폼 팀도</td></tr>
+    <tr><td>비용 급증</td><td>호출당 비용 7일 중앙값이 전주의 1.5배 초과</td><td>저자</td></tr>
+    <tr><td>보고 누적</td><td>같은 묶음의 개선 보고 5건 초과</td><td>저자</td></tr>
+    <tr><td>Always-on 예산</td><td>항상 실리는 토큰이 한도의 90% 도달</td><td>플랫폼 팀</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>구현 수용 기준</h3>
+<p>①편 로드맵의 3·4단계가 끝났는지는 아래로 판정한다.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>구성요소</th><th>수용 기준</th></tr></thead>
+    <tbody>
+    <tr><td>C-09 계측</td><td>세션의 95% 이상에서 <code>session.end</code>가 수집된다. 스킬 호출 이벤트에 이름·버전·selected_by가 빠짐없이 들어간다. 이벤트에 프롬프트 본문이 없다는 것을 표본 검사로 확인한다. 지표 12종이 매일 아침 전 스킬에 대해 갱신된다</td></tr>
+    <tr><td>C-10 평가 러너</td><td>케이스 50건짜리 세트가 20분 안에 끝난다. 같은 세트를 두 번 돌린 통과율 차이가 5%p 이내다. 궤적 채점의 규칙 판정(1~5단계)에 단위 테스트가 있다. 절제 실험 한 번이 명령 하나로 돈다</td></tr>
+    <tr><td>C-11 게이트웨이</td><td>회사 계층의 기본 MCP 서버가 0개다. 세션 시작 시 항상 실리는 토큰이 전환 전의 50% 이하다(①편의 6개월 목표). 모든 <code>dz</code> 호출에 감사 기록이 남는다. 쓰기 명령이 <code>--apply</code> 없이 실행되지 않는다</td></tr>
+    <tr><td>C-12 개선 보고</td><td>보고가 접수 후 다음 날 아침까지 저자 화면에 묶여 나타난다. "테스트로 추가"가 머지 요청을 만든다. 보고 본문에 비밀이 남지 않는다는 것을 가림 테스트로 확인한다</td></tr>
+    <tr><td>운영</td><td>가장 비싼 스킬 5개에 변경 전후 비교가 있다. 주간 고비용 세션 분석이 4주 연속 나왔다. 개선 보고 묶음의 처리 기간 중앙값이 14일 이하다</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>사실검증 노트</h3>
+<p class="scn-sub">훅이 내보내는 OpenTelemetry 이벤트(스킬 이름, 버전, 에이전트가 골랐는지 사용자가 명령으로 불렀는지), 스킬별 12개 지표, 평가 구성 5%·80%·15%와 궤적 채점, "100%보다 70~90%가 쓸모 있다", 평가를 돌리는 세 환경(Minion, AES, devpod), 절제 실험과 그 수치(도구 호출 +13%, 도구 오류 6배, 시간 +31%, 가림 비교 승률 87%), 입력을 고정하고 문구나 스킬 전체를 지워 보는 시험, MCP 기본 설치의 5만~7만 토큰과 게이트웨이 뒤 CLI 전환, 가장 비싼 세션 20개에서 확인 턴이 비용의 약 3분의 1이었다는 것과 풀 리퀘스트 감시 스킬의 폴링 이전, 추적 스킬 −46%, 검색 스킬 4턴 → 3턴과 −32%, 배포 스킬의 첫 주, <code>log-papercut</code>, 모델별 맞춤과 A/B 계획은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 둘 이상의 자료에서 일치했다(작성 시점에 원문은 직접 열지 못했다). 12개 지표의 이름, 호출당 비용의 계산 방식, 석 달간 보고 수천 건과 해결 수백 건, 사람이 라벨을 붙인 예시, 점진 배포 계획은 한 곳에서만 확인했다. Claude Code의 훅 이름, 스킬의 동적 삽입 문법, <code>context: fork</code>와 <code>model</code> 머리말, 비대화 실행 옵션, 내장 OpenTelemetry 내보내기는 2026년 11월 30일 Anthropic의 Claude Code 공식 문서에서 확인했다. <strong>이벤트 종류와 속성, 개인정보 원칙, 지표 12종의 계산식, 채점 6단계와 보정 절차, 러너의 실행 순서와 궤적 파일, 실행 주기, 절제 실험과 다이어트 테스트의 판정 수치, <code>dz</code>의 명령 체계, 세 패턴의 작성법, 비교 리포트 예시, 보고 스키마와 묶는 규칙, 은퇴 기준, 실험 선언 형식, 점진 배포 비율, 알림 조건, 수용 기준은 모두 이 위키의 제안이다.</strong> 코드 블록의 수치는 형식을 보이기 위한 예시다.</p>
+</article>
+<p class="pr-meta"><span class="pr-k">분류</span> Douzone · dev.Center · Proposal · AI 스킬 플랫폼 &middot; <span class="pr-k">생성일자</span> 2026-11-30 &middot; <span class="pr-k">수정일자</span> 2026-11-30</p>
+
+<nav class="pr-rel"><h2>연관 문서</h2>
+<ul><li><a href="/p/asp-overview/">AI 스킬 플랫폼 제안 ① — Uber 사례 분석과 전체 설계</a></li><li><a href="/p/code-mode/">Code Mode — 도구를 하나씩 부르는 대신, 코드 한 장으로 묶어 부른다</a></li><li><a href="/p/sks-graphify/">graphify — 코드베이스를 지식 그래프로 바꿔 grep 대신 질의하게 하는 스킬</a></li><li><a href="/p/tip-intermediate/">중급 — 세션을 시스템으로 만드는 11가지</a></li></ul>
+</nav>
+</body>
+</html>
