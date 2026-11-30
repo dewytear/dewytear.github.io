@@ -261,6 +261,10 @@
    {
     "target": "sks-graphify",
     "evidenceRef": "The graphify article does not cover what a skill is or how it triggers, only the SKILL.md that graphify install places and how it is invoked; what a skill is is delegated to What Skills Are"
+   },
+   {
+    "target": "asp-overview",
+    "evidenceRef": "The \"Why it is needed\" section leaves the definition of a skill and the basics of SKILL.md to \"What is a skill\" and starts from the problems of running skills at organization scale"
    }
   ]
  },
@@ -276,6 +280,10 @@
    {
     "target": "sks-popular-2026h2",
     "evidenceRef": "The introduction of the popular-skills article states in one line that the frontmatter description decides when a skill is pulled in, leaves the mechanics to How Skills Are Built and How They Work, and moves on to rankings and usage"
+   },
+   {
+    "target": "asp-authoring",
+    "evidenceRef": "The introduction leaves the principle that a skill reads its body only when needed (progressive disclosure) to that document and goes straight to the folder layout and lint rules"
    }
   ]
  },
@@ -1085,6 +1093,62 @@
     "type": "evidence-for",
     "evidenceRef": "The 'How this wiki reads it' section cites Tool Retrieval from the same month as outside evidence that the 'list first, content on load' design that page describes is the direction three vendors also took for tool schemas, not a choice peculiar to MCP skills",
     "source": "human"
+   }
+  ]
+ },
+ {
+  "name": "asp-overview",
+  "title": "AI Skill Platform Proposal ① — The Uber Case and the Overall Design",
+  "summary": "The first part of a proposal that breaks down how Uber runs 5,000+ internal agent skills and over a million invocations a month into 42 practices, then maps them onto an in-house skill platform: 12 components, the contracts between them, and a four-phase roadmap.",
+  "detail": "Splits the Uber Engineering post (Nov 2026) into a traceability table U-01 to U-42 with a verification mark for each row, grouped into five blocks: authoring, marketplace, config distribution, execution, and telemetry with evals. Lists components C-01 to C-12 (repo, linter, Skill Workshop, publish pipeline, registry, UI, aicfg, find-skills, telemetry, eval runner, the dz tool gateway, papercut reports), what each takes and provides, shared foundations (auth, identifiers, storage, failure behavior), the eight-step skill lifecycle, roles, a four-phase roadmap with exit criteria, six-month targets and six default decisions. Uber figures (1 to 5,000+ skills, +13% tool calls, 6x errors, +31% time, 87% blind wins) are self-reported.",
+  "relations": [
+   {
+    "target": "asp-authoring",
+    "evidenceRef": "The summary and component list hand the authoring details to Part ②, which is written against Part ①’s component IDs (C-02, C-03) and traceability numbers"
+   },
+   {
+    "target": "skl-overview",
+    "evidenceRef": "The ablation results in \"Uber’s numbers\" (+13% tool calls and 6x tool errors without the skill, 87% blind wins with it) back that document’s claim that skills are a useful container for organizational knowledge with measurements"
+   }
+  ]
+ },
+ {
+  "name": "asp-authoring",
+  "title": "AI Skill Platform Proposal ② — The Skill Authoring Standard: Spec First, Folder Layout, Linter",
+  "summary": "An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are generated from it. Covers the five-slot folder layout, the spec template, 24 lint rules, the script contract, the Skill Workshop commands, and the formats for test cases and replay fixtures, at implementation level.",
+  "detail": "Contains the nine-section spec.md template (purpose, triggers, output, tool behavior, steps, failures and fixes, targets, eval criteria, ownership), skill.yaml (spec_sha and output_sha tie the spec to what is generated), the three rules Uber published (numbered steps with a check each, proceed only after verifying output, a failure-to-fix table), a before/after comparison, 24 lint rules (M, L, S, F, P, R, C, T, G) with sample output, two questions for deciding what moves to scripts and the exit-code contract, 13 skillctl commands, per-model variants, tests/cases.yaml (golden, replay, author) with the fixture folder, and an author checklist. About 100 tokens for name plus description and 500 body lines are Uber’s limits; other numbers and formats are proposals.",
+  "relations": [
+   {
+    "target": "asp-marketplace",
+    "evidenceRef": "Part ③’s publish pipeline and clean-environment eval take the folder layout, skill.yaml, lint rules and test format defined in Part ② as their inputs"
+   },
+   {
+    "target": "skl-context",
+    "evidenceRef": "Enforces the progressive loading that document explains (name and description always, body when invoked, references when needed) through the load-timing table in \"Folder layout\" and lint rules M-02, L-01 and R-01"
+   }
+  ]
+ },
+ {
+  "name": "asp-marketplace",
+  "title": "AI Skill Platform Proposal ③ — The Marketplace: Publish, Distribute, Find, Configure",
+  "summary": "The design of how skills are published, found and installed: three tiers with promotion criteria, a publish pipeline with one peer approval and a clean-environment eval, the registry data model and API, six-layer config merging, find-skills and the quality score.",
+  "detail": "Contains the criteria table for the Domain, Core and Always-on tiers, the repo layout and REVIEWERS.yaml, the five publish stages (lint, security, clean eval, approval, publish) with target times, the clean-container spec (dz replay mode runs without internal systems), versioning, gradual rollout, rollback and deprecation, eight registry tables and eight API endpoints, the search ranking formula (0.6 x similarity + 0.4 x quality score), aicfg’s six layer file locations, merge rules R1 to R6, six sync steps and five commands, the find-skills flow, the quality score formula and weights, peer-based recommendations, the UI screens and security principles. The tiers, the six layers and the rule that a lower layer cannot silently remove a higher layer’s skill are Uber’s; the numbers and formulas are proposals.",
+  "relations": [
+   {
+    "target": "asp-evals",
+    "evidenceRef": "Part ④’s telemetry hook installation, the eval_run table that results go to, and the runner’s clean-environment execution all assume the aicfg, registry data model and clean container defined in Part ③"
+   }
+  ]
+ },
+ {
+  "name": "asp-evals",
+  "title": "AI Skill Platform Proposal ④ — Evals, Telemetry, Cost: The Measure-and-Fix Loop",
+  "summary": "The design of the loop that measures skills and fixes them: hook-based telemetry and 12 metrics, the 5/80/15 eval suite with trajectory grading, ablation and diet tests, the tool gateway and cost patterns, agent-filed papercut reports, retirement and A/B experiments.",
+  "detail": "Contains eight event types and the Claude Code hooks that capture them, privacy principles, formulas for the 12 metrics (usage, retention, reach, co-use, cost, context, latency, errors, tools, versions, agent, installs), the eval mix (5% golden, 80% replay, 15% author) with six grading steps, judge calibration, how to read a 70 to 90% pass rate, the order in which the runner executes a case and the trajectory file, ablation (with, without and partial skill under a blind judge), the diet test, five cost levers and the dz gateway CLI, the watcher, worker-delegation and run-at-load patterns, before/after comparison, the log-papercut report schema, retirement criteria, per-model variants with A/B tests and gradual rollout, alerts and acceptance criteria. The 46% and 32% cuts and 50-70k tokens are Uber’s own measurements.",
+  "relations": [
+   {
+    "target": "skl-context",
+    "evidenceRef": "Uber’s measurement reported in the \"Cost\" section (installing 100+ MCP tools by default loads 50-70k tokens of tool descriptions per session) supports the tool-spec context problem that document starts from"
    }
   ]
  }
