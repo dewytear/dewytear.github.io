@@ -459,3 +459,142 @@ Eval pass rate                 82%              84%              +2pp
     <li><strong>Cost budget.</strong> A cap on cost per invocation can be written in the spec. If the 7-day median exceeds 1.5 times the cap, the author is notified.</li>
 </ul>
 
+<h3>Papercut reports — the agent writes down where it got stuck</h3>
+<p>Uber has an always-on skill called <code>log-papercut</code>. A papercut is a cut from a sheet of paper, meaning a small but irritating inconvenience. When the agent gets stuck during work, it reports directly what it tried to do, what it expected to happen and what actually happened. Reports are collected per skill, and the author sees them on one screen.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 210" role="img" aria-label="The papercut report flow. When the agent gets stuck, the papercut skill builds a report and sends it to the report API. A nightly classifier groups reports with the same cause and puts them on the skill author's dashboard. The author fixes the spec, adds the report as an eval case, or closes it as not applicable">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Stuck → report → group → fix the spec or add a test</text>
+    <rect class="d-box soft" x="20" y="54" width="130" height="62" rx="9"/>
+    <text class="d-label sm" x="85" y="80" text-anchor="middle">Agent</text>
+    <text class="d-sub" x="85" y="100" text-anchor="middle">stuck using a skill</text>
+    <line class="d-edge" x1="150" y1="85" x2="168" y2="85"/><polygon class="d-arrow" points="166,81 174,85 166,89"/>
+    <rect class="d-box accent" x="176" y="54" width="130" height="62" rx="9"/>
+    <text class="d-label sm" x="241" y="80" text-anchor="middle">log-papercut</text>
+    <text class="d-sub" x="241" y="100" text-anchor="middle">Always-on · locked</text>
+    <line class="d-edge" x1="306" y1="85" x2="324" y2="85"/><polygon class="d-arrow" points="322,81 330,85 322,89"/>
+    <rect class="d-box" x="332" y="54" width="120" height="62" rx="9"/>
+    <text class="d-label sm" x="392" y="80" text-anchor="middle">Report API</text>
+    <text class="d-sub" x="392" y="100" text-anchor="middle">redact, then store</text>
+    <line class="d-edge" x1="452" y1="85" x2="470" y2="85"/><polygon class="d-arrow" points="468,81 476,85 468,89"/>
+    <rect class="d-box" x="478" y="54" width="100" height="62" rx="9"/>
+    <text class="d-label sm" x="528" y="80" text-anchor="middle">Nightly triage</text>
+    <text class="d-sub" x="528" y="100" text-anchor="middle">group by cause</text>
+    <line class="d-edge" x1="578" y1="85" x2="596" y2="85"/><polygon class="d-arrow" points="594,81 602,85 594,89"/>
+    <rect class="d-box accent" x="604" y="54" width="96" height="62" rx="9"/>
+    <text class="d-label sm" x="652" y="80" text-anchor="middle">Author view</text>
+    <text class="d-sub" x="652" y="100" text-anchor="middle">list per skill</text>
+    <text class="d-sub" x="360" y="150" text-anchor="middle">Author's options: fix the spec and regenerate · "Add as test" · close as not applicable</text>
+    <text class="d-sub" x="360" y="172" text-anchor="middle">Over 5 reports in one group alerts the author. Open for over 14 days lowers the quality score</text>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">The user is not asked. The report goes out in the background without stopping the work</text>
+</svg>
+</div>
+<pre><code># The report that log-papercut sends (POST /papercuts)
+skill: accounting/closing-open-items     # the skill in use when it got stuck. null if none
+skill_version: 1.3.2
+step: "2. Fetch open journal entries"     # which step of the skill it was
+tried: "ran scripts/fetch_closing.py --month 2026-11"
+expected: "list of open journal entries for November (JSON)"
+happened: "exit 2: unknown option --month"
+workaround: "read --help, reran with --from 2026-11-01 --to 2026-11-30 and succeeded"
+suggestion: "change the options in step 2 of SKILL.md to --from and --to"
+category: wrong-instruction              # wrong-instruction | missing-step | tool-error
+                                         # | missing-permission | unclear-trigger | env-assumption
+session_id: s_8f2c…                      # so the trajectory can be found</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Design item</th><th>Details</th></tr></thead>
+    <tbody>
+    <tr><td>When to report</td><td>When following the skill's instructions failed, when the agent had to find a step on its own that the instructions lacked, or when it corrected and reran the same command more than twice. The description reads "use when a skill or tool behaved differently from what was expected and you had to work around it"</td></tr>
+    <tr><td>What is not reported</td><td>Problems caused by an ambiguous user request, and bugs in the user's code. Only problems with skills and tools</td></tr>
+    <tr><td>Cost</td><td>A report is one script run (<code>report.py</code>). The body is kept within 30 lines to stay inside the Always-on budget</td></tr>
+    <tr><td>Classification</td><td>Grouping happens at night. Reports form one group if the happened string with numbers, paths and identifiers removed is the same and the skill, step and category are the same. Even if the strings differ, reports go into the same group when embedding similarity is 0.85 or higher. Each group shows the count, the first and last dates of occurrence and a representative case</td></tr>
+    <tr><td>Add as test</td><td>A button on the screen anonymizes that session's request into a draft replay case and opens a merge request. The author only has to fill in the expected trajectory</td></tr>
+    <tr><td>Closing condition</td><td>Closed automatically when the fixed version has been published and no report in the same group arrives for 7 days</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Uber says it received thousands of reports over three months and fixed hundreds of them, which reduced unnecessary token use across its work. Telemetry tells you as much as "which skill has a high error rate". Papercut reports tell you "which sentence in which step is wrong".</p>
+
+<h3>Retirement — as models improve, skills are taken out</h3>
+<p>Skills are written to fill in what the model cannot do alone. As models improve, there are fewer gaps to fill, and the instructions that remain only take up cost or get in the way of the new model's better judgment. Uber has also said it plans to revise or retire skills as models advance.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Signal</th><th>Criterion</th><th>Action</th></tr></thead>
+    <tbody>
+    <tr><td>Not used</td><td>0 invocations in 90 days (Domain), fewer than 5 users in 30 days (Core)</td><td>Notify the author → deprecated after 30 days</td></tr>
+    <tr><td>Not needed</td><td>Win rate below 45% in the ablation experiment for two consecutive quarters</td><td>Retirement candidate. Deprecated unless the author objects</td></tr>
+    <tr><td>Regression on a new model</td><td>Pass rate drops by more than 10 percentage points in the model change eval</td><td>Regenerate from the spec. If it is still low, disable it on that model</td></tr>
+    <tr><td>Nobody looks after it</td><td>All owners have left the organization, or papercut reports have been left for more than 60 days</td><td>Ask a domain reviewer to take it over → deprecated if nobody does</td></tr>
+    <tr><td>Overlap</td><td>A pair of skills whose descriptions have high semantic similarity and whose user teams overlap</td><td>Propose a merge to both authors. Combine the eval suites and keep the better one</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Retirement is not deletion. The spec and the eval suite stay in the repository. If a model change makes the skill necessary again, it is brought back from the spec.</p>
+
+<h3>Per-model variants and A/B experiments</h3>
+<p>These are what Uber named as its next tasks: skills tuned for each model family, A/B tests that compare wording and structure at scale, and gradual rollout of important skills. The <code>variants/</code> folder of Part ② is the container for them.</p>
+<pre><code># Experiment declaration in skill.yaml
+experiments:
+  - id: exp-short-steps
+    variants:
+      control: SKILL.md
+      treatment: variants/SKILL.exp-short-steps.md
+    split: 50/50                  # fixed assignment by user_hash
+    target: { model_family: sonnet }
+    primary_metric: cost_per_invocation
+    guardrails:                   # stops automatically if any one gets worse
+      completion_rate: ">= control - 2pp"
+      tool_error_rate: "<= control + 1pp"
+    min_samples: 300              # per arm
+    max_days: 21</code></pre>
+<ul>
+    <li><strong>Assignment.</strong> <code>aicfg sync</code> picks the arm from user_hash and installs that variant. The same person uses the same variant for the whole experiment. The arm name is recorded in <code>skill.variant</code> on events.</li>
+    <li><strong>Pre-gate.</strong> Experiment variants also have to pass the publish pipeline (lint, clean eval). If the eval pass rate is more than 5 percentage points below the control, the experiment does not start.</li>
+    <li><strong>Verdict.</strong> Once the minimum sample is reached, the difference in the primary metric and its confidence interval are reported. If the interval includes 0, the result is "no difference", and in that case the shorter one is chosen.</li>
+    <li><strong>Gradual rollout.</strong> New versions of Core and Always-on skills widen from 5% of users → 25% → 100%. At each stage, the tool error rate and completion rate must not be worse than the previous version for 24 hours before moving on. Assignment uses the same user_hash method as experiments.</li>
+    <li><strong>Concurrent experiments.</strong> One experiment per skill. Experiments on Always-on skills need platform team approval.</li>
+    <li><strong>Promoting a per-model variant.</strong> A variant that won on a specific model family is fixed as <code>variants/SKILL.&lt;family&gt;.md</code>, with one line in the spec's "per-model notes" on why it differs.</li>
+</ul>
+
+<h3>Dashboards and alerts</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Screen</th><th>Viewer</th><th>Contents</th></tr></thead>
+    <tbody>
+    <tr><td>Skill detail</td><td>Anyone</td><td>30-day trend of the 12 metrics, version marker lines, eval pass rate, number of open papercut reports</td></tr>
+    <tr><td>My skills</td><td>Author</td><td>Items below threshold, papercut report groups, before/after comparisons, experiments in progress</td></tr>
+    <tr><td>Platform status</td><td>Platform team</td><td>Total number of skills and tier distribution, weekly active users, average cost per session and always-loaded tokens, the 20 most expensive skills, the 20 skills with the highest error rates, disabled skills and reasons</td></tr>
+    <tr><td>Empty searches</td><td>Platform team and domain reviewers</td><td>Requests for which find-skills found no candidate, grouped by topic</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Alert</th><th>Condition</th><th>Recipient</th></tr></thead>
+    <tbody>
+    <tr><td>Regression after publish</td><td>Tool error rate within 24 hours of publishing exceeds 2 times that of the previous version</td><td>Author + automatic rollback (Part ③)</td></tr>
+    <tr><td>Nightly eval drop</td><td>Pass rate drops by more than 10 percentage points from the previous day</td><td>Author. Also the platform team for Core and above</td></tr>
+    <tr><td>Cost spike</td><td>7-day median cost per invocation exceeds 1.5 times the previous week's</td><td>Author</td></tr>
+    <tr><td>Reports piling up</td><td>More than 5 papercut reports in the same group</td><td>Author</td></tr>
+    <tr><td>Always-on budget</td><td>Always-loaded tokens reach 90% of the limit</td><td>Platform team</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Implementation acceptance criteria</h3>
+<p>Whether stages 3 and 4 of the Part ① roadmap are finished is judged by the following.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Component</th><th>Acceptance criteria</th></tr></thead>
+    <tbody>
+    <tr><td>C-09 Telemetry</td><td><code>session.end</code> is collected for at least 95% of sessions. Skill invocation events carry name, version and selected_by without gaps. A sample inspection confirms that events contain no prompt bodies. The 12 metrics are refreshed for every skill each morning</td></tr>
+    <tr><td>C-10 Eval runner</td><td>A suite of 50 cases finishes within 20 minutes. The pass rate difference between two runs of the same suite is within 5 percentage points. The rule-based checks of trajectory grading (steps 1 to 5) have unit tests. One ablation experiment runs with a single command</td></tr>
+    <tr><td>C-11 Gateway</td><td>There are 0 default MCP servers at the company layer. Always-loaded tokens at session start are 50% or less of the level before the switch (the 6-month target in Part ①). Every <code>dz</code> call leaves an audit record. No write command runs without <code>--apply</code></td></tr>
+    <tr><td>C-12 Papercut reports</td><td>A report appears grouped on the author's screen by the morning after it is filed. "Add as test" creates a merge request. A redaction test confirms that no secrets remain in report bodies</td></tr>
+    <tr><td>Operations</td><td>The 5 most expensive skills have before/after comparisons. The weekly high-cost session analysis has come out 4 weeks in a row. The median handling time of papercut report groups is 14 days or less</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The OpenTelemetry events emitted by hooks (skill name, version, whether the agent selected it or the user invoked it with a command), the 12 metrics per skill, the 5%·80%·15% eval composition and trajectory grading, "70–90% is more useful than 100%", the three environments where evals run (Minion, AES, devpod), the ablation experiment and its figures (tool calls +13%, tool errors 6 times, time +31%, blind comparison win rate 87%), the test that fixes the input and deletes wording or the whole skill, the 50,000 to 70,000 tokens of default-installed MCP and the switch to a CLI behind a gateway, the finding that check turns were about a third of the cost in the 20 most expensive sessions and the move of the pull request watching skill's polling, the trace skill's −46%, the search skill's 4 turns → 3 turns and −32%, the deploy skill's first week, <code>log-papercut</code>, and the plans for per-model tuning and A/B were confirmed in two or more sources citing the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (the original could not be opened directly at the time of writing). The names of the 12 metrics, the way cost per invocation is calculated, the thousands of reports and hundreds of fixes over three months, the human-labeled examples and the gradual rollout plan were confirmed in a single source. The Claude Code hook names, the dynamic injection syntax for skills, the <code>context: fork</code> and <code>model</code> frontmatter, the non-interactive run options and the built-in OpenTelemetry export were confirmed in Anthropic's official Claude Code documentation on November 30, 2026. <strong>The event types and attributes, the privacy principles, the formulas of the 12 metrics, the six grading steps and the calibration procedure, the runner's execution order and the trajectory file, the run schedule, the verdict thresholds of the ablation experiment and the diet test, the command structure of <code>dz</code>, how the three patterns are written, the sample comparison report, the report schema and grouping rules, the retirement criteria, the experiment declaration format, the gradual rollout percentages, the alert conditions and the acceptance criteria are all this wiki's proposal.</strong> The figures in code blocks are examples to show the format.</p>
