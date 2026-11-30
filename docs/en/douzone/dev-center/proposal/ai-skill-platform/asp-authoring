@@ -335,3 +335,65 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <li>The arms of A/B experiments that compare wording or structure also go in the same folder as <code>SKILL.exp-&lt;experiment&gt;.md</code> (Part ④).</li>
     <li>The generator's "per-model writing guidelines" are a file maintained by the platform team. When a new model comes out, the team edits this file, regenerates every skill and runs the evals.</li>
 </ul>
+
+<h3>Test case format</h3>
+<pre><code># tests/cases.yaml
+- id: golden-basic
+  kind: golden                 # golden | replay | author   (the 5·80·15 split of Part ④)
+  prompt: "Sort out the open journal entries for November"
+  fixture: fixtures/ledger-2026-11       # replay fixture (below)
+  expect:
+    output_contains: ["Entry number", "Reason it is open"]
+    rows_max: 50
+
+- id: replay-0412
+  kind: replay                 # a real request, anonymized
+  prompt: "Check what's still not closed before the close"
+  fixture: fixtures/ledger-2026-11       # the state of the data at that time
+  expect:
+    skill: accounting/closing-open-items # this skill must be invoked
+    must_call: ["scripts/fetch_closing.py"]         # must appear in this order
+    must_not_call: ["sql.execute", "dz ledger post"]
+    max_tool_calls: 6
+    max_turns: 5
+    judge: "Does every entry have exactly one reason it is open?"   # question put to the judge model
+
+- id: fail-auth-expired        # matches a row of the failure-and-fix table (lint T-02)
+  kind: golden
+  tags: [failure:exit-3]
+  fixture: fixtures/ledger-2026-11
+  inject: {command: "scripts/fetch_closing.py", exit: 3}   # changes the response of this command only
+  expect:
+    output_contains: ["dz auth login"]
+    max_retries: 1
+
+- id: author-reason-quality
+  kind: author                 # judged by the author directly
+  prompt: "Classify the reasons for last quarter's open journal entries"
+  rubric: "Does the classification match accounting practice? (1 to 5)"</code></pre>
+<p>A replay fixture fixes the environment a case runs in. One folder holds three things.</p>
+<pre><code>tests/fixtures/ledger-2026-11/
+├── dz.jsonl        # recording of dz commands → responses and exit codes. During evals dz answers from this recording
+├── files/          # files placed in the working folder beforehand
+└── repo.ref        # (optional) sample repository address and pinned commit</code></pre>
+<p>Fixtures are not written by hand. <code>skillctl record "&lt;request&gt;"</code> actually runs the request once, records the <code>dz</code> calls and responses, masks secrets and personal data, and then saves the result.</p>
+<p>How the grader judges each item under <code>expect</code> is covered by the trajectory grader in Part ④. Each request that a skill gets wrong in real work is added as a <code>replay</code> case, one at a time. Uber also turns every error that comes out of real work into a test. Papercut reports (Part ④) get an "Add as test" button, so that one report becomes one case.</p>
+
+<h3>Author checklist</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Order</th><th>Task</th><th>Evidence that it is done</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td>Confirm that the knowledge is proprietary internal knowledge (if the model already knows how to do the work, no skill is needed)</td><td>Section 1 of the spec states what the model does not know</td></tr>
+    <tr><td>2</td><td>Write the nine sections of spec.md</td><td>The must-not list and the failure-and-fix table are not empty</td></tr>
+    <tr><td>3</td><td>Split fixed procedures out into scripts</td><td>The scripts follow the contract table</td></tr>
+    <tr><td>4</td><td>Generate with <code>skillctl gen</code> and review the content</td><td>Body of 500 lines or fewer, description around 100 tokens</td></tr>
+    <tr><td>5</td><td>5 or more test cases, 1 for each failure row</td><td>All blocking rules of <code>skillctl lint</code> pass</td></tr>
+    <tr><td>6</td><td><code>skillctl eval --clean</code></td><td>Pass rate of 70% or higher in an empty environment</td></tr>
+    <tr><td>7</td><td>Merge request, domain reviewer approval</td><td>Visible in the registry after publishing</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">That Uber's spec (spec.md) records the shape of the expected output, the required and forbidden tool calls, and the target model and agent, that Skill Workshop generates SKILL.md and tests from it and shows metrics, and that Uber turned its criteria for a good skill into a pass/fail linter were confirmed in several public write-ups citing the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (the original post could not be opened directly at the time of writing). The three key rules, the roughly 100 tokens for name and description, and the 500-line body were also confirmed in two or more sources. The examples of work moved into scripts and their reuse rest on a single summary source. <strong>The five-slot folder layout is not Uber's official structure but an arrangement of what has been published.</strong> The nine sections of the spec template, the fields of <code>skill.yaml</code>, the 24 lint rules and their IDs, the script contract, the <code>skillctl</code> commands, the formats of tests and replay fixtures, and the accounting example are all proposals of this wiki and are not Uber's.</p>
