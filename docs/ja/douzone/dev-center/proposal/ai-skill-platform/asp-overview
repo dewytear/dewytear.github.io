@@ -1,0 +1,342 @@
+<h2>AIスキルプラットフォーム提案 ① — Uber の事例分析と全体設計</h2>
+
+<figure class="doc-img">
+    <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-overview/hero.webp" width="1440" height="756"
+         alt="スキルプラットフォームの循環を描いた概念図。中央の Marketplace（レジストリと三つのティア）を中心に、Spec、Lint、Eval、Publish、Use、Measure の六つの段階が輪になってつながり、Measure から Spec へフィードバックの矢印が戻る。外側に作成者、レビュアー、ユーザーとエージェントが示されている">
+    <figcaption>スキルがスペックから始まり、測定を経て再びスペックに戻る循環。このウィキが描いた概念図だ。</figcaption>
+</figure>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li>Uber は 2025 年 10 月にスキル 1 個から始め、1 年で <strong>5,000 個を超える社内スキル</strong>と<strong>月 100 万件を超える呼び出し</strong>を運用するようになり、2026 年 11 月にその運用方法をエンジニアリングブログで公開した。結論は一行だ。<strong>スキルはプロンプトではなく、ソフトウェアのように設計して運用する。</strong></li>
+    <li>この提案はその方法を 42 項目に分解し、一つも漏らさないよう追跡表を作って、<strong>同じ仕事をする社内システムの設計</strong>に移す。構成は作成、マーケットプレイス、設定の配布、実行、計測・評価の五つのかたまりだ。</li>
+    <li>シリーズは四編だ。この文書が全体像とロードマップを、<a href="#!asp-authoring">②</a>がスキルを書く標準を、<a href="#!asp-marketplace">③</a>が登録・配布・探索を、<a href="#!asp-evals">④</a>が評価・計測・コストを扱う。各編はすぐ実装に入れるよう、スキーマ、コマンド、ルールの一覧まで書いた。</li>
+</ul>
+
+<div class="note"><span class="nh">この文書の性格</span>
+Uber が公開した事実と、このウィキの設計提案を分けて読む必要がある。「Uber は…した」と書いた文は公開資料にもとづく事実で、「…とする」「…を置く」と書いた文はDOUZONE の環境を想定した<strong>提案</strong>だ。ツール名（<code>skillctl</code>、<code>aicfg</code> など）とスキーマは、実装の議論の出発点として決めた仮称である。</div>
+
+<h3>なぜ必要か — スキルが増えると起きる四つの問題</h3>
+<p>スキル（skill）は、エージェントに仕事の手順をあらかじめ書いておくマークダウン文書だ。Claude Code や Codex のようなコーディングエージェントは、<code>SKILL.md</code> というファイルでこれを読む。Uber はコードレビューの依頼、社内データの照会、週次売上レポートの準備といった仕事にスキルを使っている。基本的な概念は<a href="#!skl-overview">スキルとは</a>にある。一人か二人で使ううちはファイルが数個あれば足りるが、組織全体が使い始めると事情が変わる。Uber が経験した問題は四つだった。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>問題</th><th>Uber で実際に起きたこと</th><th>必要な仕組み</th></tr></thead>
+    <tbody>
+    <tr><td>効果がわからない</td><td>スキルが生産性を上げているのか、トークンを使っているだけなのかがわからなかった</td><td>評価（evals）とスキル別の指標</td></tr>
+    <tr><td>他人のコンピューターで動かない</td><td>作った人のノート PC にしかないパス・文書・ツールを前提に書いたスキルが、ほかの人の環境で失敗した</td><td>何もインストールされていないクリーンな環境での検証</td></tr>
+    <tr><td>見つけられない</td><td>数千個の中からいまの仕事に合うスキルを選ぶこと自体が仕事になった</td><td>マーケットプレイス、スキルを探してくれるスキル、品質スコア</td></tr>
+    <tr><td>コストが漏れる</td><td>ツールの説明を事前に読むだけでセッションごとに 5 万〜7 万トークンが出ていき、最も高いセッションでは仕事が終わったかを確かめるターンがコストの 3 分の 1 だった</td><td>呼び出し単位の計測と構造の改善</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Uber の数字</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 330" role="img" aria-label="Uber が公開した数値。スキル数は 2025 年 10 月の 1 個から 1 年後に 5,000 個以上に増え、月間の呼び出しは 100 万件を超えた。データウェアハウス照会スキルを外した実験では、ツール呼び出しが 13% 増え、ツールエラーは 6 倍になり、所要時間は 31% 増えた。出どころを隠した比較では、スキルを使った答えが 87% 勝った">
+    <text class="d-label" x="360" y="24" text-anchor="middle">規模と効果 — Uber の公開数値</text>
+    <text class="d-sub" x="20" y="52" text-anchor="start">スキル数</text>
+    <text class="d-label sm" x="20" y="76" text-anchor="start">2025 年 10 月</text>
+    <rect class="d-node dim" x="150" y="64" width="3" height="14" rx="1"/>
+    <text class="d-label sm" x="162" y="76" text-anchor="start">1 個</text>
+    <text class="d-label sm" x="20" y="100" text-anchor="start">1 年後</text>
+    <rect class="d-node" x="150" y="88" width="430" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="100" text-anchor="start">5,000 個以上</text>
+    <text class="d-sub" x="150" y="122" text-anchor="start">月間呼び出し 100 万件以上 · 社員数千人が作成 · 標準搭載 約 100 個</text>
+    <text class="d-sub" x="20" y="158" text-anchor="start">スキルを外したとき（データウェアハウス照会スキル、同じ要求をスキルあり・なしで再生）</text>
+    <text class="d-label sm" x="20" y="184" text-anchor="start">ツール呼び出し</text>
+    <rect class="d-node b" x="150" y="172" width="11" height="14" rx="3"/>
+    <text class="d-label sm" x="171" y="184" text-anchor="start">+13%</text>
+    <text class="d-label sm" x="20" y="208" text-anchor="start">所要時間</text>
+    <rect class="d-node b" x="150" y="196" width="27" height="14" rx="3"/>
+    <text class="d-label sm" x="187" y="208" text-anchor="start">+31%</text>
+    <text class="d-label sm" x="20" y="232" text-anchor="start">ツールエラー</text>
+    <rect class="d-node b" x="150" y="220" width="430" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="232" text-anchor="start">6 倍（+500%）</text>
+    <text class="d-sub" x="20" y="268" text-anchor="start">出どころを隠した比較で勝った割合</text>
+    <rect class="d-node dim" x="150" y="280" width="430" height="14" rx="3"/>
+    <rect class="d-node" x="150" y="280" width="374" height="14" rx="3"/>
+    <text class="d-label sm" x="20" y="292" text-anchor="start">スキルを使った答え</text>
+    <text class="d-label sm" x="590" y="292" text-anchor="start">87%</text>
+    <text class="d-sub" x="360" y="320" text-anchor="middle">棒の長さは同じ組の中でだけ比例する</text>
+</svg>
+<div class="d-cap">出典: Uber Engineering「How Uber Evals 1 Million Agent Skill Invocations a Month」（2026 年 11 月）。Uber が自社で測定して公開した値だ。</div>
+</div>
+<p>効果が最も大きかったのは、<strong>エージェントが自力では突き止めにくい社内固有の知識</strong>を収めたスキルだった。社内文書の読み方、データウェアハウスの照会方法といったものだ。この点はDOUZONE にもそのまま当てはまる。一般的なコーディングのこつよりも、ERP のドメインルール、社内リポジトリの構造、デプロイ手順のように外からは知りえない知識をスキルにするほうが先だ。</p>
+
+<h3>Uber のシステムを五つのかたまりで見る</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 380" role="img" aria-label="AI スキルプラットフォームの全体構成。作成の領域でスペックを書き、ワークショップが SKILL.md とテストを生成し、リンターが検査する。マーケットプレイスの領域でレビューと CI を経てレジストリに登録され、品質スコアが計算される。配布の領域で六つの階層の設定が統合され、各エージェントにインストールされる。実行の領域でエージェントが find-skills でスキルを探して使い、ツールはゲートウェイの裏にある CLI で呼ぶ。計測と評価の領域が呼び出しイベントと評価結果を集め、品質スコアと改善報告として戻す">
+    <text class="d-label" x="360" y="24" text-anchor="middle">AI スキルプラットフォーム — 五つのかたまりとフィードバック</text>
+    <rect class="d-box" x="20" y="44" width="212" height="132" rx="10"/>
+    <text class="d-label sm" x="126" y="66" text-anchor="middle">A. 作成</text>
+    <text class="d-sub" x="126" y="88" text-anchor="middle">spec.md（設計書）</text>
+    <text class="d-sub" x="126" y="108" text-anchor="middle">Skill Workshop（生成）</text>
+    <text class="d-sub" x="126" y="128" text-anchor="middle">リンター（形式検査）</text>
+    <text class="d-sub" x="126" y="148" text-anchor="middle">scripts · references · tests</text>
+    <text class="d-sub" x="126" y="168" text-anchor="middle">→ ②編</text>
+    <line class="d-edge" x1="232" y1="110" x2="246" y2="110"/><polygon class="d-arrow" points="244,106 252,110 244,114"/>
+    <rect class="d-box accent" x="254" y="44" width="212" height="132" rx="10"/>
+    <text class="d-label sm" x="360" y="66" text-anchor="middle">B. マーケットプレイス</text>
+    <text class="d-sub" x="360" y="88" text-anchor="middle">Git リポジトリ + レジストリ</text>
+    <text class="d-sub" x="360" y="108" text-anchor="middle">同僚承認 + CI + クリーン検証</text>
+    <text class="d-sub" x="360" y="128" text-anchor="middle">ティア: Domain · Core · Always-on</text>
+    <text class="d-sub" x="360" y="148" text-anchor="middle">品質スコア · find-skills 索引</text>
+    <text class="d-sub" x="360" y="168" text-anchor="middle">→ ③編</text>
+    <line class="d-edge" x1="466" y1="110" x2="480" y2="110"/><polygon class="d-arrow" points="478,106 486,110 478,114"/>
+    <rect class="d-box" x="488" y="44" width="212" height="132" rx="10"/>
+    <text class="d-label sm" x="594" y="66" text-anchor="middle">C. 設定の配布</text>
+    <text class="d-sub" x="594" y="88" text-anchor="middle">六つの階層を統合（aicfg）</text>
+    <text class="d-sub" x="594" y="108" text-anchor="middle">会社 → チーム → リポジトリ</text>
+    <text class="d-sub" x="594" y="128" text-anchor="middle">→ フォルダ → 個人 → ローカル</text>
+    <text class="d-sub" x="594" y="148" text-anchor="middle">一度の導入で全エージェントへ</text>
+    <text class="d-sub" x="594" y="168" text-anchor="middle">→ ③編</text>
+    <line class="d-edge" x1="594" y1="176" x2="594" y2="198"/><polygon class="d-arrow" points="590,196 594,204 598,196"/>
+    <rect class="d-box accent" x="488" y="206" width="212" height="112" rx="10"/>
+    <text class="d-label sm" x="594" y="228" text-anchor="middle">D. 実行</text>
+    <text class="d-sub" x="594" y="250" text-anchor="middle">エージェント（Claude Code など）</text>
+    <text class="d-sub" x="594" y="270" text-anchor="middle">find-skills で探して使う</text>
+    <text class="d-sub" x="594" y="290" text-anchor="middle">ツールはゲートウェイ裏の CLI で</text>
+    <text class="d-sub" x="594" y="310" text-anchor="middle">→ ③・④編</text>
+    <line class="d-edge" x1="488" y1="262" x2="474" y2="262"/><polygon class="d-arrow" points="476,258 468,262 476,266"/>
+    <rect class="d-box" x="20" y="206" width="446" height="112" rx="10"/>
+    <text class="d-label sm" x="243" y="228" text-anchor="middle">E. 計測と評価</text>
+    <text class="d-sub" x="243" y="250" text-anchor="middle">呼び出しイベント（OpenTelemetry フック）→ スキル別の指標 12 種</text>
+    <text class="d-sub" x="243" y="270" text-anchor="middle">評価: 固定 5% · 実要求の軌跡 80% · 作成者の判定 15%</text>
+    <text class="d-sub" x="243" y="290" text-anchor="middle">アブレーション実験 · ダイエットテスト · エージェントの改善報告</text>
+    <text class="d-sub" x="243" y="310" text-anchor="middle">→ ④編</text>
+    <line class="d-edge" x1="126" y1="206" x2="126" y2="184"/><polygon class="d-arrow" points="122,186 126,178 130,186"/>
+    <line class="d-edge" x1="360" y1="206" x2="360" y2="184"/><polygon class="d-arrow" points="356,186 360,178 364,186"/>
+    <text class="d-sub" x="360" y="346" text-anchor="middle">E から A へ: 失敗した要求がテストケースになり、改善報告がスペックを直す</text>
+    <text class="d-sub" x="360" y="366" text-anchor="middle">E から B へ: 評価結果と実行回数が品質スコアになる</text>
+</svg>
+<div class="d-cap">上側の矢印はスキルが流れていく向き、下側の矢印は測定結果が戻っていく向きだ。</div>
+</div>
+
+<h3>追跡表 — Uber の実践 42 個と対応する設計</h3>
+<p>Uber が公開した内容を項目に分け、各項目をこの提案のどの構成要素が受け持つかを書いた。実装中にこの表をチェックリストとして使えば、抜けを見つけられる。「確認」欄は出典を確かめた度合いだ。●は Uber の記事を引用した二つ以上の資料で一致したもの、○は一か所でのみ確認したものだ。○の項目も設計にはそのまま反映した。出典が薄いからといって構成要素を空けたままにはしていない。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>#</th><th>Uber の実践</th><th>この提案の構成要素</th><th>編</th><th>確認</th></tr></thead>
+    <tbody>
+    <tr><td>U-01</td><td>スキルをプロンプトではなくソフトウェアのように設計</td><td>スペック・テスト・レビュー・計測を備えたライフサイクル全体</td><td>①</td><td>●</td></tr>
+    <tr><td>U-02</td><td>誰でも登録でき、探して使える社内マーケットプレイス</td><td>スキルリポジトリ + レジストリサービス + Web 画面</td><td>③</td><td>●</td></tr>
+    <tr><td>U-03</td><td>三つのティア（Domain · Core · Always-on）、上に行くほど品質基準が上がる</td><td>ティア別の昇格基準表</td><td>③</td><td>●</td></tr>
+    <tr><td>U-04</td><td>全社の標準スキル約 100 個、新入社員も最初の実行から使える</td><td>Always-on バンドル + 会社の既定設定階層</td><td>③</td><td>●</td></tr>
+    <tr><td>U-05</td><td>Domain ティアは中央の承認なしで、分野ごとの同僚 1 人の承認 + CI</td><td>分野別のレビュアー指定ファイル + マージルール</td><td>③</td><td>●</td></tr>
+    <tr><td>U-06</td><td>Core ティアはプラットフォームチームがすべての変更をレビュー</td><td>Core パスの必須承認者ルール</td><td>③</td><td>●</td></tr>
+    <tr><td>U-07</td><td>何もないクリーンな環境でスキルを動かして検証</td><td>CI のクリーンコンテナ評価ステージ</td><td>③·④</td><td>●</td></tr>
+    <tr><td>U-08</td><td>スキルを探してくれるスキル find-skills</td><td>find-skills スキル + 検索 API</td><td>③</td><td>●</td></tr>
+    <tr><td>U-09</td><td>評価結果と実行回数から品質スコアを事前に計算</td><td>夜間バッチの品質スコア計算器</td><td>③</td><td>●</td></tr>
+    <tr><td>U-10</td><td>社内のコンテキストグラフとつないだ推薦（「同僚は使っているのに自分は使っていないスキル」）</td><td>組織図・リポジトリの所属にもとづく推薦クエリ</td><td>③</td><td>○</td></tr>
+    <tr><td>U-11</td><td>六つの階層の設定統合（会社・チーム・リポジトリ・作業フォルダ・個人・ローカル）、下の階層は上の階層のスキルを黙って消せない</td><td>設定統合ツール aicfg</td><td>③</td><td>●</td></tr>
+    <tr><td>U-12</td><td>一度のインストールで複数のエージェント（Claude Code、Codex、OpenCode、自社エージェント）に適用</td><td>エージェント別のインストールアダプター</td><td>③</td><td>●</td></tr>
+    <tr><td>U-13</td><td>エージェントのフックが OpenTelemetry イベントを送出（スキル名、バージョン、エージェントが選んだのかユーザーが選んだのか）</td><td>計測フック + イベントスキーマ</td><td>④</td><td>●</td></tr>
+    <tr><td>U-14</td><td>スキルごとに 12 個の指標（利用量、再利用、到達範囲、コスト、所要時間、エラーなど）。呼び出しあたりのコストは、呼び出しの直前と直後に報告された累計の差で求める</td><td>指標 12 種の定義 + ダッシュボード</td><td>④</td><td>●</td></tr>
+    <tr><td>U-15</td><td>MCP ツール 100 個以上を標準でインストールすると説明だけで 5 万〜7 万トークン。事前ロードをやめ、ゲートウェイの裏の CLI として公開</td><td>ツールゲートウェイ + CLI</td><td>④</td><td>●</td></tr>
+    <tr><td>U-16</td><td>状態確認のポーリングを安いモデルのバックグラウンドエージェントに移す</td><td>バックグラウンドの監視エージェントパターン</td><td>④</td><td>●</td></tr>
+    <tr><td>U-17</td><td>最も高いセッション 20 個を分析、通知・完了確認のターンがコストの約 3 分の 1</td><td>高コストセッションの週次分析手順</td><td>④</td><td>●</td></tr>
+    <tr><td>U-18</td><td>評価の構成 5%（固定の入力・正解） · 80%（実際の要求の軌跡の採点） · 15%（作成者の判定）</td><td>評価セットの構成ルール</td><td>④</td><td>●</td></tr>
+    <tr><td>U-19</td><td>軌跡の採点: 正しいスキルとツールを正しい順序で使ったか</td><td>軌跡の採点器</td><td>④</td><td>●</td></tr>
+    <tr><td>U-20</td><td>通過率 100% よりも 70〜90% の評価のほうが役に立つ</td><td>評価の難易度点検ルール</td><td>④</td><td>●</td></tr>
+    <tr><td>U-21</td><td>AI に採点を任せるときは、人がラベルを付けた例を与える</td><td>採点器の較正セット</td><td>④</td><td>○</td></tr>
+    <tr><td>U-22</td><td>アブレーション実験: スキルあり · なし · 一部だけで同じ要求を再生し、出どころを隠した審判が判定</td><td>アブレーション実験ランナー</td><td>④</td><td>●</td></tr>
+    <tr><td>U-23</td><td>良いスキルの基準をリンターで自動化（成功したスキル・問題のあったスキル、論文、モデル提供元のガイドから抽出）</td><td>スキルリンター</td><td>②</td><td>●</td></tr>
+    <tr><td>U-24</td><td>ルール: 作業の順序に番号、ステップごとに目標一つと結果の確認方法</td><td>リントルール S-01〜S-03</td><td>②</td><td>●</td></tr>
+    <tr><td>U-25</td><td>ルール: ステップごとに具体的なコマンドを与え、出力を確認してからだけ次のステップへ</td><td>リントルール S-04</td><td>②</td><td>●</td></tr>
+    <tr><td>U-26</td><td>ルール: 失敗と解決を対にした表</td><td>リントルール F-01〜F-02</td><td>②</td><td>●</td></tr>
+    <tr><td>U-27</td><td>名前と説明は約 100 トークン、目的をはっきりと</td><td>リントルール M-01〜M-03</td><td>②</td><td>●</td></tr>
+    <tr><td>U-28</td><td>本文は 500 行以下、詳しい指示と参考資料は別ファイル</td><td>リントルール L-01、フォルダ構造</td><td>②</td><td>●</td></tr>
+    <tr><td>U-29</td><td>SKILL.md より先に spec.md（目標・成果物・やるべき／やってはいけないツール動作・対象のエージェントとモデル）</td><td>スペックテンプレート</td><td>②</td><td>●</td></tr>
+    <tr><td>U-30</td><td>Skill Workshop がスペックから SKILL.md とテストプロンプトを生成し、モデルが変わればスペックから生成し直す</td><td>ワークショップの生成パイプライン</td><td>②</td><td>●</td></tr>
+    <tr><td>U-31</td><td>決まった手順でできる仕事（DB 照会、メッセンジャー、コード検索、メール）はスクリプトに</td><td>スクリプト化の判断基準 + スクリプト契約</td><td>②</td><td>○</td></tr>
+    <tr><td>U-32</td><td>スクリプトをスキルに同梱し、ほかのスキルから再利用</td><td>共用スクリプトバンドル</td><td>②</td><td>○</td></tr>
+    <tr><td>U-33</td><td>重い作業を安いモデルのワーカーエージェントに渡し、要約だけを受け取る（追跡スキルの呼び出しあたりコスト −46%）</td><td>ワーカーへの委任パターン</td><td>④</td><td>●</td></tr>
+    <tr><td>U-34</td><td>検索スキルが呼ばれた時点で結果を先に取得（4 ターン → 3 ターン、平均コスト −32%）</td><td>ロード時実行パターン</td><td>④</td><td>●</td></tr>
+    <tr><td>U-35</td><td>直したあとの実際の効果をスキル別に測定（デプロイスキルは最初の週にコストが減らなかった）</td><td>変更前後の比較レポート</td><td>④</td><td>●</td></tr>
+    <tr><td>U-36</td><td>エージェントが詰まった箇所を自分で報告する常時スキル（log-papercut）、スキル別に集めて見るダッシュボード</td><td>改善報告スキル + 分類ダッシュボード</td><td>④</td><td>●</td></tr>
+    <tr><td>U-37</td><td>ダイエットテスト: 入力を固定し、文言やスキル全体を消しても性能が保たれるかを測定</td><td>単語削除実験</td><td>④</td><td>●</td></tr>
+    <tr><td>U-38</td><td>モデルが良くなったらスキルを直すか引退させる</td><td>引退の基準と手順</td><td>④</td><td>●</td></tr>
+    <tr><td>U-39</td><td>実務で出たエラーを一つずつテストケースに追加</td><td>回帰ケースの収集手順</td><td>②·④</td><td>●</td></tr>
+    <tr><td>U-40</td><td>次の課題: モデル系列ごとに合わせたスキル、文言・構造の大規模な A/B テスト、重要なスキルの段階的な配布</td><td>バリアント（variant）構造 + A/B 割り当て + 段階配布</td><td>②·④</td><td>●</td></tr>
+    <tr><td>U-41</td><td>効果が最も大きいのは、エージェントが自力では突き止めにくい社内固有の知識を収めたスキル。モデルがすでに知っていることを繰り返すスキルは、最初に消す候補</td><td>パイロットスキルの選定基準、作成者用チェックリストの 1 番、引退の基準</td><td>①·②·④</td><td>○</td></tr>
+    <tr><td>U-42</td><td>評価を作成者のノート PC ではなく、共用の実行環境三か所（バックグラウンドエージェントのプラットフォーム Minion、マネージドサンドボックス AES、リモート開発マシン devpod）で実行</td><td>評価ランナーの実行環境と周期</td><td>④</td><td>●</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>構成要素の一覧</h3>
+<p>上の表の右の欄を実装単位でまとめ直すと十二個になる。技術の選択は、DOUZONE の既存の提案（<a href="#!dzp-core">AI 開発ナレッジプラットフォーム</a>）が GitLab を前提にしていることに合わせた。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ID</th><th>構成要素</th><th>役割</th><th>提案する実装</th><th>編</th></tr></thead>
+    <tbody>
+    <tr><td>C-01</td><td>スキルリポジトリ</td><td>すべてのスキルの原本。変更履歴とレビューの単位</td><td>GitLab のモノレポ 1 個、パス別のオーナーファイル</td><td>③</td></tr>
+    <tr><td>C-02</td><td>スキルリンター</td><td>形式ルールを合格・不合格で判定</td><td>CLI <code>skillctl lint</code>、ルールは YAML で宣言</td><td>②</td></tr>
+    <tr><td>C-03</td><td>Skill Workshop</td><td>スペックから SKILL.md とテストを生成、指標の照会</td><td>Web 画面 + <code>skillctl gen</code></td><td>②</td></tr>
+    <tr><td>C-04</td><td>公開パイプライン</td><td>リント → セキュリティ検査 → クリーン環境での評価 → 承認 → 公開</td><td>GitLab CI の 5 ステージ</td><td>③</td></tr>
+    <tr><td>C-05</td><td>レジストリ</td><td>スキルの一覧・バージョン・ティア・品質スコアの保管、検索 API</td><td>PostgreSQL + REST サービス</td><td>③</td></tr>
+    <tr><td>C-06</td><td>マーケットプレイス画面</td><td>検索、詳細、指標、インストール案内</td><td>レジストリ API を読む静的 Web</td><td>③</td></tr>
+    <tr><td>C-07</td><td>設定統合ツール</td><td>六つの階層を合わせてエージェント別の設定を作る</td><td>CLI <code>aicfg sync</code></td><td>③</td></tr>
+    <tr><td>C-08</td><td>find-skills</td><td>要求に合うスキルを探し、ダウンロードして実行</td><td>Always-on スキル 1 個 + 検索 API</td><td>③</td></tr>
+    <tr><td>C-09</td><td>計測コレクター</td><td>セッション・ツール・スキルのイベント収集と指標の計算</td><td>エージェントのフック → OpenTelemetry Collector → 分析 DB</td><td>④</td></tr>
+    <tr><td>C-10</td><td>評価ランナー</td><td>評価セットの実行、軌跡の採点、アブレーション実験</td><td>隔離コンテナで動くバッチジョブ</td><td>④</td></tr>
+    <tr><td>C-11</td><td>ツールゲートウェイ</td><td>社内ツールを CLI として公開、認証・監査の一元化</td><td>ゲートウェイサービス + CLI <code>dz</code></td><td>④</td></tr>
+    <tr><td>C-12</td><td>改善報告の収集</td><td>エージェントの詰まりの報告を集めてスキル別に分類</td><td>Always-on スキル 1 個 + 報告 API + ダッシュボード</td><td>④</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>構成要素の間の契約</h3>
+<p>十二個がばらばらに動かないようにするには、互いに何を受け渡すかが先に決まっていなければならない。下の表の「受け取るもの」がそろわなければ、その構成要素は作れない。ロードマップの順序はこの表から出てくる。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ID</th><th>受け取るもの（依存）</th><th>出すもの</th><th>最初に必要になる段階</th></tr></thead>
+    <tbody>
+    <tr><td>C-01 リポジトリ</td><td>なし</td><td>スキルフォルダ、バンドル・ポリシーのファイル、マージリクエスト</td><td>1</td></tr>
+    <tr><td>C-02 リンター</td><td>C-01 のスキルフォルダ、<code>policy/lint-rules.yaml</code></td><td>ルール別の合格・不合格（JSON）と終了コード</td><td>1</td></tr>
+    <tr><td>C-03 Skill Workshop</td><td>spec.md、<code>policy/model-guides/</code>、C-02</td><td>SKILL.md、<code>skill.yaml</code>、テストの下書き</td><td>1（コマンドライン）、3（Web）</td></tr>
+    <tr><td>C-04 公開パイプライン</td><td>C-02、C-10、<code>policy/REVIEWERS.yaml</code></td><td>レジストリへのバージョン登録</td><td>2</td></tr>
+    <tr><td>C-05 レジストリ</td><td>C-04 の登録、C-10 の評価結果、C-09 の日次集計</td><td>REST API（③編）、品質スコア</td><td>2</td></tr>
+    <tr><td>C-06 画面</td><td>C-05 の API</td><td>Web 画面</td><td>3</td></tr>
+    <tr><td>C-07 aicfg</td><td>C-05 のバンドル・ダウンロード API、六つの階層の設定ファイル</td><td>エージェントのスキルフォルダと設定、計測フック、ロックファイル</td><td>2</td></tr>
+    <tr><td>C-08 find-skills</td><td>C-05 の検索 API</td><td>セッションキャッシュにダウンロードしたスキル</td><td>3</td></tr>
+    <tr><td>C-09 計測</td><td>C-07 がインストールしたフック</td><td>イベント、スキル別の日次集計</td><td>3</td></tr>
+    <tr><td>C-10 評価ランナー</td><td>スキルフォルダと <code>tests/</code>、C-11 の再生モード、エージェントの非対話実行</td><td>評価結果、軌跡ファイル</td><td>2（v1）、3（v2）</td></tr>
+    <tr><td>C-11 ゲートウェイ</td><td>社内 SSO、各社内システムの API</td><td>CLI <code>dz</code>、監査記録、再生用の記録ファイル</td><td>2（v1）、4（拡大）</td></tr>
+    <tr><td>C-12 改善報告</td><td>C-09 のセッション識別子、C-05</td><td>報告のまとまり、テストケースの下書き</td><td>4</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>共通基盤</th><th>決めたこと</th></tr></thead>
+    <tbody>
+    <tr><td>認証</td><td>人は社内 SSO で受け取った短期トークン一つを <code>skillctl</code>、<code>aicfg</code>、<code>dz</code> で共用する（<code>dz auth login</code> を一度）。CI と評価ランナーはサービスアカウントを使う。レジストリに書き込むトークンは CI だけが持つ</td></tr>
+    <tr><td>識別子</td><td>スキルは <code>&lt;分野&gt;/&lt;名前&gt;@&lt;バージョン&gt;</code>。人は社員番号を一方向にハッシュした値。セッションはエージェントが作ったセッション ID</td></tr>
+    <tr><td>保存</td><td>原本は Git（C-01）だ。レジストリは PostgreSQL に置き、検索用のベクトル拡張を有効にする。イベントは最初は同じ PostgreSQL の別スキーマに入れ、1 日 100 万件を超えたら列指向 DB に移す</td></tr>
+    <tr><td>実行形態</td><td>レジストリ、ゲートウェイ、コレクターは常時稼働のサービスだ。評価、夜間集計、品質スコアの計算は GitLab CI のスケジュールパイプラインで動く</td></tr>
+    <tr><td>障害時の動作</td><td>レジストリが落ちていれば、<code>aicfg</code> は最後のロックファイルのとおりにインストールを保つ。コレクターが落ちていれば、フックはイベントを捨て、エージェントを止めない。ゲートウェイが落ちていれば、<code>dz</code> が終了コード 6 を返し、スキルの失敗と解決の表が受ける。評価ランナーが落ちていれば公開が止まる。評価を飛ばす道は置かない</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>スキル一つの一生</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="スキルのライフサイクル八段階。スペック作成、生成、リント、評価、レビュー、公開、利用と計測、改善または引退。改善は再びスペックに戻る">
+    <text class="d-label" x="360" y="24" text-anchor="middle">スキルのライフサイクル — 八つの段階</text>
+    <rect class="d-box accent" x="20" y="46" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="98" y="70" text-anchor="middle">1. スペック作成</text>
+    <text class="d-sub" x="98" y="90" text-anchor="middle">spec.md</text>
+    <line class="d-edge" x1="176" y1="74" x2="193" y2="74"/><polygon class="d-arrow" points="191,70 199,74 191,78"/>
+    <rect class="d-box" x="201" y="46" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="279" y="70" text-anchor="middle">2. 生成</text>
+    <text class="d-sub" x="279" y="90" text-anchor="middle">SKILL.md + テスト</text>
+    <line class="d-edge" x1="357" y1="74" x2="374" y2="74"/><polygon class="d-arrow" points="372,70 380,74 372,78"/>
+    <rect class="d-box" x="382" y="46" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="460" y="70" text-anchor="middle">3. リント</text>
+    <text class="d-sub" x="460" y="90" text-anchor="middle">形式ルールに合格</text>
+    <line class="d-edge" x1="538" y1="74" x2="555" y2="74"/><polygon class="d-arrow" points="553,70 561,74 553,78"/>
+    <rect class="d-box" x="563" y="46" width="137" height="56" rx="9"/>
+    <text class="d-label sm" x="631" y="70" text-anchor="middle">4. 評価</text>
+    <text class="d-sub" x="631" y="90" text-anchor="middle">クリーン環境で</text>
+    <line class="d-edge" x1="631" y1="102" x2="631" y2="132"/><polygon class="d-arrow" points="627,130 631,138 635,130"/>
+    <rect class="d-box" x="563" y="140" width="137" height="56" rx="9"/>
+    <text class="d-label sm" x="631" y="164" text-anchor="middle">5. レビュー</text>
+    <text class="d-sub" x="631" y="184" text-anchor="middle">同僚 1 人の承認</text>
+    <line class="d-edge" x1="563" y1="168" x2="546" y2="168"/><polygon class="d-arrow" points="548,164 540,168 548,172"/>
+    <rect class="d-box accent" x="382" y="140" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="460" y="164" text-anchor="middle">6. 公開</text>
+    <text class="d-sub" x="460" y="184" text-anchor="middle">レジストリに登録</text>
+    <line class="d-edge" x1="382" y1="168" x2="365" y2="168"/><polygon class="d-arrow" points="367,164 359,168 367,172"/>
+    <rect class="d-box" x="201" y="140" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="279" y="164" text-anchor="middle">7. 利用と計測</text>
+    <text class="d-sub" x="279" y="184" text-anchor="middle">指標 12 種</text>
+    <line class="d-edge" x1="201" y1="168" x2="184" y2="168"/><polygon class="d-arrow" points="186,164 178,168 186,172"/>
+    <rect class="d-box" x="20" y="140" width="156" height="56" rx="9"/>
+    <text class="d-label sm" x="98" y="164" text-anchor="middle">8. 改善または引退</text>
+    <text class="d-sub" x="98" y="184" text-anchor="middle">報告 · 実験 · 廃止</text>
+    <line class="d-edge" x1="98" y1="140" x2="98" y2="110"/><polygon class="d-arrow" points="94,112 98,104 102,112"/>
+    <text class="d-sub" x="360" y="226" text-anchor="middle">8 から 1 に戻るときに直すのは SKILL.md ではなくスペックだ</text>
+    <text class="d-sub" x="360" y="244" text-anchor="middle">モデルが変わったら、スペックはそのままにして 2 からやり直す</text>
+</svg>
+</div>
+
+<h3>役割と責任</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>役割</th><th>誰が</th><th>責任</th><th>権限</th></tr></thead>
+    <tbody>
+    <tr><td>プラットフォームチーム</td><td>dev.Center の専任 2〜3 人</td><td>C-01〜C-12 の構築と運用、Core ティアのレビュー、リントルールの管理、週次のコスト分析</td><td>Core・Always-on パスのマージ、ティア昇格の決定</td></tr>
+    <tr><td>分野レビュアー</td><td>分野（例: 会計、人事、インフラ）ごとにチームが指定した 2 人以上</td><td>自分の分野の Domain スキルのレビュー。内容が正しいか、危険な動作がないか</td><td>自分の分野のパスのマージ承認</td></tr>
+    <tr><td>作成者</td><td>全社員</td><td>スペックの作成、15% 分の評価の判定、改善報告への対応</td><td>マージリクエストの作成</td></tr>
+    <tr><td>ユーザー</td><td>全社員とそのエージェント</td><td>インストールと利用。詰まったら報告（エージェントが代わりに行う）</td><td>個人・ローカル階層の設定</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>実装ロードマップ — 四つの段階</h3>
+<p>一度に全部は作らない。Uber もスキル 1 個から始めた。前の段階の終了条件を満たしてから次に進む。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 230" role="img" aria-label="実装ロードマップの四段階。第 1 段階 4 週: 標準とリポジトリ、リンター、skillctl、パイロットスキル 10 個。第 2 段階 6 週: 評価ランナー v1、dz v1、公開パイプライン、レジストリ、aicfg。第 3 段階 6 週: 計測、評価ランナー v2、find-skills、品質スコア、画面。第 4 段階 8 週、以降は常時: ゲートウェイの拡大、改善報告、アブレーション実験、バリアントと A/B">
+    <text class="d-label" x="360" y="24" text-anchor="middle">段階ごとの範囲（期間は専任 2〜3 人を前提にした計画値）</text>
+    <rect class="d-node" x="20" y="48" width="112" height="22" rx="4"/>
+    <text class="d-node-label" x="76" y="63" text-anchor="middle">第1段階 · 4週</text>
+    <text class="d-sub" x="20" y="88" text-anchor="start">標準（②編）、リポジトリ、リンター、skillctl、パイロットスキル 10 個</text>
+    <rect class="d-node" x="132" y="96" width="168" height="22" rx="4"/>
+    <text class="d-node-label" x="216" y="111" text-anchor="middle">第2段階 · 6週</text>
+    <text class="d-sub" x="132" y="136" text-anchor="start">評価ランナー v1、dz v1、公開パイプライン、レジストリ、aicfg</text>
+    <rect class="d-node" x="300" y="144" width="168" height="22" rx="4"/>
+    <text class="d-node-label" x="384" y="159" text-anchor="middle">第3段階 · 6週</text>
+    <text class="d-sub" x="300" y="184" text-anchor="start">計測、評価ランナー v2、find-skills、品質スコア、画面</text>
+    <rect class="d-node b" x="468" y="192" width="232" height="22" rx="4"/>
+    <text class="d-node-label" x="584" y="207" text-anchor="middle">第4段階 · 8週、以降は常時</text>
+    <text class="d-sub" x="700" y="226" text-anchor="end">ゲートウェイ拡大、改善報告、アブレーション実験、バリアント・A/B</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>段階</th><th>作るもの</th><th>終了条件</th></tr></thead>
+    <tbody>
+    <tr><td>1. 標準</td><td>C-01 リポジトリ、C-02 リンター、C-03 のコマンドライン（<code>skillctl new·gen·lint·try</code>）、スペックテンプレート、パイロットスキル 10 個（社内固有の知識を中心に選ぶ）</td><td>パイロットスキル 10 個がリントにすべて合格する。作成者ではない 3 人が自分のコンピューターで各スキルを実行して成功する</td></tr>
+    <tr><td>2. 流通</td><td>C-10 評価ランナー v1（クリーンコンテナ、golden ケースとルール採点）、C-11 <code>dz</code> v1（認証、記録・再生、社内システム 2〜3 個）、C-04 パイプライン、C-05 レジストリ、C-07 aicfg、Always-on バンドル 20 個</td><td>新しいコンピューターで <code>aicfg sync</code> を一度実行すれば標準スキルがインストールされる。マージリクエストから公開までに人がすることは承認 1 回だけだ。公開されたスキルはすべてクリーン評価に合格している</td></tr>
+    <tr><td>3. 測定</td><td>C-09 計測、C-10 評価ランナー v2（replay ケースの収集、採点モデルの較正、夜間評価）、C-08 find-skills、C-06 画面、C-03 の Web 画面、品質スコア</td><td>スキル別の指標 12 種が毎日更新される。スキル 20 個以上に評価セットがあり、通過率が 70〜90% の間にある</td></tr>
+    <tr><td>4. 最適化</td><td>C-11 の拡大（社内システム全体、標準の MCP 0 個）、C-12 改善報告、アブレーション実験、ダイエットテスト、モデル別のバリアント、A/B と段階的な配布</td><td>最も高いスキル 5 個について変更前後のコスト比較がある。改善報告の処理周期が 2 週間以内だ</td></tr>
+    </tbody>
+</table>
+</div>
+<p>順序は上の契約の表から出てくる。公開パイプラインのクリーン評価には評価ランナーが必要で、クリーン評価が社内システムなしで動くには <code>dz</code> の記録・再生が必要だ。そこで両方の最小版を第 2 段階に前倒しした。範囲の大きい部分（採点モデル、夜間評価、社内システム全体との接続）は後ろに置く。第 1 段階のパイロットスキルは既存の社内 CLI をスクリプト契約（②編）で包んで使い、第 2 段階でスクリプトの内側だけを <code>dz</code> に替える。</p>
+
+<h3>成功を何で測るか</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>指標</th><th>測り方</th><th>最初の 6 か月の目標（提案）</th></tr></thead>
+    <tbody>
+    <tr><td>アクティブなスキル数</td><td>直近 30 日に 1 回以上呼び出されたスキル</td><td>100 個</td></tr>
+    <tr><td>再利用率</td><td>一つのスキルを 2 週連続で使ったユーザーの割合</td><td>40% 以上</td></tr>
+    <tr><td>クリーン環境の通過率</td><td>公開時点でクリーン評価に合格しているスキルの割合</td><td>100%（合格しなければ公開できない）</td></tr>
+    <tr><td>評価の保有率</td><td>呼び出し上位 50 個のスキルのうち評価セットがある割合</td><td>100%</td></tr>
+    <tr><td>セッション開始時のトークン</td><td>ユーザーが入力する前にコンテキストに載っているトークン</td><td>基準線に対して 50% 減</td></tr>
+    <tr><td>アブレーション実験の勝率</td><td>スキルありとなしの目隠し比較で、ありが勝った割合</td><td>上位 20 個のスキルの平均で 70% 以上</td></tr>
+    </tbody>
+</table>
+</div>
+<p>目標の数値は、このウィキが議論用に書いたものだ。Uber の数値を写したものではなく、第 1 段階が終わったあとで実際の基準線を測って決め直す。</p>
+
+<h3>既定の決定 — 決めてから始める</h3>
+<p>分かれ道は開けたままにせず、既定値を決める。変える条件が生じたら、そのときに変える。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>決定</th><th>既定値</th><th>見直す条件</th></tr></thead>
+    <tbody>
+    <tr><td>対象エージェント</td><td>Claude Code 一つで始める。フックとスキルの文法が公式ドキュメントで確定しているので、C-07 と C-09 をすぐに作れる。エージェントごとに異なる部分は最初からアダプターに分ける（③編）</td><td>ほかのコーディングエージェントのユーザーが全体の 20% を超えたらアダプターを足す</td></tr>
+    <tr><td>評価の実行環境</td><td>GitLab Runner の隔離コンテナ。ネットワークはモデル API とレジストリだけを開ける。社内システムへの呼び出しには <code>dz</code> の再生モードが記録ファイルで答える（③編）</td><td>実際のシステムに触れなければ検証できないスキルが出てきたら、読み取り専用の試験環境をつなぐ</td></tr>
+    <tr><td>計測の個人情報の範囲</td><td>プロンプトと応答の本文は収集しない。仮名の識別子と数値だけを残す（<a href="#!asp-evals">④編</a>）</td><td>評価用の再生サンプルは、チームが同意した場合にだけ別に収集する</td></tr>
+    <tr><td>分野とレビュアー</td><td>分野は製品組織の単位で分け（例: 会計、人事、インフラ）、共用のものは common に置く。分野ごとにレビュアーを 2 人以上指定する</td><td>一つの分野のスキルが 200 個を超えたら下位の分野に分ける</td></tr>
+    <tr><td>生成・採点モデル</td><td>Skill Workshop の生成モデルと評価の採点モデルはバージョンを固定する。変えるときは全スキルを評価し直して基準線を取り直す</td><td>既定のモデルが変わるとき</td></tr>
+    <tr><td>ナレッジプラットフォームとの境界</td><td><a href="#!dzp-overview">AI 開発ナレッジプラットフォーム</a>と同じ GitLab、同じ SSO を使う。ナレッジ文書はスキルの参考資料（references）が指す対象になり、スキルリポジトリにはコピーしない</td><td>なし</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>事実確認ノート</h3>
+<p class="scn-sub">Uber の事例は、Uber Engineering ブログの <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>（2026 年 11 月掲載）にもとづく。執筆時点（2026 年 11 月 30 日、KST）では原文を直接開けなかったため、その記事を引用した公開の解説数本と検索結果を突き合わせて確認した。追跡表の●は二つ以上の資料で一致した項目だ。スキル数（2025 年 10 月の 1 個 → 1 年後に 5,000 個以上、2026 年 11 月 1 日時点で 5,300 個以上とする解説もある）、社員数千人による作成、月 100 万件以上の呼び出し、三つのティア、標準搭載の約 100 個、同僚 1 人の承認と CI、六つの階層の統合、OpenTelemetry フックと 12 個の指標、評価を動かす三つの環境、MCP ツールの説明 5 万〜7 万トークン、最も高いセッション 20 個で確認ターンがコストの約 3 分の 1、評価の構成 5・80・15、通過率 70〜90%、アブレーション実験の 13%・6 倍・31%・87%、リンターの三つのルール、名前・説明の約 100 トークンと本文 500 行、スペック優先と Skill Workshop、コスト −46% と −32%、デプロイスキルの最初の週、log-papercut、単語を削っていく試験、モデルが良くなれば引退、モデル別の調整と A/B の計画がここに入る。○は一か所でのみ確認した項目だ。スキルの使い道の例、社内固有の知識のスキルの効果、コンテキストグラフによる推薦、呼び出しあたりコストの計算方法、採点モデルに与える人手ラベルの例、スクリプトに移した作業の例と再利用、3 か月で報告数千件がそれにあたる。<strong>一部の要約資料は開始時点を 2024 年 10 月と書いているが、Uber の記事と多くの解説は 2025 年 10 月だ。</strong>Uber の数値はすべて自社の測定値で、スキルを導入する前の基準線は公開されていないため、削減した総額はこの資料からはわからない。構成要素の ID、ツール名、構成要素の間の契約、ロードマップの期間、目標の数値、役割の区分、既定の決定はこのウィキの提案であり、Uber のものではない。</p>

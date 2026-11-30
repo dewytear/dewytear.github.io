@@ -348,3 +348,114 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
 </table>
 </div>
 
+<h3>The tool gateway and the CLI <code>dz</code></h3>
+<p>MCP (Model Context Protocol) is a standard for connecting external tools to an agent. The names, descriptions and input formats of connected tools are loaded into the context when the session starts, whether they are used or not. With 100 tools, tens of thousands of tokens are spent before any work begins. A CLI is different. The agent reads <code>dz --help</code> only when it needs to, and calls it with a one-line command.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 240" role="img" aria-label="Two ways of connecting tools. The old way connects several MCP servers directly to the agent, so tens of thousands of tokens of tool descriptions are loaded into every session. In the new way the agent knows only the one CLI, dz, and dz calls internal systems through the gateway. The gateway handles authentication, permissions, audit logging and result size limits">
+    <text class="d-label" x="180" y="24" text-anchor="middle">Before — every tool connected up front</text>
+    <text class="d-label" x="540" y="24" text-anchor="middle">After — one CLI, only when needed</text>
+    <line class="d-edge" x1="360" y1="36" x2="360" y2="226" stroke-dasharray="4 4"/>
+    <rect class="d-box soft" x="20" y="48" width="130" height="50" rx="9"/>
+    <text class="d-label sm" x="85" y="70" text-anchor="middle">Agent</text>
+    <text class="d-sub" x="85" y="88" text-anchor="middle">50k–70k desc. tokens</text>
+    <line class="d-edge" x1="150" y1="64" x2="202" y2="60"/><polygon class="d-arrow" points="200,56 208,60 200,64"/>
+    <line class="d-edge" x1="150" y1="78" x2="202" y2="112"/><polygon class="d-arrow" points="198,106 208,115 196,114"/>
+    <line class="d-edge" x1="130" y1="98" x2="202" y2="166"/><polygon class="d-arrow" points="199,160 208,171 196,167"/>
+    <rect class="d-box" x="210" y="44" width="130" height="36" rx="8"/>
+    <text class="d-label sm" x="275" y="66" text-anchor="middle">MCP server A</text>
+    <rect class="d-box" x="210" y="98" width="130" height="36" rx="8"/>
+    <text class="d-label sm" x="275" y="120" text-anchor="middle">MCP server B</text>
+    <rect class="d-box" x="210" y="152" width="130" height="36" rx="8"/>
+    <text class="d-label sm" x="275" y="174" text-anchor="middle">MCP server …</text>
+    <text class="d-sub" x="180" y="216" text-anchor="middle">Unused tools' descriptions load every session</text>
+    <rect class="d-box soft" x="380" y="88" width="84" height="56" rx="9"/>
+    <text class="d-label sm" x="422" y="112" text-anchor="middle">Agent</text>
+    <text class="d-sub" x="422" y="130" text-anchor="middle">one dz line</text>
+    <line class="d-edge" x1="464" y1="116" x2="478" y2="116"/><polygon class="d-arrow" points="476,112 484,116 476,120"/>
+    <rect class="d-box accent" x="486" y="72" width="104" height="88" rx="9"/>
+    <text class="d-label sm" x="538" y="94" text-anchor="middle">Gateway</text>
+    <text class="d-sub" x="538" y="112" text-anchor="middle">auth · access</text>
+    <text class="d-sub" x="538" y="128" text-anchor="middle">audit log</text>
+    <text class="d-sub" x="538" y="144" text-anchor="middle">result size cap</text>
+    <line class="d-edge" x1="590" y1="116" x2="604" y2="116"/><polygon class="d-arrow" points="602,112 610,116 602,120"/>
+    <rect class="d-box" x="612" y="88" width="88" height="56" rx="9"/>
+    <text class="d-label sm" x="656" y="112" text-anchor="middle">Internal</text>
+    <text class="d-sub" x="656" y="130" text-anchor="middle">API · DB</text>
+    <text class="d-sub" x="540" y="216" text-anchor="middle">Help is read only when needed</text>
+</svg>
+</div>
+<pre><code>$ dz --help                     # top-level help stays within 20 lines
+$ dz ledger --help              # help for a subcommand, only when that command is used
+$ dz ledger open-items --month 2026-11 --format json --limit 200
+$ dz ci status --pipeline 48211 --wait --timeout 20m     # waits until it finishes, then prints once
+$ dz search code "ClosingService" --repo erp-core --max 20</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Design rule</th><th>Details</th></tr></thead>
+    <tbody>
+    <tr><td>Command structure</td><td><code>dz &lt;system&gt; &lt;action&gt; [options]</code>. One plugin per system. Plugins are generated from the gateway's API specification</td></tr>
+    <tr><td>Output</td><td>The default is a human-readable summary, and <code>--format json</code> gives a fixed schema. A default <code>--limit</code> keeps results from filling the context. If the output was cut, the last line says "M of N items, use --page 2 to see more"</td></tr>
+    <tr><td>Exit codes</td><td>Same as the script contract in Part ② (0 success, 2 input error, 3 authentication expired, 4 no permission, 5 target not found, 6 temporary failure)</td></tr>
+    <tr><td>Authentication</td><td>The gateway verifies the user's SSO token. Skills and scripts do not handle credentials</td></tr>
+    <tr><td>Reads and writes</td><td>Without <code>--apply</code>, a write command only shows what it would change (the same option as in the Part ② contract). The agent's permission settings require write commands to be allowed separately</td></tr>
+    <tr><td>Audit</td><td>The gateway records who made the call, in which session and in which skill span</td></tr>
+    <tr><td>Waiting</td><td><code>--wait</code> waits on the server side. The agent does not need to ask repeatedly</td></tr>
+    <tr><td>When to use MCP</td><td>Only tools that are awkward as a CLI, such as interactive authentication or streaming, stay on MCP, and they are turned on only where needed at the team or repository layer. The target for default MCP servers at the company layer is 0</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Three patterns</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Pattern</th><th>When to use it</th><th>How to write it in a skill</th><th>Caution</th></tr></thead>
+    <tbody>
+    <tr><td>Watcher agent</td><td>Work that waits for something to finish, such as CI, a deployment or a batch</td><td>Put <code>watch: haiku</code> in the auxiliary model field of the spec. The body says "leave the waiting to the background watcher and continue when notified that it has finished". Where possible, replace it with a single <code>dz … --wait</code></td><td>Give the watcher agent only permission to query status. Write the maximum wait time and the wording to report on failure in the spec</td></tr>
+    <tr><td>Worker delegation</td><td>Work that reads a lot and concludes briefly, such as logs, traces or bulk search</td><td>Put <code>worker: haiku</code> and "the format of the summary to return" in the auxiliary model field of the spec. The worker reads the raw data and returns only a summary in the set format. In Claude Code it is generated as <code>context: fork</code> and <code>model</code> in the skill frontmatter</td><td>Make the summary format include evidence (file, line, identifier). If the main agent cannot trust the summary it reads everything again, and the saving is gone</td></tr>
+    <tr><td>Run-at-load</td><td>When a skill always makes the same first lookup once invoked</td><td>Put a dynamic injection line in the SKILL.md body so that the script runs first when the skill is loaded and its result is inserted into the body. For agents without this syntax, it is generated as a step 1 that says "run this script as the first action"</td><td>A large first result makes things worse. Put an output cap in the script. Only read-only scripts are allowed (lint C-03)</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code># Run-at-load — the start of SKILL.md for find-skills (Claude Code). The failure-and-fix table is shortened
+---
+name: find-skills
+description: When no installed skill fits the request, find a skill in the internal
+  marketplace and download it. Pass the request sentence as the argument.
+---
+## Candidates (already filled in when the skill is loaded)
+!`python3 ${CLAUDE_SKILL_DIR}/scripts/search.py "$ARGUMENTS" --limit 5`
+
+## Steps
+1. From the candidates above, pick the one whose description fits the request and whose score is highest
+   - Check: the candidate's target models include the current model family
+2. Download it to the session cache with scripts/fetch.py &lt;skill&gt;
+   - Check: exit code 0, and the output contains the SKILL.md path
+3. Read that SKILL.md and handle the original request by following its steps
+   - Check: the check condition of that skill's last step
+
+# Worker delegation — frontmatter of the trace lookup skill (Claude Code)
+---
+name: trace-lookup
+description: Look up an execution trace by request ID and summarize the failure point and cause.
+context: fork         # runs in a subagent with a separate context
+model: haiku          # the model that subagent uses
+background: false     # waits for the result and receives it in the same turn
+---</code></pre>
+<p>The <code>!</code> on the first line and the command wrapped in backticks are run by Claude Code before it sends the skill body to the model, and the output is inserted in that place. The model reads the result, not the command. Which commands may run this way is restricted by the <code>PreSkillShellCommand</code> hook at the company layer. Only <code>scripts/</code> in the skill folder and the read commands of <code>dz</code> are allowed, and everything else is blocked.</p>
+
+<h3>Measure again after a fix</h3>
+<p>Uber measures the effect of each fix again per skill. For the deploy skill, cost did not drop in the first week after the fix. Having fixed something and having made it better are different things.</p>
+<pre><code>$ skillctl compare infra/deploy-checklist --from 2.3.0 --to 2.4.0 --days 7
+                               2.3.0 (n=412)    2.4.0 (n=388)    Change
+Cost per invocation (median)   $0.184           $0.181           -1.6%   (within noise)
+Turns per invocation           6                5                -1
+Tool error rate                4.1%             3.8%             -0.3pp
+Completion rate                91%              92%              +1pp
+Eval pass rate                 82%              84%              +2pp
+→ No change in cost. The polling handed to the watcher agent was only 8% of total cost</code></pre>
+<ul>
+    <li><strong>Before/after comparison.</strong> When the version changes, the table above is generated automatically 7 days later and sent to the author. The mix of requests can differ between the two periods, so a cost comparison from running the eval suite on both versions is included as well.</li>
+    <li><strong>Weekly high-cost session analysis.</strong> Every week the 20 most expensive sessions are pulled and classified by where the cost came from (polling for completion, large tool results, repeated retries, accumulation in long conversations). In its 20 most expensive sessions, Uber found that turns spent on notifications and completion checks made up about a third of the cost, and it then moved the polling of its pull request watching skill to a background agent on a cheap model. The classification goes to the skill authors and the gateway owners.</li>
+    <li><strong>Cost budget.</strong> A cap on cost per invocation can be written in the spec. If the 7-day median exceeds 1.5 times the cap, the author is notified.</li>
+</ul>
+
