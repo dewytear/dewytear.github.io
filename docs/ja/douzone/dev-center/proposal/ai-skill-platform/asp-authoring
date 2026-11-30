@@ -1,0 +1,230 @@
+<h2>AIスキルプラットフォーム提案 ② — スキル作成標準：スペック優先、フォルダ構成、リンター</h2>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li>スキルは <strong>spec.md（設計書）を先に書き</strong>、そこから SKILL.md とテストを作り出す。モデルやエージェントが変わっても、スペックは残して生成物だけを作り直す。Uber が順序を内容と同じくらい重く見た理由である。</li>
+    <li>フォルダは五つの枠に固定する。<code>spec.md</code>、<code>SKILL.md</code>、<code>scripts/</code>、<code>references/</code>、<code>tests/</code>。決まった手順で終わる仕事は、モデルの推論ではなくスクリプトに移す。</li>
+    <li>良いスキルの基準は人の勘ではなく<strong>リンター</strong>が判定する。この文書はルール 24 個を ID と検査方法まで書いた。要点は三つある。番号付きの段階と段階ごとの確認、確認してから進むこと、失敗と解決を対にした表。</li>
+</ul>
+<p>この文書は <a href="#!asp-overview">①編</a>の構成要素のうち C-02（リンター）と C-03（Skill Workshop）、そして追跡表の U-23〜U-32、U-39〜U-41 を扱う。スキルが本文を必要なときだけ読む仕組み（段階的開示）は<a href="#!skl-context">スキルの構造と動作原理</a>にある。</p>
+
+<h3>フォルダ構成 — 五つの枠</h3>
+<pre><code>skills/
+└── &lt;分野&gt;/                      # 例: accounting, hr, infra, common
+    └── &lt;スキル名&gt;/              # 小文字・数字・ハイフン、64 文字以内
+        ├── spec.md               # 設計書。人が書く。正本
+        ├── SKILL.md              # エージェントが読む手順。スペックから生成
+        ├── skill.yaml            # 登録情報（所有者・ティア・対象モデル・バージョン）
+        ├── scripts/              # 推論なしで動く小さなプログラム
+        │   └── fetch_closing.py
+        ├── references/           # 必要なときだけ読む資料
+        │   ├── account-codes.md
+        │   └── error-catalog.md
+        ├── variants/             # （任意）モデル系列別・実験用の SKILL.md
+        │   └── SKILL.opus.md
+        └── tests/
+            ├── cases.yaml        # 評価ケース
+            ├── fixtures/         # 再生資料: dz の応答の記録、作業フォルダのファイル
+            └── judge-examples.yaml  # 採点器の較正用。人がラベルを付けた例</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>枠</th><th>誰が書くか</th><th>いつコンテキストに載るか</th><th>サイズの基準</th></tr></thead>
+    <tbody>
+    <tr><td><code>SKILL.md</code> の名前・説明</td><td>生成（スペックから）</td><td>常に。エージェントがどのスキルを使うか選ぶ根拠になる</td><td>合わせて約 100 トークン</td></tr>
+    <tr><td><code>SKILL.md</code> の本文</td><td>生成後に人が確認</td><td>スキルが呼ばれたとき</td><td>500 行以下</td></tr>
+    <tr><td><code>references/</code></td><td>人</td><td>本文が読めと指示したその段階でだけ</td><td>ファイルごとに一つの主題</td></tr>
+    <tr><td><code>scripts/</code></td><td>人またはエージェント</td><td>載らない。実行結果だけが返る</td><td>スクリプトごとに一つの仕事</td></tr>
+    <tr><td><code>spec.md</code>、<code>tests/</code></td><td>人</td><td>載らない。作成と評価にだけ使う</td><td>制限なし</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>スペックのテンプレート — spec.md</h3>
+<p>スペックは「このスキルが正確に何をすべきか」をあらかじめ固める文書だ。Uber のスペックには、期待する出力の形、必ず行うツール呼び出しと行ってはならないツール呼び出し、対象のモデルとエージェントを書く。下のテンプレートは、そこに評価と運用に必要な欄を足した。</p>
+<pre><code># spec: &lt;スキル名&gt;
+
+## 1. 目的（一文）
+誰が、どんな状況で、何を得るか。
+例）会計担当者が月次締めの前に、未決伝票の一覧と原因を表で受け取る。
+モデルが単独では知らないこと: 未決の理由の社内分類基準、照会スクリプトの場所とオプション。
+
+## 2. 発動条件
+- 使うとき: ユーザーが「未決伝票」「締めの点検」を尋ねたとき
+- 使ってはならないとき: 伝票を修正・削除せよという依頼（このスキルは照会だけを行う）
+
+## 3. 成果物
+- 形式: マークダウンの表 1 個 + 要約 3 行
+- 必須の列: 伝票番号、勘定、金額、未決の理由、担当者
+- 長さの上限: 表 50 行。超えたら上位 50 行と全体の件数
+
+## 4. ツールの動作
+- 必須: scripts/fetch_closing.py を 1 回実行
+- 必須: 結果が 0 件なら照会期間をユーザーに聞き返す
+- 禁止: DB への書き込み、伝票の状態変更、照会結果の外部送信
+- 禁止: スクリプトを使わずに SQL を直接書いて実行
+
+## 5. 段階（各段階: 目標 1 個 + 確認方法）
+1. 照会期間の確定 — 確認: 開始日 ≤ 終了日、終了日 ≤ 今日
+2. 未決伝票の照会 — 確認: スクリプトの終了コード 0、JSON のパース成功
+3. 理由の分類 — 確認: すべての行に理由が 1 個ずつある
+4. 表の作成 — 確認: 必須の列 5 個がすべてある
+
+## 6. 失敗と解決
+| 症状 | 原因 | 解決 |
+|---|---|---|
+| スクリプトの終了コード 3 | 認証の期限切れ | `dz auth login` を案内して段階 2 を再試行 |
+| スクリプトの終了コード 4 | 権限なし | 必要な権限の名前を伝えて中断 |
+| 結果 0 件 | 期間の誤りの可能性 | 期間を聞き返す。勝手に広げない |
+
+## 7. 対象
+- エージェント: claude-code ≥ 2.1
+- モデル系列: opus, sonnet（haiku は未検証）
+- 補助モデル: worker なし、watch なし（④編のワーカーへの委任・監視パターンを使うときに書く）
+- モデル別メモ: （バリアントが既定と違う場合は理由を一行ずつ）
+- 前提ツール: dz CLI ≥ 1.4（ゲートウェイ経由）
+
+## 8. 評価基準
+- 軌跡: fetch_closing.py の呼び出しが表の作成より先
+- 禁止違反 0 件
+- 予算: ツール呼び出し 6 回以下、5 ターン以下、呼び出しあたりのコスト上限（任意）
+- 作成者の判定項目: 未決の理由の分類が実務の基準と合っているか
+
+## 9. 所有
+- 所有チーム: 会計プラットフォーム
+- レビュアー: @reviewer-a, @reviewer-b
+- ティア: domain</code></pre>
+
+<h3>登録情報 — skill.yaml</h3>
+<pre><code>name: closing-open-items
+domain: accounting
+tier: domain                # domain | core | always-on
+version: 1.3.0              # メジャー.マイナー.パッチ。上げ方のルールは③編
+owners: [team-accounting-platform]
+description_tokens: 71      # リンターが計算して書き込む
+targets:
+  agents: [claude-code]
+  models: [opus, sonnet]
+requires:
+  tools: [dz>=1.4]
+  scripts: []               # 一緒に使う共用スクリプト（skills/common/_scripts/ 以下のパス）
+  network: [gateway]        # 必要なネットワーク範囲。これ以外はクリーン評価でブロック
+spec_sha: 9f2c1e…           # 生成に使った spec.md のハッシュ
+output_sha: 41d7a0…         # 生成された SKILL.md のハッシュ
+manual_edit: false          # 生成物を手で直して受け入れたら true
+generated_by: workshop@0.9  # 生成ツールのバージョン
+status: active              # active | deprecated | retired</code></pre>
+<p>二つのハッシュがスペックと生成物を結び付ける。スペックを直して SKILL.md を作り直さなければ <code>spec_sha</code> がずれ、SKILL.md だけを手で直せば <code>output_sha</code> がずれる。どちらもリンターが止める（ルール G-01）。直す場所は常にスペックだ。生成結果にどうしても手を入れる必要があるときは <code>skillctl gen --adopt</code> で直した内容を受け入れさせるが、<code>manual_edit: true</code> が残り、次の再生成でその修正が消えるという警告が付く（ルール G-02）。</p>
+
+<h3>SKILL.md の作成ルール</h3>
+<p>Uber は、うまく動いたスキル、問題を起こしたスキル、研究論文、モデル各社のプロンプトガイドを集めて基準を引き出し、そのうち効果の大きかった三つを公開した。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="効果の大きい三つのルール。ルール 1: 作業の順序に番号を付け、段階ごとに目標一つと結果の確認方法を置く。ルール 2: 段階ごとに具体的なコマンドを与え、出力を確認してからだけ次の段階へ進む。ルール 3: 失敗と解決を対にした表を置く。再試行せよではなく、エラーの種類ごとの対応を書く">
+    <text class="d-label" x="360" y="24" text-anchor="middle">効果が大きかった三つのルール</text>
+    <rect class="d-box accent" x="20" y="44" width="216" height="150" rx="10"/>
+    <text class="d-label sm" x="128" y="68" text-anchor="middle">① 番号付きの段階</text>
+    <text class="d-sub" x="128" y="92" text-anchor="middle">段階ごとに目標一つ</text>
+    <text class="d-sub" x="128" y="112" text-anchor="middle">+ 結果の確認方法</text>
+    <text class="d-sub" x="128" y="144" text-anchor="middle">✗ 「レポートを作る」</text>
+    <text class="d-sub" x="128" y="164" text-anchor="middle">✓ 1. 資料収集 → 確認</text>
+    <text class="d-sub" x="128" y="182" text-anchor="middle">✓ 2. 表に整理 → 確認</text>
+    <rect class="d-box accent" x="252" y="44" width="216" height="150" rx="10"/>
+    <text class="d-label sm" x="360" y="68" text-anchor="middle">② 確認してから進む</text>
+    <text class="d-sub" x="360" y="92" text-anchor="middle">段階ごとに具体的なコマンド</text>
+    <text class="d-sub" x="360" y="112" text-anchor="middle">出力を確認して次へ</text>
+    <text class="d-sub" x="360" y="144" text-anchor="middle">✗ コード修正 → すぐ次の作業</text>
+    <text class="d-sub" x="360" y="164" text-anchor="middle">✓ コード修正 → テスト実行</text>
+    <text class="d-sub" x="360" y="182" text-anchor="middle">→ 通ったら次へ</text>
+    <rect class="d-box accent" x="484" y="44" width="216" height="150" rx="10"/>
+    <text class="d-label sm" x="592" y="68" text-anchor="middle">③ 失敗と解決の表</text>
+    <text class="d-sub" x="592" y="92" text-anchor="middle">エラーの種類ごとに</text>
+    <text class="d-sub" x="592" y="112" text-anchor="middle">具体的な対応</text>
+    <text class="d-sub" x="592" y="144" text-anchor="middle">✗ 「再試行してください」</text>
+    <text class="d-sub" x="592" y="164" text-anchor="middle">✓ ログインエラー → 再認証</text>
+    <text class="d-sub" x="592" y="182" text-anchor="middle">✓ ファイルなし → パス確認</text>
+    <text class="d-sub" x="360" y="222" text-anchor="middle">三つのルールはすべてリンターが構造で検査する（下のルール表の S-01〜S-04、F-01〜F-02）</text>
+    <text class="d-sub" x="360" y="240" text-anchor="middle">内容が正しいかは評価とレビューが見る</text>
+</svg>
+</div>
+
+<p>同じスキルをルールの適用前と適用後で並べると違いが見える。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ルール適用前</th><th>ルール適用後</th></tr></thead>
+    <tbody>
+    <tr><td><pre><code>---
+name: data-tool
+description: データツール
+---
+締め関連のデータを照会して
+レポートを作ってください。
+エラーが出たら再試行してください。
+詳しい勘定コードは以下のとおりです。
+（勘定コード 400 行…）</code></pre></td><td><pre><code>---
+name: closing-open-items
+description: 月次締め前の未決伝票を照会し、
+  理由別の表にまとめる。「未決伝票」
+  「締めの点検」の依頼に使う。照会専用。
+---
+## 段階
+1. 照会期間の確定
+   - 目標: 開始日・終了日の一組
+   - 確認: 開始日 ≤ 終了日 ≤ 今日
+2. 未決伝票の照会
+   - 実行: scripts/fetch_closing.py
+   - 確認: 終了コード 0。違えば下の表
+3. 理由の分類（勘定コードが必要なら
+   references/account-codes.md を読む）
+   - 確認: すべての行に理由 1 個
+4. 表の作成
+   - 確認: 必須の列 5 個
+
+## 失敗と解決
+| 症状 | 解決 |
+|---|---|
+| 終了コード 3 | dz auth login を案内、段階 2 を再試行 |
+| 終了コード 4 | 必要な権限を伝えて中断 |
+| 0 件 | 期間を聞き返す |</code></pre></td></tr>
+    </tbody>
+</table>
+</div>
+<p>左側の問題は四つある。説明があいまいで、エージェントはいつ使うべきか分からない。段階がないので、どこで間違えたか分からない。「再試行」は、認証が期限切れの場合には永遠に失敗する。勘定コード 400 行が毎回コンテキストに載る。</p>
+
+<h3>リントルール表</h3>
+<p>リンターは通過と失敗だけを出す。等級は二つだ。<strong>ブロック</strong>は公開を止め、<strong>勧告</strong>はマージリクエストにコメントとして残る。ルールは YAML で宣言し、プラットフォームチームがコードを変えずに足したり外したりする。新しいブロックルールは 30 日間まず勧告として出し、その間に既存スキルの違反一覧を作成者に送る。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>ID</th><th>ルール</th><th>検査方法</th><th>等級</th></tr></thead>
+    <tbody>
+    <tr><td>M-01</td><td>名前は小文字・数字・ハイフン、64 文字以内で、フォルダ名と同じである</td><td>正規表現、パスとの照合</td><td>ブロック</td></tr>
+    <tr><td>M-02</td><td>名前 + 説明が 120 トークン以下（目標 100）</td><td>トークナイザーで計算</td><td>ブロック</td></tr>
+    <tr><td>M-03</td><td>説明に「何をするか」と「いつ使うか」の両方がある。「ツール」「ユーティリティ」のような語だけで終わらない</td><td>禁止語の一覧 + 動詞の有無</td><td>ブロック</td></tr>
+    <tr><td>M-04</td><td>同じ分野に、説明がほぼ同じスキルがない</td><td>埋め込みの類似度が 0.92 以上なら警告</td><td>勧告</td></tr>
+    <tr><td>L-01</td><td>SKILL.md の本文が 500 行以下</td><td>行数</td><td>ブロック</td></tr>
+    <tr><td>L-02</td><td>本文に 50 行を超える表・リスト・コードがない（あれば references へ）</td><td>ブロックの長さ</td><td>勧告</td></tr>
+    <tr><td>S-01</td><td>「段階」節があり、番号付きリストである</td><td>見出し + 番号付きリストのパース</td><td>ブロック</td></tr>
+    <tr><td>S-02</td><td>段階ごとに目標が一つである（一つの段階に「そして」でつないだ動詞が二つ以上あるのは禁止）</td><td>段階の文の動詞の数</td><td>勧告</td></tr>
+    <tr><td>S-03</td><td>段階ごとに「確認:」の行がある。ツールを使う段階には、実行するコマンドかスクリプトが書かれている</td><td>段階ブロック内のキーワードとコード表記</td><td>ブロック</td></tr>
+    <tr><td>S-04</td><td>確認の行が検査できる条件である（「うまくいったか見る」は禁止）</td><td>あいまい語の一覧</td><td>勧告</td></tr>
+    <tr><td>F-01</td><td>「失敗と解決」の表があり、2 行以上である</td><td>表のパース</td><td>ブロック</td></tr>
+    <tr><td>F-02</td><td>解決の欄が「再試行」だけになっていない</td><td>禁止文言</td><td>ブロック</td></tr>
+    <tr><td>P-01</td><td>個人の絶対パスがない（<code>/Users/…</code>、<code>C:\Users\…</code>、<code>~/…</code> の個人フォルダ）</td><td>正規表現</td><td>ブロック</td></tr>
+    <tr><td>P-02</td><td>本文が使うツール・コマンドがすべて <code>skill.yaml</code> の <code>requires</code> にある</td><td>コードブロックのコマンドを抽出して照合</td><td>ブロック</td></tr>
+    <tr><td>P-03</td><td>本文が指すファイルがスキルフォルダの中にあるか、<code>requires.scripts</code> に書いた共用スクリプトである</td><td>パスの存在確認</td><td>ブロック</td></tr>
+    <tr><td>P-04</td><td>資格情報・トークン・内部の秘密の値がない</td><td>シークレットスキャナー</td><td>ブロック</td></tr>
+    <tr><td>R-01</td><td>references のファイルは、本文のどこかで「いつ読むか」と一緒に言及されている</td><td>逆参照</td><td>勧告</td></tr>
+    <tr><td>C-01</td><td>スクリプトには <code>--help</code> があり、JSON を標準出力に出す</td><td>実行して確認</td><td>ブロック</td></tr>
+    <tr><td>C-02</td><td>スクリプトの終了コードが契約表に従う</td><td>模擬的な失敗の注入</td><td>勧告</td></tr>
+    <tr><td>C-03</td><td>スキルが載るときに自動で動くスクリプト（ロード時実行、④編）は読み取り専用で、出力の上限がある</td><td><code>--apply</code> の有無、出力上限の宣言を確認</td><td>ブロック</td></tr>
+    <tr><td>T-01</td><td><code>tests/cases.yaml</code> にケースが 5 個以上ある</td><td>パース</td><td>ブロック</td></tr>
+    <tr><td>T-02</td><td>失敗と解決の表の各行に対応するテストケースがある</td><td>タグの照合</td><td>勧告</td></tr>
+    <tr><td>G-01</td><td><code>skill.yaml</code> の <code>spec_sha</code> と <code>output_sha</code> が現在の spec.md、SKILL.md のハッシュと同じである</td><td>ハッシュの比較</td><td>ブロック</td></tr>
+    <tr><td>G-02</td><td><code>manual_edit</code> が false である（手で直した生成物は再生成で消える）</td><td>フィールドの値</td><td>勧告</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code>$ skillctl lint skills/accounting/closing-open-items
+✓ M-01 M-02(71 tokens) M-03 L-01(64 lines) S-01 S-03 F-01 F-02 P-01 P-02 P-03 P-04 C-01 C-03 T-01 G-01
+! S-02  step 3: 動詞 2 個("分類して並べ替える") — 段階を分けることを勧める
+! T-02  failure row "0 件" に対応するテストケースがない
+PASS (blocking 16/16, advisory 2 notes)</code></pre>
+

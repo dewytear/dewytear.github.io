@@ -1,0 +1,129 @@
+<h2>AI Skill Platform Proposal ④ — Evals, Telemetry, Cost: The Measure-and-Fix Loop</h2>
+
+<h3>Summary in three lines</h3>
+<ul>
+    <li><strong>Telemetry</strong> tells you whether a skill is actually used, what it costs and where it goes wrong. The agent's hooks emit events, and the 12 metrics are computed for every skill each day.</li>
+    <li><strong>Evals</strong> tell you whether a skill does its job correctly. Only 5% of cases have a fixed answer. 80% rerun real requests and check "did it use the right skill and tools in the right order". An ablation experiment, which runs the same request with the skill removed, answers "is this skill really needed".</li>
+    <li>Most of the cost comes from <strong>what gets loaded into the context</strong>. Do not preload tool descriptions, hand waiting and heavy work to a cheap model, and always measure again after a fix.</li>
+</ul>
+<p>This document covers components C-09 to C-12 and traceability table items U-13 to U-22 and U-33 to U-42 from <a href="#!asp-overview">Part ①</a>. The standard for writing skills is in <a href="#!asp-authoring">Part ②</a>, and registration and distribution are in <a href="#!asp-marketplace">Part ③</a>.</p>
+
+<h3>Telemetry — from hooks to metrics</h3>
+<p>Uber emits OpenTelemetry events from the agent's hooks (commands the agent runs automatically at specific points). OpenTelemetry is an open standard for collecting a program's activity records in a common format. Each event carries the skill name and version, and whether the agent selected the skill or the user invoked it directly with a command.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 230" role="img" aria-label="The telemetry flow. The agent's hooks emit session, skill and tool events. The collector receives them, filters out personally identifying information and writes them to the analytics DB. A nightly batch computes the 12 metrics and the quality score per skill, and the results go to the marketplace screens, alerts to skill authors and the weekly cost analysis">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Agent hooks → collector → analytics DB → metrics</text>
+    <rect class="d-box soft" x="20" y="52" width="140" height="66" rx="9"/>
+    <text class="d-label sm" x="90" y="78" text-anchor="middle">Agent hooks</text>
+    <text class="d-sub" x="90" y="98" text-anchor="middle">session · skill · tool</text>
+    <line class="d-edge" x1="160" y1="85" x2="182" y2="85"/><polygon class="d-arrow" points="180,81 188,85 180,89"/>
+    <rect class="d-box" x="190" y="52" width="150" height="66" rx="9"/>
+    <text class="d-label sm" x="265" y="78" text-anchor="middle">Collector</text>
+    <text class="d-sub" x="265" y="98" text-anchor="middle">pseudonymize · filter</text>
+    <line class="d-edge" x1="340" y1="85" x2="362" y2="85"/><polygon class="d-arrow" points="360,81 368,85 360,89"/>
+    <rect class="d-box" x="370" y="52" width="140" height="66" rx="9"/>
+    <text class="d-label sm" x="440" y="78" text-anchor="middle">Analytics DB</text>
+    <text class="d-sub" x="440" y="98" text-anchor="middle">raw events, 90 days</text>
+    <line class="d-edge" x1="510" y1="85" x2="532" y2="85"/><polygon class="d-arrow" points="530,81 538,85 530,89"/>
+    <rect class="d-box accent" x="540" y="52" width="160" height="66" rx="9"/>
+    <text class="d-label sm" x="620" y="78" text-anchor="middle">Nightly batch</text>
+    <text class="d-sub" x="620" y="98" text-anchor="middle">12 metrics · quality score</text>
+    <line class="d-edge" x1="620" y1="118" x2="620" y2="142"/><polygon class="d-arrow" points="616,140 620,148 624,140"/>
+    <rect class="d-box soft" x="20" y="150" width="210" height="50" rx="9"/>
+    <text class="d-label sm" x="125" y="172" text-anchor="middle">Marketplace screens</text>
+    <text class="d-sub" x="125" y="190" text-anchor="middle">metrics and rank on skill page</text>
+    <rect class="d-box soft" x="255" y="150" width="210" height="50" rx="9"/>
+    <text class="d-label sm" x="360" y="172" text-anchor="middle">Author alerts</text>
+    <text class="d-sub" x="360" y="190" text-anchor="middle">below threshold · error spike</text>
+    <rect class="d-box soft" x="490" y="150" width="210" height="50" rx="9"/>
+    <text class="d-label sm" x="595" y="172" text-anchor="middle">Weekly cost analysis</text>
+    <text class="d-sub" x="595" y="190" text-anchor="middle">20 most expensive sessions</text>
+    <text class="d-sub" x="360" y="222" text-anchor="middle">Prompt bodies and tool results are not collected by default</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Event</th><th>When</th><th>Main attributes</th></tr></thead>
+    <tbody>
+    <tr><td><code>session.start</code> / <code>session.end</code></td><td>Session start and end</td><td>session_id, user_hash, team, repo_hash, agent, model, number of installed skills, always-loaded token count / total input, output and cache tokens, cost, turn count, duration</td></tr>
+    <tr><td><code>skill.invoked</code></td><td>When a skill body is loaded into the context</td><td>skill, version, variant, tier, <code>selected_by</code>(agent | user), <code>source</code>(installed | find-skills), turn_index</td></tr>
+    <tr><td><code>skill.completed</code></td><td>When the skill span closes (defined below)</td><td>skill, version, outcome(ok | error | abandoned), duration, tokens and cost of the span, tool call count, tool error count</td></tr>
+    <tr><td><code>tool.call</code></td><td>On every tool call</td><td>tool, first word of the command (arguments are dropped), exit_code, duration, result size (tokens), owning skill</td></tr>
+    <tr><td><code>subagent.run</code></td><td>Subagent run</td><td>model, tokens, cost, size of the summary returned to the parent, owning skill</td></tr>
+    <tr><td><code>find.search</code></td><td>find-skills search</td><td>number of candidates, skill chosen, whether there were no candidates (only the hash and length of the query)</td></tr>
+    <tr><td><code>config.sync</code></td><td>When <code>aicfg sync</code> runs</td><td>list of installed skills (name@version), disabled skills with their layer and reason</td></tr>
+    <tr><td><code>papercut.filed</code></td><td>Papercut report filed</td><td>skill, report_id</td></tr>
+    </tbody>
+</table>
+</div>
+<p>For Claude Code, each event is captured at the places below. For other agents, the adapter (Part ③) emits the same events in that agent's own way.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Event</th><th>Where Claude Code captures it</th><th>Notes</th></tr></thead>
+    <tbody>
+    <tr><td><code>session.start</code>, <code>config.sync</code></td><td><code>SessionStart</code> hook</td><td><code>aicfg sync</code> also runs here</td></tr>
+    <tr><td><code>skill.invoked</code> (agent)</td><td><code>PreToolUse</code> hook, target tool <code>Skill</code></td><td>The agent selected and invoked the skill itself</td></tr>
+    <tr><td><code>skill.invoked</code> (user)</td><td><code>UserPromptExpansion</code> hook</td><td>The user typed <code>/skill-name</code> directly. This path does not go through <code>PreToolUse</code>, so it has to be captured separately</td></tr>
+    <tr><td><code>tool.call</code></td><td><code>PostToolUse</code> and <code>PostToolUseFailure</code> hooks</td><td>Failures arrive through a separate hook</td></tr>
+    <tr><td><code>subagent.run</code></td><td><code>SubagentStop</code> hook</td><td></td></tr>
+    <tr><td><code>skill.completed</code></td><td><code>Stop</code> hook, or the next <code>skill.invoked</code></td><td>The collector does the calculation that closes the span</td></tr>
+    <tr><td><code>session.end</code></td><td><code>SessionEnd</code> hook</td><td>This hook is given little time. Sending is handed off to the background</td></tr>
+    <tr><td>Tokens and cost</td><td>Built-in OpenTelemetry export (<code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>)</td><td>Prompt bodies are redacted by default when exported</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code>{
+  "name": "skill.invoked",
+  "time": "2027-03-04T01:12:09Z",
+  "attributes": {
+    "session.id": "s_8f2c…",
+    "user.hash": "u_41ab…",          // employee ID, one-way hashed in the collector
+    "team": "accounting-dev",
+    "agent": "claude-code",
+    "model.family": "sonnet",
+    "skill.name": "accounting/closing-open-items",
+    "skill.version": "1.3.2",
+    "skill.variant": "default",
+    "skill.tier": "domain",
+    "selected_by": "agent",
+    "source": "installed",
+    "turn.index": 2
+  }
+}</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Privacy and security principle</th><th>Implementation</th></tr></thead>
+    <tbody>
+    <tr><td>Bodies are not collected</td><td>Prompts, responses, tool arguments and tool results are not put into events. Only their size and kind are kept. In Claude Code's built-in export, body logging is also an option that has to be turned on separately, and this proposal does not turn it on</td></tr>
+    <tr><td>People are pseudonymized</td><td>The employee ID is hashed in the collector. Metric screens hide figures for groups of fewer than 5 people</td></tr>
+    <tr><td>Replay samples for evals are consent-based</td><td>To use real requests as eval cases (the 80% below), collection is turned on per team, and secrets and personal data are redacted before storage. A case enters the repository only after the author has checked it</td></tr>
+    <tr><td>Retention period</td><td>Raw events for 90 days, daily aggregates for 2 years</td></tr>
+    <tr><td>Purpose limitation</td><td>Used only for improving skills and managing cost. The operating policy states that the data is not used to evaluate individuals</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>The 12 metrics</h3>
+<p>Uber computes 12 metrics for every skill and shows them in Skill Workshop. The names found by searching are usage, retention, reach, co-use, cost, context, latency, errors, tools, versions, agent and installs. The names are used as Uber has them, and this proposal sets the formulas as follows.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>#</th><th>Metric</th><th>Calculation</th><th>What it tells you</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td>usage · how much it is used</td><td>Invocations and unique users over the last 7 and 30 days</td><td>Volume of use</td></tr>
+    <tr><td>2</td><td>retention · repeat use</td><td>Share of last week's users who also used it this week</td><td>Whether people try it once and drop it</td></tr>
+    <tr><td>3</td><td>reach · how far it spreads</td><td>Number of teams and repositories that used it in the last 30 days</td><td>Whether it is one team's tool or a company-wide one. Evidence for promotion to Core</td></tr>
+    <tr><td>4</td><td>co-use · used together</td><td>Top 5 skills invoked in the same session, with their shares</td><td>Bundle composition, merge candidates, recommendation</td></tr>
+    <tr><td>5</td><td>cost · what it costs</td><td>Median and p90 of skill span cost</td><td>Expensive skills</td></tr>
+    <tr><td>6</td><td>context · context load</td><td>Average of body tokens + reference file load tokens + tool result tokens</td><td>Diet targets</td></tr>
+    <tr><td>7</td><td>latency · time taken</td><td>Median and p90 of span duration, median turn count</td><td>Waiting. Many round trips make it a run-at-load candidate</td></tr>
+    <tr><td>8</td><td>errors · failures</td><td>Tool errors / tool calls in the span, share of spans whose outcome is error or abandoned</td><td>Whether commands and scripts are correct, and whether runs reach the end</td></tr>
+    <tr><td>9</td><td>tools · tool use</td><td>Tool calls per invocation, top 5 most used tools</td><td>Candidates to fold into a single script</td></tr>
+    <tr><td>10</td><td>versions · version mix</td><td>Share of invocations per version</td><td>Whether the new version has spread. The baseline for before/after comparison</td></tr>
+    <tr><td>11</td><td>agent · where it runs</td><td>Share of invocations per agent and model family, share of <code>selected_by = agent</code></td><td>Where it is used. A low auto-selection share means the description fails to convey the trigger conditions</td></tr>
+    <tr><td>12</td><td>installs · install count</td><td>Number of users whose merge result contains this skill, number of times it was disabled</td><td>Skills that are installed but not used</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The screen adds two more fields. One is the pass rate and trajectory score of the latest nightly eval. The other is the number of open papercut reports and the age of the oldest one. These two come from the eval runner and the report API, not from usage events.</p>
+<p>A "skill span" opens at <code>skill.invoked</code> and closes when another skill is invoked, when the agent finishes its answer or when the session ends. The outcome is set at close. It is error if the last tool call in the span failed, abandoned if the user interrupted, and ok otherwise. Cost follows the method Uber is reported to use: subtract the cumulative session total reported just before the invocation from the cumulative total just after the span closes. If other work is mixed into a span, its cost is also attributed to this skill. The attribution is not exact, but it is enough to compare skills with each other and to see change.</p>
+
