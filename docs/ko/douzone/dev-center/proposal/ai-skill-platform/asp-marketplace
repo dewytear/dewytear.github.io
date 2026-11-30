@@ -10,7 +10,7 @@
 
 <figure class="doc-img">
     <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-marketplace/marketplace.webp" width="1440" height="756"
-         alt="마켓플레이스 화면 시안. 왼쪽에 분야와 티어 필터, 가운데에 스킬 카드 목록, 오른쪽에 선택한 스킬의 품질 점수와 지표, 설치 명령이 보인다">
+         alt="마켓플레이스 화면 시안. 왼쪽에 분야·티어·대상 모델 필터, 가운데에 품질 점수가 붙은 스킬 카드 목록, 오른쪽에 선택한 스킬의 품질 점수 구성과 최근 30일 지표, 설치 명령이 보인다">
     <figcaption>마켓플레이스 화면 시안. 이 위키가 설계 설명용으로 그렸고, 스킬 이름과 수치는 예시다.</figcaption>
 </figure>
 
@@ -88,7 +88,7 @@ always-on:
     <line class="d-edge" x1="124" y1="79" x2="137" y2="79"/><polygon class="d-arrow" points="135,75 143,79 135,83"/>
     <rect class="d-box" x="145" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="197" y="74" text-anchor="middle">1. 린트</text>
-    <text class="d-sub" x="197" y="94" text-anchor="middle">규칙 23개</text>
+    <text class="d-sub" x="197" y="94" text-anchor="middle">규칙 24개</text>
     <line class="d-edge" x1="249" y1="79" x2="262" y2="79"/><polygon class="d-arrow" points="260,75 268,79 260,83"/>
     <rect class="d-box" x="270" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="322" y="74" text-anchor="middle">2. 보안</text>
@@ -123,7 +123,7 @@ always-on:
     <tr><td>2. 보안</td><td>비밀 스캔, 스크립트의 위험 명령 탐지(파일 대량 삭제, 임의 주소로의 전송, 권한 상승), <code>requires.network</code>와 실제 사용의 대조</td><td>중단. 플랫폼 팀에 알림</td></tr>
     <tr><td>3. 클린 평가</td><td>빈 컨테이너에 스킬과 <code>requires</code>의 도구만 설치하고 <code>tests/cases.yaml</code> 실행</td><td>통과율이 티어 기준 미만이면 중단. 실패 케이스의 궤적을 첨부</td></tr>
     <tr><td>4. 승인</td><td><code>REVIEWERS.yaml</code>에 따른 승인 수</td><td>대기</td></tr>
-    <tr><td>5. 발행</td><td>머지 시 실행. 레지스트리에 버전 등록, 품질 점수 초기값, find-skills 색인 갱신, 분야 채널에 공지</td><td>재시도 3회 후 플랫폼 팀 호출</td></tr>
+    <tr><td>5. 발행</td><td>머지 시 실행. 레지스트리에 버전 등록, 품질 점수 초기값, 설명의 임베딩 계산과 find-skills 색인 갱신, 분야 채널에 공지</td><td>재시도 3회 후 플랫폼 팀 호출</td></tr>
     </tbody>
 </table>
 </div>
@@ -137,9 +137,11 @@ always-on:
     <tr><td>기본 이미지</td><td>표준 런타임(Python 3.11, Node 22, git)과 에이전트만. 사내 도구는 없다</td></tr>
     <tr><td>설치되는 것</td><td>평가 대상 스킬 폴더, 그리고 <code>skill.yaml</code>의 <code>requires.tools</code>에 적힌 것만</td></tr>
     <tr><td>홈 폴더</td><td>비어 있다. 개인 설정, 셸 별칭, 캐시된 로그인 없음</td></tr>
-    <tr><td>저장소</td><td>케이스가 지정한 고정 표본 저장소만 체크아웃</td></tr>
-    <tr><td>네트워크</td><td><code>requires.network</code>에 적은 범위만 열린다. 기본은 전부 차단</td></tr>
-    <tr><td>인증</td><td>평가 전용 서비스 계정. 읽기 권한만</td></tr>
+    <tr><td>자료</td><td>케이스의 재생 자료(fixture)가 지정한 것만. 작업 폴더 파일과 표본 저장소의 고정 커밋</td></tr>
+    <tr><td>네트워크</td><td>모델 API와 레지스트리만 연다. 사내 시스템은 열지 않는다</td></tr>
+    <tr><td>사내 시스템 호출</td><td><code>dz</code>가 재생 모드(<code>DZ_MODE=replay</code>)로 돌아 재생 자료의 기록으로 답한다. 기록에 없는 호출은 종료 코드 5를 내고 결과에 "기록 누락"으로 표시된다</td></tr>
+    <tr><td>인증</td><td>재생 모드에는 로그인이 없다. 인증 만료 같은 실패는 케이스의 <code>inject</code>로 흉내 낸다</td></tr>
+    <tr><td>실행</td><td>에이전트를 비대화 모드로 한 번 실행하고, 도구 호출이 담긴 출력 스트림을 궤적으로 저장한다(④편)</td></tr>
     <tr><td>다른 스킬</td><td>Always-on 묶음만 함께 설치(실제 사용 환경과 같게)</td></tr>
     </tbody>
 </table>
@@ -175,10 +177,10 @@ always-on:
 <table>
     <thead><tr><th>API</th><th>하는 일</th><th>쓰는 곳</th></tr></thead>
     <tbody>
-    <tr><td><code>GET /skills?q=&amp;domain=&amp;tier=</code></td><td>검색. 품질 점수 순</td><td>화면, find-skills</td></tr>
+    <tr><td><code>GET /skills?q=&amp;domain=&amp;tier=</code></td><td>검색. 관련도와 품질 점수를 합친 순위(아래)</td><td>화면, find-skills</td></tr>
     <tr><td><code>GET /skills/{name}</code></td><td>상세, 버전, 지표, 점수 구성</td><td>화면</td></tr>
     <tr><td><code>GET /skills/{name}/download?version=&amp;model=</code></td><td>스킬 폴더 묶음(tar). 모델 계열에 맞는 변형과 <code>requires.scripts</code>의 공용 스크립트 포함</td><td>aicfg, find-skills</td></tr>
-    <tr><td><code>POST /search/semantic</code></td><td>요청 문장으로 후보 5개</td><td>find-skills</td></tr>
+    <tr><td><code>POST /search/semantic</code></td><td>요청 문장으로 후보 5개. 같은 순위 식</td><td>find-skills</td></tr>
     <tr><td><code>GET /recommend?user=</code></td><td>동료가 쓰는데 내가 안 쓰는 스킬</td><td>화면, find-skills</td></tr>
     <tr><td><code>GET /bundles/{layer}/{id}</code></td><td>계층별 묶음</td><td>aicfg</td></tr>
     <tr><td><code>POST /publish</code></td><td>버전 등록(CI 전용 토큰)</td><td>파이프라인</td></tr>
@@ -186,6 +188,7 @@ always-on:
     </tbody>
 </table>
 </div>
+<p>검색 순위는 두 값을 합친다. 먼저 요청 문장과 스킬의 설명·발동 조건 사이의 임베딩 유사도(0~1)로 상위 20개를 뽑는다. status가 active이고 대상 모델이 맞는 것만 남긴다. 남은 것을 <code>0.6 × 유사도 + 0.4 × 품질 점수 / 100</code>으로 정렬해 다섯 개를 돌려준다. 유사도가 0.5에 못 미치는 것만 남으면 "후보 없음"으로 답한다. 관련 없는 스킬이 점수만 높아 올라오는 일을 막기 위해서다.</p>
 
 <h3>설정 배포 — 여섯 계층 병합</h3>
 <p>Uber의 설정 도구 aifx는 설정을 여섯 계층으로 나눠 순서대로 합치고, 결과를 각 에이전트의 고유한 설정 형식으로 써넣는다. 회사 기본값, 팀(또는 프로그램), 저장소, 작업 폴더, 개인, 그리고 내 컴퓨터에만 적용되는 로컬 설정이다. 중요한 규칙이 하나 있다. <strong>아래 계층은 위 계층이 설치한 스킬을 조용히 지울 수 없다.</strong></p>
@@ -219,6 +222,19 @@ always-on:
     <text class="d-sub" x="360" y="290" text-anchor="middle">아래 계층: 더하기 ○ · 값 바꾸기 ○ · 위 계층 스킬을 조용히 지우기 ✗</text>
 </svg>
 </div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>계층</th><th>파일이 있는 곳</th><th>누가 고치나</th></tr></thead>
+    <tbody>
+    <tr><td>1. 회사</td><td>스킬 저장소의 <code>bundles/always-on.yaml</code>. <code>aicfg</code>는 레지스트리의 <code>GET /bundles/company</code>로 받는다</td><td>플랫폼 팀</td></tr>
+    <tr><td>2. 팀</td><td><code>bundles/team-&lt;팀&gt;.yaml</code>. 어느 팀인지는 SSO의 소속 정보로 정한다</td><td>팀이 지정한 사람</td></tr>
+    <tr><td>3. 저장소</td><td><code>&lt;저장소&gt;/.ai/config.yaml</code>(커밋한다)</td><td>저장소 관리자</td></tr>
+    <tr><td>4. 작업 폴더</td><td>현재 폴더에서 저장소 루트까지 올라가며 만나는 <code>.ai/config.yaml</code></td><td>하위 프로젝트 담당</td></tr>
+    <tr><td>5. 개인</td><td><code>~/.ai/config.yaml</code></td><td>본인</td></tr>
+    <tr><td>6. 로컬</td><td><code>&lt;저장소&gt;/.ai/config.local.yaml</code>(커밋하지 않는다)</td><td>본인</td></tr>
+    </tbody>
+</table>
+</div>
 <pre><code># 3계층: &lt;저장소&gt;/.ai/config.yaml
 skills:
   add:
@@ -243,6 +259,18 @@ settings:
     </tbody>
 </table>
 </div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+    <tbody>
+    <tr><td><code>aicfg sync</code></td><td>여섯 계층을 합쳐 설치한다(아래 여섯 단계)</td></tr>
+    <tr><td><code>aicfg add &lt;스킬&gt; [--layer user|repo|local]</code></td><td>고른 계층의 설정 파일에 스킬을 더하고 바로 sync한다. 기본은 개인 계층</td></tr>
+    <tr><td><code>aicfg disable &lt;스킬&gt; --reason "…"</code></td><td>위 계층의 스킬을 끈다. 사유가 없으면 거부한다</td></tr>
+    <tr><td><code>aicfg explain &lt;스킬&gt;</code></td><td>그 스킬이 어느 계층에서 들어오고 바뀌었는지 보여 준다</td></tr>
+    <tr><td><code>aicfg status</code></td><td>설치된 스킬 수, 항상 실리는 토큰 수, 잠금 파일의 날짜, 레지스트리 연결 상태</td></tr>
+    </tbody>
+</table>
+</div>
 <pre><code>$ aicfg sync
 company   + 20 skills (always-on)      locked: 3
 team      + 6  skills (team-accounting)
@@ -253,12 +281,21 @@ user      + 1  skill
 $ aicfg explain common/weekly-report
 company  added    always-on.yaml
 repo     disabled .ai/config.yaml  reason: "이 저장소는 주간 보고 대상이 아님"</code></pre>
-<p>에이전트마다 스킬을 두는 위치와 설정 형식이 다르다. 그 차이는 <code>adapters/</code>가 흡수한다. 어댑터 하나는 "병합 결과를 받아 그 에이전트의 스킬 폴더와 설정 파일에 써넣는다"와 "계측 훅을 설치한다" 두 가지를 구현한다. 처음에는 Claude Code 어댑터 하나로 시작한다. <code>aicfg sync</code>는 세션 시작 훅에서 하루 한 번 자동으로 돈다.</p>
+<p><code>aicfg sync</code>가 하는 일은 여섯 단계다.</p>
+<ol>
+    <li>여섯 계층의 파일을 읽는다. 1·2계층은 레지스트리에서 받고, 받지 못하면 마지막 잠금 파일의 값을 쓴다.</li>
+    <li>R1~R4로 합쳐 스킬 목록(이름과 버전 범위)과 설정값을 만든다. 버전 범위를 레지스트리의 버전으로 풀고, 실험과 점진 배포의 배정(④편)에 따라 변형을 정한다.</li>
+    <li>필요한 스킬 묶음을 내려받아 <code>~/.ai/store/&lt;이름&gt;@&lt;버전&gt;/</code>에 푼다. 이미 있으면 건너뛴다.</li>
+    <li>어댑터가 에이전트의 위치에 연결한다. Claude Code라면 회사·팀·개인 계층의 스킬은 <code>~/.claude/skills/</code>에, 저장소·작업 폴더·로컬 계층의 스킬은 그 저장소의 <code>.claude/skills/</code>에 링크로 건다. 저장소 쪽 링크는 로컬 Git 제외 목록(<code>.git/info/exclude</code>)에 넣어 커밋되지 않게 한다.</li>
+    <li>어댑터가 계측 훅과 로드 시 실행의 허용 명령 목록을 설정에 써넣는다. 회사 계층의 잠금 항목은 조직이 배포하는 관리 설정으로 내려 사용자가 끌 수 없게 한다.</li>
+    <li>결과를 <code>~/.ai/state/lock.json</code>에 적고(스킬, 버전, 해시, 들어온 계층) <code>config.sync</code> 이벤트를 보낸다.</li>
+</ol>
+<p>에이전트마다 스킬을 두는 위치와 설정 형식이 다르다. 그 차이는 저장소의 <code>adapters/</code>가 흡수한다. 어댑터 하나는 4단계와 5단계, 곧 "병합 결과를 그 에이전트의 스킬 폴더와 설정 파일에 써넣는다"와 "계측 훅을 설치한다"를 구현한다. 처음에는 Claude Code 어댑터 하나로 시작한다. <code>aicfg sync</code>는 세션 시작 훅에서 하루 한 번 자동으로 돈다.</p>
 
 <h3>find-skills — 스킬을 찾아 주는 스킬</h3>
 <p>스킬이 수천 개가 되면 맞는 것을 찾는 일이 일이 된다. 전부 설치해 두면 설명만으로 컨텍스트가 찬다. Uber의 답은 스킬을 찾는 스킬이다. 사용자가 "프로젝트 현재 상태를 확인해 줘"라고 하면, 에이전트가 먼저 find-skills를 돌려 후보를 찾고, 가장 맞는 것을 내려받아 바로 실행한다.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 220" role="img" aria-label="find-skills의 흐름. 사용자 요청이 들어오면 에이전트가 설치된 스킬 가운데 맞는 것이 없다고 판단하고 find-skills를 실행한다. find-skills는 검색 API에 요청 문장을 보내 품질 점수 순의 후보 다섯 개를 받고, 가장 맞는 하나를 내려받아 이번 세션에 설치한 뒤 실행한다">
+<svg viewBox="0 0 720 220" role="img" aria-label="find-skills의 흐름. 사용자 요청이 들어오면 에이전트가 설치된 스킬 가운데 맞는 것이 없다고 판단하고 find-skills를 실행한다. find-skills는 검색 API에 요청 문장을 보내 품질 점수 순의 후보 다섯 개를 받고, 가장 맞는 하나를 세션 캐시에 내려받아 그 절차대로 실행한다">
     <text class="d-label" x="360" y="24" text-anchor="middle">설치돼 있지 않은 스킬을 그 자리에서 찾아 쓴다</text>
     <rect class="d-box soft" x="20" y="54" width="120" height="60" rx="9"/>
     <text class="d-label sm" x="80" y="80" text-anchor="middle">사용자 요청</text>
@@ -274,7 +311,7 @@ repo     disabled .ai/config.yaml  reason: "이 저장소는 주간 보고 대�
     <line class="d-edge" x1="436" y1="84" x2="451" y2="84"/><polygon class="d-arrow" points="449,80 457,84 449,88"/>
     <rect class="d-box" x="459" y="54" width="110" height="60" rx="9"/>
     <text class="d-label sm" x="514" y="80" text-anchor="middle">내려받기</text>
-    <text class="d-sub" x="514" y="100" text-anchor="middle">이번 세션에 설치</text>
+    <text class="d-sub" x="514" y="100" text-anchor="middle">세션 캐시에 저장</text>
     <line class="d-edge" x1="569" y1="84" x2="584" y2="84"/><polygon class="d-arrow" points="582,80 590,84 582,88"/>
     <rect class="d-box accent" x="592" y="54" width="108" height="60" rx="9"/>
     <text class="d-label sm" x="646" y="80" text-anchor="middle">실행</text>
@@ -284,6 +321,7 @@ repo     disabled .ai/config.yaml  reason: "이 저장소는 주간 보고 대�
     <text class="d-sub" x="360" y="192" text-anchor="middle">맞는 후보가 없으면 그 사실과 검색어를 기록한다 — 만들어야 할 스킬의 목록이 된다</text>
 </svg>
 </div>
+<p>내려받은 스킬은 설치 목록에 넣지 않는다. find-skills가 캐시 폴더에 풀어 둔 SKILL.md를 에이전트가 읽고 그 절차를 따른다. 그래서 어느 에이전트에서나 같은 방식으로 돌고, 한 번 쓴 스킬의 설명이 컨텍스트에 계속 실리지 않는다. 내려받는 스크립트가 <code>skill.invoked</code> 이벤트를 <code>source = find-skills</code>로 대신 보낸다.</p>
 <p>find-skills의 SKILL.md는 짧다. 핵심은 스크립트 <code>search.py "&lt;요청&gt;"</code> 한 줄이고, 불리자마자 이 스크립트가 돌아 결과를 함께 싣는다(④편의 "로드 시 실행" 패턴). 후보를 고르는 기준은 스펙에 적는다. 설명이 요청과 맞는가, 대상 모델에 내 모델이 있는가, 점수가 가장 높은가.</p>
 
 <h3>품질 점수</h3>
@@ -335,4 +373,4 @@ repo     disabled .ai/config.yaml  reason: "이 저장소는 주간 보고 대�
 </ul>
 
 <h3>사실검증 노트</h3>
-<p class="scn-sub">세 티어(Domain · Core · Always-on)와 위로 갈수록 기대 수준이 오른다는 점, Always-on 약 100개와 신규 입사자의 첫 실행, Domain의 "분야가 지정한 리뷰어, 동료 1인 승인과 CI, 중앙 대기 없음"과 Core의 플랫폼 팀 리뷰, 클린 환경에서 드러난 "저자 노트북 전제" 문제, find-skills와 품질 점수(평가와 실행 횟수), 여섯 계층 병합과 "아래 계층이 위 계층의 스킬을 조용히 제거할 수 없다", 한 번 설치로 여러 에이전트에 적용된다는 점은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 공개 해설 여러 편에서 확인했다(작성 시점에 원문은 직접 열지 못했다). 설정 도구의 이름 aifx도 같은 자료에 나온다. 컨텍스트 그래프 추천은 요약 자료로만 확인했다. <strong>티어별 기준 수치, 저장소 배치, 파이프라인 다섯 단계와 목표 시간, 클린 컨테이너 사양, 버전 규칙, 데이터 모델과 API, 병합 규칙 R1~R6, 품질 점수 식과 가중치, 추천 계산, 화면 구성은 모두 이 위키의 제안이다.</strong> 화면 시안의 스킬 이름과 숫자는 설명용 예시다.</p>
+<p class="scn-sub">세 티어(Domain · Core · Always-on)와 위로 갈수록 기대 수준이 오른다는 점, Always-on 약 100개와 신규 입사자의 첫 실행, Domain의 "분야가 지정한 리뷰어, 동료 1인 승인과 CI, 중앙 대기 없음"과 Core의 플랫폼 팀 리뷰, 클린 환경에서 드러난 "저자 노트북 전제" 문제, find-skills와 품질 점수(평가와 실행 횟수), 여섯 계층 병합과 "아래 계층이 위 계층의 스킬을 조용히 제거할 수 없다", 한 번 설치로 여러 에이전트에 적용된다는 점은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 공개 해설 여러 편에서 확인했다(작성 시점에 원문은 직접 열지 못했다). 설정 도구의 이름 aifx도 같은 자료에 나온다. 컨텍스트 그래프 추천은 요약 자료로만 확인했다. <strong>티어별 기준 수치, 저장소 배치, 파이프라인 다섯 단계와 목표 시간, 클린 컨테이너 사양, 버전 규칙, 데이터 모델과 API, 병합 규칙 R1~R6, 계층별 파일 위치와 동기화 여섯 단계, 검색 순위 식, 품질 점수 식과 가중치, 추천 계산, 화면 구성은 모두 이 위키의 제안이다.</strong> 화면 시안의 스킬 이름과 숫자는 설명용 예시다.</p>

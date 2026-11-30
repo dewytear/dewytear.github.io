@@ -4,7 +4,7 @@
 <ul>
     <li>스킬은 <strong>spec.md(설계서)를 먼저 쓰고</strong>, 거기서 SKILL.md와 테스트를 만들어 낸다. 모델이나 에이전트가 바뀌면 스펙은 두고 생성물만 다시 만든다. Uber가 순서를 내용만큼 중요하게 본 이유다.</li>
     <li>폴더는 다섯 칸으로 고정한다. <code>spec.md</code>, <code>SKILL.md</code>, <code>scripts/</code>, <code>references/</code>, <code>tests/</code>. 정해진 절차로 끝나는 일은 모델의 추론이 아니라 스크립트로 옮긴다.</li>
-    <li>좋은 스킬의 기준은 사람의 감이 아니라 <strong>린터</strong>가 판정한다. 이 문서는 규칙 23개를 ID와 검사 방법까지 적었다. 핵심은 세 가지다. 번호 붙은 단계와 단계별 확인, 확인한 뒤에만 진행, 실패와 해결을 짝지은 표.</li>
+    <li>좋은 스킬의 기준은 사람의 감이 아니라 <strong>린터</strong>가 판정한다. 이 문서는 규칙 24개를 ID와 검사 방법까지 적었다. 핵심은 세 가지다. 번호 붙은 단계와 단계별 확인, 확인한 뒤에만 진행, 실패와 해결을 짝지은 표.</li>
 </ul>
 <p>이 문서는 <a href="#!asp-overview">①편</a>의 구성요소 가운데 C-02(린터)와 C-03(Skill Workshop), 그리고 추적표의 U-23~U-32, U-39~U-41을 다룬다. 스킬이 본문을 필요할 때만 읽는 원리(점진적 공개)는 <a href="#!skl-context">스킬의 구조와 동작 원리</a>에 있다.</p>
 
@@ -24,7 +24,7 @@
         │   └── SKILL.opus.md
         └── tests/
             ├── cases.yaml        # 평가 케이스
-            ├── fixtures/         # 고정 입력·도구 모의 응답
+            ├── fixtures/         # 재생 자료: dz 응답 기록, 작업 폴더 파일
             └── judge-examples.yaml  # 채점기 보정용, 사람이 라벨을 붙인 예</code></pre>
 <div class="tbl-wrap">
 <table>
@@ -109,14 +109,16 @@ requires:
   scripts: []               # 함께 쓰는 공용 스크립트(skills/common/_scripts/ 아래 경로)
   network: [gateway]        # 필요한 네트워크 범위. 이 밖은 클린 평가에서 차단
 spec_sha: 9f2c1e…           # 생성에 쓴 spec.md의 해시
+output_sha: 41d7a0…         # 생성된 SKILL.md의 해시
+manual_edit: false          # 생성물을 손으로 고쳐 받아들였으면 true
 generated_by: workshop@0.9  # 생성 도구 버전
 status: active              # active | deprecated | retired</code></pre>
-<p><code>spec_sha</code>가 핵심이다. 스펙을 고치고 SKILL.md를 다시 만들지 않으면 해시가 어긋나고, 린터가 막는다(규칙 G-01). 반대로 SKILL.md만 손으로 고쳐도 같은 규칙에 걸린다. 고칠 곳은 언제나 스펙이다.</p>
+<p>해시 두 개가 스펙과 생성물을 묶는다. 스펙을 고치고 SKILL.md를 다시 만들지 않으면 <code>spec_sha</code>가 어긋나고, SKILL.md만 손으로 고치면 <code>output_sha</code>가 어긋난다. 둘 다 린터가 막는다(규칙 G-01). 고칠 곳은 언제나 스펙이다. 생성 결과를 꼭 손봐야 할 때는 <code>skillctl gen --adopt</code>로 고친 내용을 받아들이게 하되, <code>manual_edit: true</code>가 남아 다음 재생성 때 그 수정이 사라진다는 경고가 붙는다(규칙 G-02).</p>
 
 <h3>SKILL.md 작성 규칙</h3>
 <p>Uber는 잘 돌아간 스킬, 문제를 일으킨 스킬, 연구 논문, 모델 회사들의 프롬프트 가이드를 모아 기준을 뽑았고, 그 가운데 효과가 컸던 세 가지를 공개했다.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="효과가 큰 세 가지 규칙. 규칙 1: 작업 순서에 번호를 붙이고 단계마다 목표 하나와 결과 확인 방법을 둔다. 규칙 2: 결과를 확인한 뒤에만 다음 단계로 간다. 규칙 3: 실패와 해결을 짝지은 표를 둔다. 다시 시도하라가 아니라 오류 종류별 대응을 적는다">
+<svg viewBox="0 0 720 250" role="img" aria-label="효과가 큰 세 가지 규칙. 규칙 1: 작업 순서에 번호를 붙이고 단계마다 목표 하나와 결과 확인 방법을 둔다. 규칙 2: 단계마다 구체적인 명령을 주고 출력을 확인한 뒤에만 다음 단계로 간다. 규칙 3: 실패와 해결을 짝지은 표를 둔다. 다시 시도하라가 아니라 오류 종류별 대응을 적는다">
     <text class="d-label" x="360" y="24" text-anchor="middle">효과가 컸던 세 가지 규칙</text>
     <rect class="d-box accent" x="20" y="44" width="216" height="150" rx="10"/>
     <text class="d-label sm" x="128" y="68" text-anchor="middle">① 번호 붙은 단계</text>
@@ -127,8 +129,8 @@ status: active              # active | deprecated | retired</code></pre>
     <text class="d-sub" x="128" y="182" text-anchor="middle">✓ 2. 표로 정리 → 확인</text>
     <rect class="d-box accent" x="252" y="44" width="216" height="150" rx="10"/>
     <text class="d-label sm" x="360" y="68" text-anchor="middle">② 확인한 뒤에만 진행</text>
-    <text class="d-sub" x="360" y="92" text-anchor="middle">각 단계가 끝났는지</text>
-    <text class="d-sub" x="360" y="112" text-anchor="middle">검사하고 넘어간다</text>
+    <text class="d-sub" x="360" y="92" text-anchor="middle">단계마다 구체적인 명령</text>
+    <text class="d-sub" x="360" y="112" text-anchor="middle">출력을 확인하고 다음으로</text>
     <text class="d-sub" x="360" y="144" text-anchor="middle">✗ 코드 수정 → 바로 다음 일</text>
     <text class="d-sub" x="360" y="164" text-anchor="middle">✓ 코드 수정 → 테스트 실행</text>
     <text class="d-sub" x="360" y="182" text-anchor="middle">→ 통과하면 다음</text>
@@ -188,7 +190,7 @@ description: 월 마감 전 미결 전표를 조회해
 <p>왼쪽의 문제는 넷이다. 설명이 모호해 에이전트가 언제 써야 할지 모른다. 단계가 없어 어디서 틀렸는지 알 수 없다. "다시 시도"는 인증이 만료된 경우에 영원히 실패한다. 계정 코드 400줄이 매번 컨텍스트에 실린다.</p>
 
 <h3>린트 규칙표</h3>
-<p>린터는 통과와 실패만 낸다. 등급은 둘이다. <strong>차단</strong>은 발행을 막고, <strong>권고</strong>는 머지 요청에 주석으로 남는다. 규칙은 YAML로 선언해 플랫폼 팀이 코드 변경 없이 더하고 뺀다.</p>
+<p>린터는 통과와 실패만 낸다. 등급은 둘이다. <strong>차단</strong>은 발행을 막고, <strong>권고</strong>는 머지 요청에 주석으로 남는다. 규칙은 YAML로 선언해 플랫폼 팀이 코드 변경 없이 더하고 뺀다. 새 차단 규칙은 30일 동안 권고로 먼저 내보내고, 그 사이 기존 스킬의 위반 목록을 저자에게 보낸다.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>ID</th><th>규칙</th><th>검사 방법</th><th>등급</th></tr></thead>
@@ -201,7 +203,7 @@ description: 월 마감 전 미결 전표를 조회해
     <tr><td>L-02</td><td>본문에 50줄을 넘는 표·목록·코드가 없다(있으면 references로)</td><td>블록 길이</td><td>권고</td></tr>
     <tr><td>S-01</td><td>"단계" 절이 있고 번호 목록이다</td><td>머리글 + 번호 목록 파싱</td><td>차단</td></tr>
     <tr><td>S-02</td><td>단계마다 목표가 하나다(한 단계에 "그리고"로 이은 동사 둘 이상 금지)</td><td>단계 문장의 동사 수</td><td>권고</td></tr>
-    <tr><td>S-03</td><td>단계마다 "확인:" 줄이 있다</td><td>단계 블록 안 키워드</td><td>차단</td></tr>
+    <tr><td>S-03</td><td>단계마다 "확인:" 줄이 있다. 도구를 쓰는 단계에는 실행할 명령이나 스크립트가 적혀 있다</td><td>단계 블록 안 키워드와 코드 표기</td><td>차단</td></tr>
     <tr><td>S-04</td><td>확인 줄이 검사 가능한 조건이다("잘 됐는지 본다" 금지)</td><td>모호어 목록</td><td>권고</td></tr>
     <tr><td>F-01</td><td>"실패와 해결" 표가 있고 2행 이상이다</td><td>표 파싱</td><td>차단</td></tr>
     <tr><td>F-02</td><td>해결 칸이 "다시 시도"만으로 되어 있지 않다</td><td>금지 문구</td><td>차단</td></tr>
@@ -215,7 +217,8 @@ description: 월 마감 전 미결 전표를 조회해
     <tr><td>C-03</td><td>스킬이 실릴 때 자동으로 도는 스크립트(로드 시 실행, ④편)는 읽기 전용이고 출력 상한이 있다</td><td><code>--apply</code> 유무, 출력 상한 선언 확인</td><td>차단</td></tr>
     <tr><td>T-01</td><td><code>tests/cases.yaml</code>에 케이스가 5개 이상이다</td><td>파싱</td><td>차단</td></tr>
     <tr><td>T-02</td><td>실패–해결 표의 각 행에 대응하는 테스트 케이스가 있다</td><td>태그 대조</td><td>권고</td></tr>
-    <tr><td>G-01</td><td><code>skill.yaml</code>의 <code>spec_sha</code>가 현재 spec.md의 해시와 같다</td><td>해시 비교</td><td>차단</td></tr>
+    <tr><td>G-01</td><td><code>skill.yaml</code>의 <code>spec_sha</code>와 <code>output_sha</code>가 현재 spec.md, SKILL.md의 해시와 같다</td><td>해시 비교</td><td>차단</td></tr>
+    <tr><td>G-02</td><td><code>manual_edit</code>가 false다(손으로 고친 생성물은 재생성 때 사라진다)</td><td>필드 값</td><td>권고</td></tr>
     </tbody>
 </table>
 </div>
@@ -264,14 +267,14 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <tr><td>크기</td><td>기본 출력 4KB 이하. 넘으면 요약과 함께 임시 파일 경로를 돌려준다</td></tr>
     <tr><td>종료 코드</td><td>0 성공 · 2 입력 오류 · 3 인증 만료 · 4 권한 없음 · 5 대상 없음 · 6 일시 장애(재시도 가능) · 1 그 밖</td></tr>
     <tr><td>부작용</td><td>쓰기 동작은 <code>--apply</code>가 있을 때만. 없으면 무엇을 할지 출력만 한다</td></tr>
-    <tr><td>인증</td><td>직접 자격 증명을 다루지 않는다. 게이트웨이 CLI(<code>dz</code>)를 통해서만 사내 시스템에 닿는다. 게이트웨이가 생기기 전(①편 로드맵 1~3단계)에는 사내 표준 인증 CLI를 쓴다</td></tr>
+    <tr><td>인증</td><td>직접 자격 증명을 다루지 않는다. 게이트웨이 CLI(<code>dz</code>)를 통해서만 사내 시스템에 닿는다. 게이트웨이가 생기기 전(①편 로드맵 1단계)에는 사내 표준 인증 CLI를 쓴다</td></tr>
     <tr><td>환경</td><td>표준 런타임(Python 3.11, Node 22)과 <code>requires</code>에 적은 것만 가정한다</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>Skill Workshop — 스펙에서 생성하는 도구</h3>
-<p>Uber의 Skill Workshop은 스펙을 받아 SKILL.md와 테스트 프롬프트를 자동으로 만들고, 스킬별 지표도 여기서 보여 준다. 같은 일을 하는 도구를 명령줄과 웹 두 가지로 둔다.</p>
+<p>Uber의 Skill Workshop은 스펙을 받아 SKILL.md와 테스트 프롬프트를 자동으로 만들고, 스킬별 지표도 여기서 보여 준다. 같은 일을 하는 도구를 명령줄과 웹 두 가지로 둔다. 생성에 쓰는 모델은 버전을 고정한다(①편의 기본 결정).</p>
 <div class="diagram">
 <svg viewBox="0 0 720 250" role="img" aria-label="Skill Workshop의 생성 파이프라인. spec.md를 입력으로 받아 대상 모델의 작성 지침을 적용해 SKILL.md 초안과 테스트 케이스 초안을 만들고, 린터를 돌려 실패하면 고쳐 다시 만들고, 통과하면 사람이 검토해 머지 요청을 만든다. 모델이 바뀌면 같은 스펙으로 다시 생성한다">
     <text class="d-label" x="360" y="24" text-anchor="middle">skillctl gen — 스펙에서 생성물까지</text>
@@ -306,9 +309,11 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <thead><tr><th>명령</th><th>하는 일</th></tr></thead>
     <tbody>
     <tr><td><code>skillctl new &lt;분야&gt;/&lt;이름&gt;</code></td><td>폴더와 빈 spec.md 템플릿을 만든다</td></tr>
+    <tr><td><code>skillctl import &lt;경로&gt;</code></td><td>이미 쓰던 SKILL.md에서 spec.md 초안을 거꾸로 뽑는다. 기존 스킬을 옮겨 올 때 쓴다</td></tr>
     <tr><td><code>skillctl gen [--target &lt;모델&gt;]</code></td><td>스펙에서 SKILL.md, <code>skill.yaml</code>, 테스트 초안을 생성한다. 린트 실패를 읽고 최대 3회 고쳐 다시 만든다</td></tr>
     <tr><td><code>skillctl lint</code></td><td>규칙표를 돌린다. CI와 같은 결과를 낸다</td></tr>
     <tr><td><code>skillctl try "&lt;요청&gt;"</code></td><td>로컬에서 스킬을 설치한 임시 세션으로 요청 하나를 돌려 본다</td></tr>
+    <tr><td><code>skillctl record "&lt;요청&gt;"</code></td><td>요청을 한 번 돌려 재생 자료(fixture)를 만든다</td></tr>
     <tr><td><code>skillctl eval [--clean]</code></td><td>tests의 케이스를 실행한다. <code>--clean</code>은 빈 컨테이너에서(<a href="#!asp-marketplace">③편</a>)</td></tr>
     <tr><td><code>skillctl diff-spec</code></td><td>스펙이 바뀐 뒤 생성물에 무엇이 달라지는지 미리 보여 준다</td></tr>
     <tr><td><code>skillctl publish</code></td><td>머지 요청을 만든다. 발행 자체는 CI가 한다</td></tr>
@@ -335,7 +340,7 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
 - id: golden-basic
   kind: golden                 # golden | replay | author   (④편의 5·80·15)
   prompt: "11월 미결 전표 정리해줘"
-  mocks: fixtures/nov.json     # 도구 모의 응답
+  fixture: fixtures/ledger-2026-11       # 재생 자료(아래)
   expect:
     output_contains: ["전표번호", "미결 사유"]
     rows_max: 50
@@ -355,7 +360,8 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
 - id: fail-auth-expired        # 실패–해결 표의 행에 대응 (린트 T-02)
   kind: golden
   tags: [failure:exit-3]
-  inject: {script_exit: 3}
+  fixture: fixtures/ledger-2026-11
+  inject: {command: "scripts/fetch_closing.py", exit: 3}   # 이 명령의 응답만 바꾼다
   expect:
     output_contains: ["dz auth login"]
     max_retries: 1
@@ -364,6 +370,12 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
   kind: author                 # 저자가 직접 판정
   prompt: "지난 분기 미결 전표 사유를 분류해줘"
   rubric: "분류가 회계 실무 기준과 맞는가 (1~5)"</code></pre>
+<p>재생 자료(fixture)는 케이스가 돌 환경을 고정한다. 폴더 하나에 셋을 담는다.</p>
+<pre><code>tests/fixtures/ledger-2026-11/
+├── dz.jsonl        # dz 명령 → 응답과 종료 코드의 기록. 평가 때 dz가 이 기록으로 답한다
+├── files/          # 작업 폴더에 미리 놓을 파일
+└── repo.ref        # (선택) 표본 저장소 주소와 고정 커밋</code></pre>
+<p>손으로 쓰지 않는다. <code>skillctl record "&lt;요청&gt;"</code>가 요청을 한 번 실제로 돌리면서 <code>dz</code>의 호출과 응답을 받아 적고, 비밀과 개인정보를 가린 뒤 저장한다.</p>
 <p><code>expect</code>의 각 항목을 채점기가 어떻게 판정하는지는 ④편의 궤적 채점기에 있다. 실무에서 스킬이 틀린 요청은 하나씩 <code>replay</code> 케이스로 더한다. Uber도 실제 작업에서 나온 오류를 전부 테스트로 옮긴다. 개선 보고(④편)에 "테스트로 추가" 버튼을 두어 보고 한 건이 케이스 한 건이 되게 한다.</p>
 
 <h3>저자용 점검표</h3>
@@ -383,4 +395,4 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
 </div>
 
 <h3>사실검증 노트</h3>
-<p class="scn-sub">Uber가 스펙(spec.md)에 기대 출력의 모양, 필수·금지 도구 호출, 대상 모델과 에이전트를 적고, Skill Workshop이 거기서 SKILL.md와 테스트를 생성하며 지표를 보여 준다는 점, 좋은 스킬의 기준을 통과·실패형 린터로 만들었다는 점은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 공개 해설 여러 편에서 확인했다(작성 시점에 원문은 직접 열지 못했다). 세 가지 핵심 규칙의 문구, 이름·설명 약 100토큰, 본문 500줄, 스크립트화의 대상 예시는 공개 해설 한 곳 또는 요약 자료에 근거한다. <strong>다섯 칸 폴더 구조는 Uber의 공식 구조가 아니라 공개된 내용을 정리한 것이다.</strong> 스펙 템플릿의 아홉 절, <code>skill.yaml</code>의 필드, 린트 규칙 23개와 ID, 스크립트 계약, <code>skillctl</code> 명령, 테스트 형식, 회계 예시는 모두 이 위키의 제안이며 Uber의 것이 아니다.</p>
+<p class="scn-sub">Uber가 스펙(spec.md)에 기대 출력의 모양, 필수·금지 도구 호출, 대상 모델과 에이전트를 적고, Skill Workshop이 거기서 SKILL.md와 테스트를 생성하며 지표를 보여 준다는 점, 좋은 스킬의 기준을 통과·실패형 린터로 만들었다는 점은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 공개 해설 여러 편에서 확인했다(작성 시점에 원문은 직접 열지 못했다). 세 가지 핵심 규칙과 이름·설명 약 100토큰, 본문 500줄도 둘 이상의 자료에서 일치했다. 스크립트로 옮긴 작업의 예와 재사용은 요약 자료 한 곳에 근거한다. <strong>다섯 칸 폴더 구조는 Uber의 공식 구조가 아니라 공개된 내용을 정리한 것이다.</strong> 스펙 템플릿의 아홉 절, <code>skill.yaml</code>의 필드, 린트 규칙 24개와 ID, 스크립트 계약, <code>skillctl</code> 명령, 테스트와 재생 자료의 형식, 회계 예시는 모두 이 위키의 제안이며 Uber의 것이 아니다.</p>
