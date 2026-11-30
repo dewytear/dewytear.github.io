@@ -496,6 +496,12 @@
     "type": "prerequisite",
     "evidenceRef": "graphify 문서의 본문이 스킬 자체의 실체·발동 원리는 다루지 않고 graphify install이 놓는 SKILL.md와 호출만 다룬다 — 스킬이 무엇인지는 '스킬이란'에 위임",
     "source": "human"
+   },
+   {
+    "target": "asp-overview",
+    "type": "prerequisite",
+    "evidenceRef": "'왜 필요한가' 절이 스킬의 정의와 SKILL.md의 기본 개념을 '스킬이란'에 맡기고 조직 규모의 운영 문제부터 시작한다",
+    "source": "human"
    }
   ]
  },
@@ -527,6 +533,12 @@
     "target": "sks-popular-2026h2",
     "type": "prerequisite",
     "evidenceRef": "인기 스킬 문서의 도입부가 머리말의 description이 스킬을 언제 꺼낼지 정한다는 원리만 한 줄로 말하고 자세한 동작은 '스킬의 구조와 동작 원리'에 맡긴 채 순위와 쓰는 법으로 넘어간다",
+    "source": "human"
+   },
+   {
+    "target": "asp-authoring",
+    "type": "prerequisite",
+    "evidenceRef": "도입부가 스킬이 본문을 필요할 때만 읽는 원리(점진적 공개)를 그 문서에 맡기고 폴더 구조와 린트 규칙으로 들어간다",
     "source": "human"
    }
   ]
@@ -2258,6 +2270,116 @@
     "target": "skl-mcp-skills",
     "type": "evidence-for",
     "evidenceRef": "'이 위키가 읽는 법' 절이 같은 달의 Tool Retrieval을, 그 문서가 설명한 '목록 먼저·본문은 불러올 때' 설계가 MCP 스킬만의 선택이 아니라 도구 스키마에서도 세 회사가 택한 방향이라는 외부 근거로 든다",
+    "source": "human"
+   }
+  ]
+ },
+ {
+  "name": "asp-overview",
+  "title": "AI 스킬 플랫폼 제안 ① — Uber 사례 분석과 전체 설계",
+  "summary": "Uber가 사내 스킬 5,000여 개와 월 100만 건 호출을 운영하며 공개한 방식을 42개 항목으로 분해하고, 같은 일을 하는 사내 스킬 플랫폼의 구성요소 12개와 그 사이의 계약, 4단계 로드맵으로 옮긴 제안의 첫 편.",
+  "detail": "Uber Engineering 블로그(2026-11)의 사례를 추적표 U-01~U-42로 쪼개 출처 확인 수준(●·○)을 붙이고, 저작·마켓플레이스·설정 배포·실행·계측과 평가의 다섯 덩어리로 묶었다. 구성요소 C-01~C-12(저장소, 린터, Skill Workshop, 발행 파이프라인, 레지스트리, 화면, aicfg, find-skills, 계측, 평가 러너, 도구 게이트웨이 dz, 개선 보고)와 서로 주고받는 것, 공통 기반(인증·식별자·저장·장애 시 동작), 스킬의 생애주기 8단계, 역할, 4단계 로드맵(4·6·6·8주 이상)과 종료 조건, 6개월 목표, 기본 결정 여섯 가지를 담았다. Uber 수치(1개→5,000개 이상, 도구 호출 +13%·오류 6배·시간 +31%·승률 87%)는 자체 측정값이다.",
+  "concepts": [
+   "스킬",
+   "스킬플랫폼",
+   "마켓플레이스",
+   "조직지식",
+   "거버넌스",
+   "GitLab",
+   "로드맵",
+   "평가"
+  ],
+  "relations": [
+   {
+    "target": "asp-authoring",
+    "type": "prerequisite",
+    "evidenceRef": "세 줄 요약과 구성요소 목록이 저작 표준의 세부를 ②편에 넘기고, ②편은 ①편의 구성요소 ID(C-02·C-03)와 추적표 번호를 전제로 쓴다",
+    "source": "human"
+   },
+   {
+    "target": "skl-overview",
+    "type": "evidence-for",
+    "evidenceRef": "'Uber의 숫자' 절의 절제 실험 결과(스킬을 빼면 도구 호출 +13%, 도구 오류 6배, 가림 비교 승률 87%)가 스킬이 조직 지식을 담는 그릇으로 쓸모 있다는 그 문서의 주장을 실측으로 뒷받침한다",
+    "source": "human"
+   }
+  ]
+ },
+ {
+  "name": "asp-authoring",
+  "title": "AI 스킬 플랫폼 제안 ② — 스킬 저작 표준: 스펙 우선, 폴더 구조, 린터",
+  "summary": "스킬을 spec.md부터 쓰고 거기서 SKILL.md와 테스트를 생성하는 저작 표준. 다섯 칸 폴더 구조, 스펙 템플릿, 린트 규칙 24개, 스크립트 계약, Skill Workshop 명령, 테스트 케이스와 재생 자료의 형식을 구현 수준으로 적었다.",
+  "detail": "spec.md 아홉 절 템플릿(목적, 발동 조건, 산출물, 도구 동작, 단계, 실패와 해결, 대상, 평가 기준, 소유)과 skill.yaml(spec_sha·output_sha로 스펙과 생성물을 묶음), Uber가 공개한 세 규칙(번호 붙은 단계와 단계별 확인, 출력을 확인한 뒤에만 진행, 실패–해결 표), 규칙 전후 비교, 린트 규칙 24개(M·L·S·F·P·R·C·T·G)와 출력 예, 스크립트로 옮길지 정하는 두 질문과 종료 코드 계약, skillctl 명령 13개, 모델 계열별 변형, tests/cases.yaml(golden·replay·author)과 fixture 폴더, 저자용 점검표를 담았다. 이름·설명 약 100토큰과 본문 500줄은 Uber의 기준이고 그 밖의 수치와 형식은 제안이다.",
+  "concepts": [
+   "스킬플랫폼",
+   "SKILL.md",
+   "스펙우선",
+   "린터",
+   "점진적공개",
+   "디스크립션",
+   "스크립트",
+   "결정론적실행"
+  ],
+  "relations": [
+   {
+    "target": "asp-marketplace",
+    "type": "prerequisite",
+    "evidenceRef": "②편이 정한 폴더 구조·skill.yaml·린트 규칙·테스트 형식을 ③편의 발행 파이프라인과 클린 환경 평가가 그대로 입력으로 쓴다",
+    "source": "human"
+   },
+   {
+    "target": "skl-context",
+    "type": "implements",
+    "evidenceRef": "그 문서가 설명한 점진적 로딩(이름·설명은 항상, 본문은 불릴 때, 참고 자료는 필요할 때)을 '폴더 구조' 절의 로드 시점 표와 린트 규칙 M-02·L-01·R-01로 강제한다",
+    "source": "human"
+   }
+  ]
+ },
+ {
+  "name": "asp-marketplace",
+  "title": "AI 스킬 플랫폼 제안 ③ — 마켓플레이스: 등록·배포·탐색·설정",
+  "summary": "스킬을 올리고 찾고 설치하는 길의 설계. 세 티어와 승격 기준, 동료 1인 승인과 클린 환경 평가를 거치는 발행 파이프라인, 레지스트리 데이터 모델과 API, 여섯 계층 설정 병합, find-skills와 품질 점수를 다룬다.",
+  "detail": "Domain·Core·Always-on 티어별 기준표, 저장소 배치와 REVIEWERS.yaml, 발행 5단계(린트, 보안, 클린 평가, 승인, 발행)와 목표 시간, 클린 컨테이너 사양(dz 재생 모드로 사내 시스템 없이 실행), 버전·점진 배포·되돌리기·폐기, 레지스트리 테이블 8개와 API 8개, 검색 순위 식(0.6×유사도 + 0.4×품질 점수), aicfg의 여섯 계층 파일 위치·병합 규칙 R1~R6·동기화 여섯 단계·명령 5개, find-skills의 흐름, 품질 점수 식과 가중치, 동료 기반 추천, 화면 구성, 보안 원칙을 담았다. 티어와 여섯 계층, \"아래 계층은 위 계층의 스킬을 조용히 지울 수 없다\"는 Uber의 것이고 수치와 식은 제안이다.",
+  "concepts": [
+   "스킬플랫폼",
+   "마켓플레이스",
+   "레지스트리",
+   "설정계층",
+   "품질점수",
+   "거버넌스",
+   "권한",
+   "CI"
+  ],
+  "relations": [
+   {
+    "target": "asp-evals",
+    "type": "prerequisite",
+    "evidenceRef": "④편의 계측 훅 설치, 평가 결과가 올라가는 eval_run, 클린 환경에서의 러너 실행이 ③편이 정한 aicfg·레지스트리 데이터 모델·클린 컨테이너를 전제로 쓴다",
+    "source": "human"
+   }
+  ]
+ },
+ {
+  "name": "asp-evals",
+  "title": "AI 스킬 플랫폼 제안 ④ — 평가·관측·비용: 측정하고 고치는 순환",
+  "summary": "스킬을 측정하고 고치는 순환의 설계. 훅 기반 계측과 지표 12종, 5·80·15 평가 세트와 궤적 채점, 절제 실험과 다이어트 테스트, 도구 게이트웨이와 비용 패턴, 에이전트의 개선 보고, 은퇴와 A/B 실험을 다룬다.",
+  "detail": "이벤트 8종과 Claude Code에서 잡는 훅, 개인정보 원칙, 지표 12종(usage·retention·reach·co-use·cost·context·latency·errors·tools·versions·agent·installs)의 계산식, 평가 구성(golden 5%·replay 80%·author 15%)과 채점 6단계, 채점 모델 보정, 통과율 70~90% 읽는 법, 러너가 케이스를 돌리는 순서와 궤적 파일, 절제 실험(스킬 있음·없음·일부, 가림 심판), 다이어트 테스트, 비용 지렛대 다섯 가지와 게이트웨이 CLI dz, 감시 에이전트·워커 위임·로드 시 실행 패턴, 변경 전후 비교, log-papercut 보고 스키마, 은퇴 기준, 모델별 변형과 A/B·점진 배포, 알림과 수용 기준을 담았다. −46%, −32%, 5만~7만 토큰은 Uber의 자체 측정값이다.",
+  "concepts": [
+   "스킬플랫폼",
+   "평가",
+   "텔레메트리",
+   "OpenTelemetry",
+   "토큰비용",
+   "MCP",
+   "서브에이전트",
+   "훅",
+   "절제실험",
+   "A/B테스트"
+  ],
+  "relations": [
+   {
+    "target": "skl-context",
+    "type": "evidence-for",
+    "evidenceRef": "'비용' 절이 전한 Uber의 실측(MCP 도구 100개 이상을 기본 설치하면 도구 설명만 세션마다 5만~7만 토큰)이 그 문서가 출발점으로 삼는 도구 스펙의 컨텍스트 점유 문제를 뒷받침한다",
     "source": "human"
    }
   ]
