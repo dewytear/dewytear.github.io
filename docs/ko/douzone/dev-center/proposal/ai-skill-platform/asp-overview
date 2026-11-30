@@ -9,7 +9,7 @@
 <h3>세 줄 요약</h3>
 <ul>
     <li>Uber는 2025년 10월 스킬 1개로 시작해 1년 만에 <strong>5,000개가 넘는 사내 스킬</strong>과 <strong>월 100만 건이 넘는 호출</strong>을 운영하게 됐고, 2026년 11월 그 운영 방식을 엔지니어링 블로그에 공개했다. 결론은 한 줄이다. <strong>스킬은 프롬프트가 아니라 소프트웨어처럼 설계하고 운영한다.</strong></li>
-    <li>이 제안은 그 방식을 40개 항목으로 분해하고, 하나도 빠뜨리지 않도록 추적표를 만들어 <strong>같은 일을 하는 사내 시스템의 설계</strong>로 옮긴다. 구성은 저작 도구, 마켓플레이스, 설정 배포, 계측, 평가의 다섯 덩어리다.</li>
+    <li>이 제안은 그 방식을 42개 항목으로 분해하고, 하나도 빠뜨리지 않도록 추적표를 만들어 <strong>같은 일을 하는 사내 시스템의 설계</strong>로 옮긴다. 구성은 저작, 마켓플레이스, 설정 배포, 실행, 계측·평가의 다섯 덩어리다.</li>
     <li>시리즈는 네 편이다. 이 문서가 전체상과 로드맵을, <a href="#!asp-authoring">②</a>가 스킬을 쓰는 표준을, <a href="#!asp-marketplace">③</a>이 등록·배포·탐색을, <a href="#!asp-evals">④</a>가 평가·계측·비용을 다룬다. 각 편은 바로 구현에 들어갈 수 있도록 스키마, 명령, 규칙 목록까지 적었다.</li>
 </ul>
 
@@ -17,7 +17,7 @@
 Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 한다. "Uber는 …했다"로 쓴 문장은 공개 자료에 근거한 사실이고, "…로 한다", "…를 둔다"로 쓴 문장은 더존 환경을 가정한 <strong>제안</strong>이다. 도구 이름(<code>skillctl</code>, <code>aicfg</code> 등)과 스키마는 구현 논의의 출발점으로 정한 가칭이다.</div>
 
 <h3>왜 필요한가 — 스킬이 늘어나면 생기는 네 가지 문제</h3>
-<p>스킬(skill)은 에이전트에게 일하는 절차를 미리 적어 둔 마크다운 문서다. Claude Code나 Codex 같은 코딩 에이전트는 <code>SKILL.md</code>라는 파일로 이것을 읽는다. 기본 개념은 <a href="#!skl-overview">스킬이란</a>에 있다. 한두 사람이 쓸 때는 파일 몇 개면 되지만, 조직 전체가 쓰기 시작하면 사정이 달라진다. Uber가 겪은 문제는 네 가지였다.</p>
+<p>스킬(skill)은 에이전트에게 일하는 절차를 미리 적어 둔 마크다운 문서다. Claude Code나 Codex 같은 코딩 에이전트는 <code>SKILL.md</code>라는 파일로 이것을 읽는다. Uber는 코드 리뷰 요청, 사내 데이터 조회, 주간 매출 보고서 준비 같은 일에 스킬을 쓴다. 기본 개념은 <a href="#!skl-overview">스킬이란</a>에 있다. 한두 사람이 쓸 때는 파일 몇 개면 되지만, 조직 전체가 쓰기 시작하면 사정이 달라진다. Uber가 겪은 문제는 네 가지였다.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>문제</th><th>Uber에서 실제로 일어난 일</th><th>필요한 장치</th></tr></thead>
@@ -25,7 +25,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <tr><td>효과를 모른다</td><td>스킬이 생산성을 올리는지 토큰만 쓰는지 알 수 없었다</td><td>평가(evals)와 스킬별 지표</td></tr>
     <tr><td>남의 컴퓨터에서 안 돈다</td><td>만든 사람의 노트북에만 있는 경로·문서·도구를 전제로 쓴 스킬이 다른 사람에게서 실패했다</td><td>아무것도 설치되지 않은 깨끗한 환경에서의 검증</td></tr>
     <tr><td>찾을 수 없다</td><td>수천 개 가운데 지금 일에 맞는 스킬을 고르는 것부터 일이 됐다</td><td>마켓플레이스, 스킬을 찾아 주는 스킬, 품질 점수</td></tr>
-    <tr><td>비용이 샌다</td><td>도구 설명을 미리 읽는 데만 호출당 5만~7만 토큰이 나갔고, 끝났는지 확인하는 턴이 비용의 큰 몫을 차지했다</td><td>호출 단위 계측과 구조 개선</td></tr>
+    <tr><td>비용이 샌다</td><td>도구 설명을 미리 읽는 데만 세션마다 5만~7만 토큰이 나갔고, 가장 비싼 세션들에서는 일이 끝났는지 확인하는 턴이 비용의 3분의 1이었다</td><td>호출 단위 계측과 구조 개선</td></tr>
     </tbody>
 </table>
 </div>
@@ -44,20 +44,20 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <text class="d-sub" x="150" y="122" text-anchor="start">월 호출 100만 건 이상 · 직원 수천 명이 작성 · 기본 탑재 약 100개</text>
     <text class="d-sub" x="20" y="158" text-anchor="start">스킬을 뺐을 때 (데이터 웨어하우스 조회 스킬, 같은 요청을 스킬 있음·없음으로 재생)</text>
     <text class="d-label sm" x="20" y="184" text-anchor="start">도구 호출</text>
-    <rect class="d-node b" x="150" y="172" width="34" height="14" rx="3"/>
-    <text class="d-label sm" x="194" y="184" text-anchor="start">+13%</text>
+    <rect class="d-node b" x="150" y="172" width="11" height="14" rx="3"/>
+    <text class="d-label sm" x="171" y="184" text-anchor="start">+13%</text>
     <text class="d-label sm" x="20" y="208" text-anchor="start">소요 시간</text>
-    <rect class="d-node b" x="150" y="196" width="80" height="14" rx="3"/>
-    <text class="d-label sm" x="240" y="208" text-anchor="start">+31%</text>
+    <rect class="d-node b" x="150" y="196" width="27" height="14" rx="3"/>
+    <text class="d-label sm" x="187" y="208" text-anchor="start">+31%</text>
     <text class="d-label sm" x="20" y="232" text-anchor="start">도구 오류</text>
     <rect class="d-node b" x="150" y="220" width="430" height="14" rx="3"/>
-    <text class="d-label sm" x="590" y="232" text-anchor="start">6배</text>
+    <text class="d-label sm" x="590" y="232" text-anchor="start">6배 (+500%)</text>
     <text class="d-sub" x="20" y="268" text-anchor="start">출처를 가린 비교에서 이긴 비율</text>
     <rect class="d-node dim" x="150" y="280" width="430" height="14" rx="3"/>
     <rect class="d-node" x="150" y="280" width="374" height="14" rx="3"/>
     <text class="d-label sm" x="20" y="292" text-anchor="start">스킬을 쓴 답</text>
     <text class="d-label sm" x="590" y="292" text-anchor="start">87%</text>
-    <text class="d-sub" x="360" y="320" text-anchor="middle">막대는 묶음마다 따로 맞춘 비율이다</text>
+    <text class="d-sub" x="360" y="320" text-anchor="middle">막대 길이는 같은 묶음 안에서만 비례한다</text>
 </svg>
 <div class="d-cap">출처: Uber Engineering 「How Uber Evals 1 Million Agent Skill Invocations a Month」(2026년 11월). Uber가 자체 측정해 공개한 값이다.</div>
 </div>
@@ -68,7 +68,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
 <svg viewBox="0 0 720 380" role="img" aria-label="AI 스킬 플랫폼의 전체 구성. 저작 영역에서 스펙을 쓰고 워크숍이 SKILL.md와 테스트를 생성하며 린터가 검사한다. 마켓플레이스 영역에서 리뷰와 CI를 거쳐 레지스트리에 등록되고 품질 점수가 계산된다. 배포 영역에서 여섯 계층 설정이 병합돼 각 에이전트에 설치된다. 실행 영역에서 에이전트가 find-skills로 스킬을 찾아 쓰고, 도구는 게이트웨이 뒤의 CLI로 부른다. 계측과 평가 영역이 호출 이벤트와 평가 결과를 모아 품질 점수와 개선 보고로 되돌린다">
     <text class="d-label" x="360" y="24" text-anchor="middle">AI 스킬 플랫폼 — 다섯 덩어리와 되먹임</text>
     <rect class="d-box" x="20" y="44" width="212" height="132" rx="10"/>
-    <text class="d-label sm" x="126" y="66" text-anchor="middle">① 저작</text>
+    <text class="d-label sm" x="126" y="66" text-anchor="middle">A. 저작</text>
     <text class="d-sub" x="126" y="88" text-anchor="middle">spec.md (설계서)</text>
     <text class="d-sub" x="126" y="108" text-anchor="middle">Skill Workshop (생성)</text>
     <text class="d-sub" x="126" y="128" text-anchor="middle">린터 (형식 검사)</text>
@@ -76,7 +76,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <text class="d-sub" x="126" y="168" text-anchor="middle">→ ②편</text>
     <line class="d-edge" x1="232" y1="110" x2="246" y2="110"/><polygon class="d-arrow" points="244,106 252,110 244,114"/>
     <rect class="d-box accent" x="254" y="44" width="212" height="132" rx="10"/>
-    <text class="d-label sm" x="360" y="66" text-anchor="middle">② 마켓플레이스</text>
+    <text class="d-label sm" x="360" y="66" text-anchor="middle">B. 마켓플레이스</text>
     <text class="d-sub" x="360" y="88" text-anchor="middle">Git 저장소 + 레지스트리</text>
     <text class="d-sub" x="360" y="108" text-anchor="middle">동료 승인 + CI + 클린 검증</text>
     <text class="d-sub" x="360" y="128" text-anchor="middle">티어: Domain · Core · Always-on</text>
@@ -84,7 +84,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <text class="d-sub" x="360" y="168" text-anchor="middle">→ ③편</text>
     <line class="d-edge" x1="466" y1="110" x2="480" y2="110"/><polygon class="d-arrow" points="478,106 486,110 478,114"/>
     <rect class="d-box" x="488" y="44" width="212" height="132" rx="10"/>
-    <text class="d-label sm" x="594" y="66" text-anchor="middle">③ 설정 배포</text>
+    <text class="d-label sm" x="594" y="66" text-anchor="middle">C. 설정 배포</text>
     <text class="d-sub" x="594" y="88" text-anchor="middle">여섯 계층 병합 (aicfg)</text>
     <text class="d-sub" x="594" y="108" text-anchor="middle">회사 → 팀 → 저장소 → 폴더</text>
     <text class="d-sub" x="594" y="128" text-anchor="middle">→ 개인 → 로컬</text>
@@ -92,27 +92,27 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <text class="d-sub" x="594" y="168" text-anchor="middle">→ ③편</text>
     <line class="d-edge" x1="594" y1="176" x2="594" y2="198"/><polygon class="d-arrow" points="590,196 594,204 598,196"/>
     <rect class="d-box accent" x="488" y="206" width="212" height="112" rx="10"/>
-    <text class="d-label sm" x="594" y="228" text-anchor="middle">④ 실행</text>
+    <text class="d-label sm" x="594" y="228" text-anchor="middle">D. 실행</text>
     <text class="d-sub" x="594" y="250" text-anchor="middle">에이전트 (Claude Code 등)</text>
     <text class="d-sub" x="594" y="270" text-anchor="middle">find-skills로 찾아 쓰기</text>
     <text class="d-sub" x="594" y="290" text-anchor="middle">도구는 게이트웨이 뒤 CLI로</text>
     <text class="d-sub" x="594" y="310" text-anchor="middle">→ ③·④편</text>
     <line class="d-edge" x1="488" y1="262" x2="474" y2="262"/><polygon class="d-arrow" points="476,258 468,262 476,266"/>
     <rect class="d-box" x="20" y="206" width="446" height="112" rx="10"/>
-    <text class="d-label sm" x="243" y="228" text-anchor="middle">⑤ 계측과 평가</text>
+    <text class="d-label sm" x="243" y="228" text-anchor="middle">E. 계측과 평가</text>
     <text class="d-sub" x="243" y="250" text-anchor="middle">호출 이벤트 (OpenTelemetry 훅) → 스킬별 지표 12종</text>
     <text class="d-sub" x="243" y="270" text-anchor="middle">평가: 고정 5% · 실제 요청 궤적 80% · 저자 판정 15%</text>
     <text class="d-sub" x="243" y="290" text-anchor="middle">절제 실험 · 다이어트 테스트 · 에이전트의 개선 보고</text>
     <text class="d-sub" x="243" y="310" text-anchor="middle">→ ④편</text>
     <line class="d-edge" x1="126" y1="206" x2="126" y2="184"/><polygon class="d-arrow" points="122,186 126,178 130,186"/>
     <line class="d-edge" x1="360" y1="206" x2="360" y2="184"/><polygon class="d-arrow" points="356,186 360,178 364,186"/>
-    <text class="d-sub" x="360" y="346" text-anchor="middle">⑤에서 ①로: 실패한 요청이 테스트 케이스가 되고, 개선 보고가 스펙을 고친다</text>
-    <text class="d-sub" x="360" y="366" text-anchor="middle">⑤에서 ②로: 평가 결과와 실행 횟수가 품질 점수가 된다</text>
+    <text class="d-sub" x="360" y="346" text-anchor="middle">E에서 A로: 실패한 요청이 테스트 케이스가 되고, 개선 보고가 스펙을 고친다</text>
+    <text class="d-sub" x="360" y="366" text-anchor="middle">E에서 B로: 평가 결과와 실행 횟수가 품질 점수가 된다</text>
 </svg>
 <div class="d-cap">위쪽 화살표는 스킬이 흘러가는 방향, 아래쪽 화살표는 측정 결과가 되돌아가는 방향이다.</div>
 </div>
 
-<h3>추적표 — Uber의 실천 40개와 대응 설계</h3>
+<h3>추적표 — Uber의 실천 42개와 대응 설계</h3>
 <p>Uber가 공개한 내용을 항목으로 쪼개고, 각 항목을 이 제안의 어느 구성요소가 받는지 적었다. 구현 중에 이 표를 점검표로 쓰면 빠진 것을 찾을 수 있다. "확인" 칸은 출처 확인 수준이다. ●는 Uber의 글 또는 그 글을 직접 인용한 여러 해설에서 확인한 것, ○는 공개 해설 한 곳 또는 요약 자료로만 확인한 것이다.</p>
 <div class="tbl-wrap">
 <table>
@@ -131,7 +131,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <tr><td>U-11</td><td>여섯 계층 설정 병합(회사·팀·저장소·작업 폴더·개인·로컬), 아래 계층이 위 계층의 스킬을 조용히 지울 수 없음</td><td>설정 병합 도구 aicfg</td><td>③</td><td>●</td></tr>
     <tr><td>U-12</td><td>한 번 설치로 여러 에이전트(Claude Code, Codex, OpenCode, 자체 에이전트)에 적용</td><td>에이전트별 설치 어댑터</td><td>③</td><td>●</td></tr>
     <tr><td>U-13</td><td>에이전트 훅이 OpenTelemetry 이벤트를 내보냄(스킬 이름, 버전, 에이전트가 골랐는지 사용자가 골랐는지)</td><td>계측 훅 + 이벤트 스키마</td><td>④</td><td>●</td></tr>
-    <tr><td>U-14</td><td>스킬마다 12개 지표(사용자, 재사용, 비용, 소요 시간, 오류 등)</td><td>지표 12종 정의 + 대시보드</td><td>④</td><td>●</td></tr>
+    <tr><td>U-14</td><td>스킬마다 12개 지표(사용량, 재사용, 도달 범위, 비용, 소요 시간, 오류 등). 호출당 비용은 호출 직전과 직후에 보고된 누적 합계의 차이로 구한다</td><td>지표 12종 정의 + 대시보드</td><td>④</td><td>●</td></tr>
     <tr><td>U-15</td><td>MCP 도구 100개 이상을 기본 설치하면 설명만 5만~7만 토큰. 사전 로드를 없애고 게이트웨이 뒤 CLI로 노출</td><td>도구 게이트웨이 + CLI</td><td>④</td><td>●</td></tr>
     <tr><td>U-16</td><td>상태 확인 폴링을 싼 모델의 백그라운드 에이전트로 이전</td><td>백그라운드 감시 에이전트 패턴</td><td>④</td><td>●</td></tr>
     <tr><td>U-17</td><td>가장 비싼 세션 20개 분석, 완료 확인이 비용의 3분의 1</td><td>고비용 세션 주간 분석 절차</td><td>④</td><td>○</td></tr>
@@ -157,7 +157,9 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <tr><td>U-37</td><td>다이어트 테스트: 스킬에서 단어를 빼도 성능이 유지되는지</td><td>단어 제거 실험</td><td>④</td><td>●</td></tr>
     <tr><td>U-38</td><td>모델이 좋아지면 스킬을 고치거나 은퇴시킨다</td><td>은퇴 기준과 절차</td><td>④</td><td>○</td></tr>
     <tr><td>U-39</td><td>실무에서 나온 오류를 하나씩 테스트 케이스로 추가</td><td>회귀 케이스 수집 절차</td><td>②·④</td><td>●</td></tr>
-    <tr><td>U-40</td><td>다음 과제: 모델 계열별 맞춤 스킬과 문구·구조의 대규모 A/B 테스트</td><td>변형(variant) 구조 + A/B 배정</td><td>②·④</td><td>○</td></tr>
+    <tr><td>U-40</td><td>다음 과제: 모델 계열별 맞춤 스킬, 문구·구조의 대규모 A/B 테스트, 중요한 스킬의 점진 배포</td><td>변형(variant) 구조 + A/B 배정 + 단계 배포</td><td>②·④</td><td>○</td></tr>
+    <tr><td>U-41</td><td>효과가 가장 큰 것은 에이전트가 스스로 알아내기 어려운 사내 고유 지식을 담은 스킬. 모델이 이미 아는 것을 되풀이하는 스킬은 먼저 지울 후보</td><td>시범 스킬 선정 기준, 저자용 점검표 1번, 은퇴 기준</td><td>①·②·④</td><td>○</td></tr>
+    <tr><td>U-42</td><td>평가를 저자의 노트북이 아니라 공용 실행 환경 세 곳(백그라운드 에이전트 플랫폼 Minion, 관리형 샌드박스 AES, 원격 개발 머신 devpod)에서 실행</td><td>평가 러너의 실행 환경과 주기</td><td>④</td><td>●</td></tr>
     </tbody>
 </table>
 </div>
@@ -171,7 +173,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     <tr><td>C-01</td><td>스킬 저장소</td><td>모든 스킬의 원본. 변경 이력과 리뷰의 단위</td><td>GitLab 모노레포 1개, 경로별 소유자 파일</td><td>③</td></tr>
     <tr><td>C-02</td><td>스킬 린터</td><td>형식 규칙을 통과·실패로 판정</td><td>CLI <code>skillctl lint</code>, 규칙은 YAML로 선언</td><td>②</td></tr>
     <tr><td>C-03</td><td>Skill Workshop</td><td>스펙에서 SKILL.md와 테스트를 생성, 지표 조회</td><td>웹 화면 + <code>skillctl gen</code></td><td>②</td></tr>
-    <tr><td>C-04</td><td>발행 파이프라인</td><td>린트 → 클린 환경 평가 → 승인 → 등록</td><td>GitLab CI 5단계</td><td>③</td></tr>
+    <tr><td>C-04</td><td>발행 파이프라인</td><td>린트 → 보안 검사 → 클린 환경 평가 → 승인 → 발행</td><td>GitLab CI 5단계</td><td>③</td></tr>
     <tr><td>C-05</td><td>레지스트리</td><td>스킬 목록·버전·티어·품질 점수 보관, 검색 API</td><td>PostgreSQL + REST 서비스</td><td>③</td></tr>
     <tr><td>C-06</td><td>마켓플레이스 화면</td><td>찾기, 상세, 지표, 설치 안내</td><td>레지스트리 API를 읽는 정적 웹</td><td>③</td></tr>
     <tr><td>C-07</td><td>설정 병합 도구</td><td>여섯 계층을 합쳐 에이전트별 설정을 만든다</td><td>CLI <code>aicfg sync</code></td><td>③</td></tr>
@@ -268,6 +270,7 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
     </tbody>
 </table>
 </div>
+<p>도구 게이트웨이(C-11)를 4단계에 둔 것은 연결할 사내 시스템이 많아 범위가 가장 크기 때문이다. 그 전까지 스킬의 스크립트는 기존 사내 CLI와 API를 쓰고, 4단계에서 <code>dz</code>로 옮긴다. 스크립트 계약(②편)을 처음부터 지키면 이 전환은 스크립트 안쪽만 바꾸는 일이 된다. 세션 시작 토큰이 이미 문제라면 C-11을 2단계와 나란히 시작한다.</p>
 
 <h3>성공을 무엇으로 재나</h3>
 <div class="tbl-wrap">
@@ -289,10 +292,10 @@ Uber가 공개한 사실과 이 위키의 설계 제안을 구분해 읽어야 �
 <ul>
     <li><strong>대상 에이전트.</strong> Claude Code만으로 시작할지, 다른 코딩 에이전트까지 넣을지. 스킬 형식은 공통이지만 설치 경로와 훅 방식이 에이전트마다 달라 C-07과 C-09의 범위가 달라진다.</li>
     <li><strong>평가 실행 환경.</strong> 격리 컨테이너를 어디에 둘지. 사내 저장소와 도구 게이트웨이에 닿아야 하고, 그 밖의 네트워크는 막아야 한다.</li>
-    <li><strong>계측의 개인정보 범위.</strong> 프롬프트 원문을 남길지, 익명 식별자와 수치만 남길지. Uber는 익명화한 사용 이벤트를 보낸다. 이 제안은 기본을 "원문 없음"으로 둔다(<a href="#!asp-evals">④편</a>).</li>
+    <li><strong>계측의 개인정보 범위.</strong> 프롬프트 원문을 남길지, 익명 식별자와 수치만 남길지. 이 제안은 기본을 "원문 없음"으로 둔다(<a href="#!asp-evals">④편</a>).</li>
     <li><strong>분야 구분과 리뷰어.</strong> Domain 티어의 분야를 어떻게 나누고 누가 리뷰어가 될지. 조직도와 맞추는 것이 가장 단순하다.</li>
     <li><strong>지식 플랫폼과의 경계.</strong> <a href="#!dzp-overview">AI 개발 지식 플랫폼</a>이 만드는 지식 문서는 스킬의 참고 자료(references)로 쓰일 수 있다. 두 제안이 같은 GitLab과 같은 인증을 공유하도록 맞춘다.</li>
 </ul>
 
 <h3>사실검증 노트</h3>
-<p class="scn-sub">Uber의 사례는 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>(2026년 11월 게시)에 근거한다. 이 세션의 네트워크에서는 원문이 열리지 않아, 2026년 11월 30일(KST)에 그 글을 인용한 공개 해설 여러 편과 검색 결과를 교차해 확인했다. 스킬 수(2025년 10월 1개 → 1년 뒤 5,000개 이상, 2026년 11월 1일 기준 5,300개 이상이라는 해설도 있다), 월 100만 건 이상 호출, 세 티어, 기본 탑재 약 100개, 동료 1인 승인과 CI, 여섯 계층 병합, OpenTelemetry 훅과 12개 지표, MCP 도구 설명 5만~7만 토큰, 평가 구성 5·80·15, 통과율 70~90%, 절제 실험의 13%·6배·31%·87%, 스펙 우선과 Skill Workshop, 비용 −46%와 −32%, log-papercut은 둘 이상의 자료에서 일치했다(추적표의 ●). 린터의 세 규칙, 이름·설명 약 100토큰과 본문 500줄, 가장 비싼 세션 20개와 3분의 1, 석 달간 보고 수천 건, 배포 스킬의 첫 주, 모델별 맞춤과 A/B 계획은 공개 해설 한 곳 또는 요약 자료로만 확인했다(○). <strong>일부 요약 자료는 시작 시점을 2024년 10월로 적었으나 Uber의 글과 다수 해설은 2025년 10월이다.</strong> Uber의 수치는 모두 자체 측정값이다. 구성요소 ID, 도구 이름, 로드맵 기간, 목표 수치, 역할 구분은 이 위키의 제안이며 Uber의 것이 아니다.</p>
+<p class="scn-sub">Uber의 사례는 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>(2026년 11월 게시)에 근거한다. 작성 시점(2026년 11월 30일, KST)에 원문을 직접 열지 못해, 그 글을 인용한 공개 해설 여러 편과 검색 결과를 교차해 확인했다. 스킬 수(2025년 10월 1개 → 1년 뒤 5,000개 이상, 2026년 11월 1일 기준 5,300개 이상이라는 해설도 있다), 직원 수천 명의 작성, 월 100만 건 이상 호출, 세 티어, 기본 탑재 약 100개, 동료 1인 승인과 CI, 여섯 계층 병합, OpenTelemetry 훅과 12개 지표, 평가를 돌리는 세 환경, MCP 도구 설명 5만~7만 토큰, 평가 구성 5·80·15, 통과율 70~90%, 절제 실험의 13%·6배·31%·87%, 스펙 우선과 Skill Workshop, 비용 −46%와 −32%, log-papercut은 둘 이상의 자료에서 일치했다(추적표의 ●). 스킬의 쓰임새 예시, 사내 고유 지식 스킬의 효과, 호출당 비용의 계산 방식, 린터의 세 규칙, 이름·설명 약 100토큰과 본문 500줄, 가장 비싼 세션 20개와 3분의 1, 석 달간 보고 수천 건, 배포 스킬의 첫 주, 모델별 맞춤과 A/B·점진 배포 계획은 공개 해설 한 곳 또는 요약 자료로만 확인했다(○). <strong>일부 요약 자료는 시작 시점을 2024년 10월로 적었으나 Uber의 글과 다수 해설은 2025년 10월이다.</strong> Uber의 수치는 모두 자체 측정값이고, 스킬을 도입하기 전의 기준선은 공개되지 않아 절감한 총액은 이 자료로 알 수 없다. 구성요소 ID, 도구 이름, 로드맵 기간, 목표 수치, 역할 구분은 이 위키의 제안이며 Uber의 것이 아니다.</p>

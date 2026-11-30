@@ -51,6 +51,7 @@
 <pre><code>skills-repo/
 ├── skills/
 │   ├── common/            # 분야를 가리지 않는 스킬. find-skills, log-papercut 등
+│   │   └── _scripts/      # 여러 스킬이 함께 쓰는 공용 스크립트
 │   ├── accounting/
 │   ├── hr/
 │   └── infra/
@@ -87,7 +88,7 @@ always-on:
     <line class="d-edge" x1="124" y1="79" x2="137" y2="79"/><polygon class="d-arrow" points="135,75 143,79 135,83"/>
     <rect class="d-box" x="145" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="197" y="74" text-anchor="middle">1. 린트</text>
-    <text class="d-sub" x="197" y="94" text-anchor="middle">규칙 22개</text>
+    <text class="d-sub" x="197" y="94" text-anchor="middle">규칙 23개</text>
     <line class="d-edge" x1="249" y1="79" x2="262" y2="79"/><polygon class="d-arrow" points="260,75 268,79 260,83"/>
     <rect class="d-box" x="270" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="322" y="74" text-anchor="middle">2. 보안</text>
@@ -149,6 +150,7 @@ always-on:
 <ul>
     <li><strong>버전.</strong> <code>주.부.수</code>. 스펙의 산출물이나 금지 동작이 바뀌면 주, 스펙의 다른 부분이 바뀌면 부, 스펙은 그대로이고 생성물만 다시 만들면 수.</li>
     <li><strong>설치 기준.</strong> 묶음 파일은 <code>이름@^1</code>처럼 주 버전을 고정한다. 부·수 버전은 다음 <code>aicfg sync</code>에서 자동으로 올라간다.</li>
+    <li><strong>점진 배포.</strong> Core와 Always-on의 새 버전은 일부 사용자에게 먼저 나간다(④편).</li>
     <li><strong>되돌리기.</strong> 발행 후 24시간 동안 오류율이 이전 버전의 2배를 넘으면 레지스트리가 이전 버전을 기본으로 되돌리고 저자에게 알린다.</li>
     <li><strong>폐기.</strong> <code>status: deprecated</code>가 되면 find-skills 결과에서 빠지고, 설치된 곳에서는 대체 스킬 안내가 나온다. 30일 뒤 <code>retired</code>가 되어 설치에서 제거된다. 은퇴 기준은 <a href="#!asp-evals">④편</a>.</li>
 </ul>
@@ -160,12 +162,12 @@ always-on:
     <tbody>
     <tr><td><code>skill</code></td><td>name(PK), domain, tier, owners, status, description, created_at</td><td>스킬의 현재 상태</td></tr>
     <tr><td><code>skill_version</code></td><td>name, version, spec_sha, commit_sha, targets, requires, published_at, published_by, approved_by</td><td>버전 이력. 누가 승인했는지 남는다</td></tr>
-    <tr><td><code>skill_variant</code></td><td>name, version, model_family, file_path</td><td>모델 계열별 변형</td></tr>
+    <tr><td><code>skill_variant</code></td><td>name, version, variant(모델 계열 또는 실험 팔), file_path</td><td>모델 계열별 변형과 실험용 변형</td></tr>
     <tr><td><code>eval_run</code></td><td>name, version, suite, env(clean|ci|nightly), pass_rate, cases_total, trajectory_score, ran_at</td><td>평가 결과</td></tr>
     <tr><td><code>metric_daily</code></td><td>name, date, 지표 12종</td><td>일 단위 지표(④편)</td></tr>
     <tr><td><code>quality_score</code></td><td>name, score, components(JSON), computed_at</td><td>품질 점수와 구성 요소</td></tr>
     <tr><td><code>bundle</code></td><td>bundle_name, layer, skill_name, version_range</td><td>묶음 구성</td></tr>
-    <tr><td><code>papercut</code></td><td>id, skill_name, tried, expected, happened, suggestion, status, created_at</td><td>개선 보고(④편)</td></tr>
+    <tr><td><code>papercut</code></td><td>id, skill_name, skill_version, step, category, tried, expected, happened, workaround, suggestion, session_id, cluster_id, status, created_at</td><td>개선 보고(④편)</td></tr>
     </tbody>
 </table>
 </div>
@@ -175,17 +177,18 @@ always-on:
     <tbody>
     <tr><td><code>GET /skills?q=&amp;domain=&amp;tier=</code></td><td>검색. 품질 점수 순</td><td>화면, find-skills</td></tr>
     <tr><td><code>GET /skills/{name}</code></td><td>상세, 버전, 지표, 점수 구성</td><td>화면</td></tr>
-    <tr><td><code>GET /skills/{name}/download?version=&amp;model=</code></td><td>스킬 폴더 묶음(tar). 모델 계열에 맞는 변형 포함</td><td>aicfg, find-skills</td></tr>
+    <tr><td><code>GET /skills/{name}/download?version=&amp;model=</code></td><td>스킬 폴더 묶음(tar). 모델 계열에 맞는 변형과 <code>requires.scripts</code>의 공용 스크립트 포함</td><td>aicfg, find-skills</td></tr>
     <tr><td><code>POST /search/semantic</code></td><td>요청 문장으로 후보 5개</td><td>find-skills</td></tr>
     <tr><td><code>GET /recommend?user=</code></td><td>동료가 쓰는데 내가 안 쓰는 스킬</td><td>화면, find-skills</td></tr>
     <tr><td><code>GET /bundles/{layer}/{id}</code></td><td>계층별 묶음</td><td>aicfg</td></tr>
     <tr><td><code>POST /publish</code></td><td>버전 등록(CI 전용 토큰)</td><td>파이프라인</td></tr>
+    <tr><td><code>POST /papercuts</code></td><td>개선 보고 접수(④편)</td><td>log-papercut</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>설정 배포 — 여섯 계층 병합</h3>
-<p>Uber는 설정을 여섯 계층으로 나눠 순서대로 합친다. 회사 기본값, 팀(또는 프로그램), 저장소, 작업 폴더, 개인, 그리고 내 컴퓨터에만 적용되는 로컬 설정이다. 중요한 규칙이 하나 있다. <strong>아래 계층은 위 계층이 설치한 스킬을 조용히 지울 수 없다.</strong></p>
+<p>Uber의 설정 도구 aifx는 설정을 여섯 계층으로 나눠 순서대로 합치고, 결과를 각 에이전트의 고유한 설정 형식으로 써넣는다. 회사 기본값, 팀(또는 프로그램), 저장소, 작업 폴더, 개인, 그리고 내 컴퓨터에만 적용되는 로컬 설정이다. 중요한 규칙이 하나 있다. <strong>아래 계층은 위 계층이 설치한 스킬을 조용히 지울 수 없다.</strong></p>
 <div class="diagram">
 <svg viewBox="0 0 720 300" role="img" aria-label="여섯 계층 설정 병합. 회사 기본값, 팀, 저장소, 작업 폴더, 개인, 로컬 순으로 위에서 아래로 합쳐 최종 설정을 만들고, 에이전트별 어댑터가 Claude Code와 다른 에이전트의 설정 위치에 써넣는다. 아래 계층은 더할 수 있고 설정값을 바꿀 수 있지만 위 계층의 스킬을 조용히 지울 수 없다">
     <text class="d-label" x="360" y="24" text-anchor="middle">aicfg sync — 여섯 계층을 위에서 아래로 합친다</text>
@@ -222,11 +225,11 @@ skills:
     - accounting/closing-open-items@^1
     - infra/deploy-checklist@^2
   disable:
-    - common/weekly-report        # 이 저장소에서는 쓰지 않음
-      reason: "이 저장소는 주간 보고 대상이 아님"
+    - skill: common/weekly-report
+      reason: "이 저장소는 주간 보고 대상이 아님"   # 사유는 필수
 settings:
   default_model_family: sonnet
-  tool_gateway: enabled</code></pre>
+  mcp_servers: [design-review]    # 이 저장소에서만 켜는 MCP 서버(④편)</code></pre>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>병합 규칙</th><th>내용</th></tr></thead>
@@ -286,12 +289,13 @@ repo     disabled .ai/config.yaml  reason: "이 저장소는 주간 보고 대�
 <h3>품질 점수</h3>
 <p>Uber는 평가 결과와 실행 횟수로 모든 스킬의 품질 점수를 미리 계산해 둔다. find-skills가 그때그때 계산하지 않고 순위만 읽게 하기 위해서다. 구체적인 식은 공개되지 않았으므로 아래는 이 위키의 제안이다.</p>
 <pre><code>quality = 100 × ( 0.35 × eval          # 최근 평가 통과율(0~1). 평가가 없으면 0.3
-                + 0.20 × trajectory    # 궤적 채점 평균(0~1)
+                + 0.20 × trajectory    # 궤적 점수 평균(0~1). 없으면 0.3
                 + 0.20 × retention     # 2주 연속 사용자 비율(0~1)
-                + 0.15 × reach         # log10(최근 30일 사용자 수) / 3, 상한 1
+                + 0.15 × usage         # log10(최근 30일 사용자 수) / 3, 상한 1
                 + 0.10 × (1 − error) ) # 최근 30일 오류율
         − 15 × stale                   # 대상 모델이 현재 기본 모델과 안 맞으면 1
-        − 10 × open_papercuts_ratio    # 미처리 개선 보고 / 최근 30일 호출, 상한 1</code></pre>
+        − 10 × open_papercuts_ratio    # 미처리 개선 보고 / 최근 30일 호출, 상한 1
+# 결과는 0~100 으로 자른다</code></pre>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>설계 선택</th><th>이유</th></tr></thead>
@@ -331,4 +335,4 @@ repo     disabled .ai/config.yaml  reason: "이 저장소는 주간 보고 대�
 </ul>
 
 <h3>사실검증 노트</h3>
-<p class="scn-sub">세 티어(Domain · Core · Always-on)와 위로 갈수록 기대 수준이 오른다는 점, Always-on 약 100개와 신규 입사자의 첫 실행, Domain의 "분야가 지정한 리뷰어, 동료 1인 승인과 CI, 중앙 대기 없음"과 Core의 플랫폼 팀 리뷰, 클린 환경에서 드러난 "저자 노트북 전제" 문제, find-skills와 품질 점수(평가와 실행 횟수), 여섯 계층 병합과 "아래 계층이 위 계층의 스킬을 조용히 제거할 수 없다", 한 번 설치로 여러 에이전트에 적용된다는 점은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 공개 해설 여러 편에서 확인했다(원문은 이 세션에서 열리지 않았다). 컨텍스트 그래프 추천은 요약 자료로만 확인했다. <strong>티어별 기준 수치, 저장소 배치, 파이프라인 다섯 단계와 목표 시간, 클린 컨테이너 사양, 버전 규칙, 데이터 모델과 API, 병합 규칙 R1~R6, 품질 점수 식과 가중치, 추천 계산, 화면 구성은 모두 이 위키의 제안이다.</strong> 화면 시안의 스킬 이름과 숫자는 설명용 예시다.</p>
+<p class="scn-sub">세 티어(Domain · Core · Always-on)와 위로 갈수록 기대 수준이 오른다는 점, Always-on 약 100개와 신규 입사자의 첫 실행, Domain의 "분야가 지정한 리뷰어, 동료 1인 승인과 CI, 중앙 대기 없음"과 Core의 플랫폼 팀 리뷰, 클린 환경에서 드러난 "저자 노트북 전제" 문제, find-skills와 품질 점수(평가와 실행 횟수), 여섯 계층 병합과 "아래 계층이 위 계층의 스킬을 조용히 제거할 수 없다", 한 번 설치로 여러 에이전트에 적용된다는 점은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>를 인용한 공개 해설 여러 편에서 확인했다(작성 시점에 원문은 직접 열지 못했다). 설정 도구의 이름 aifx도 같은 자료에 나온다. 컨텍스트 그래프 추천은 요약 자료로만 확인했다. <strong>티어별 기준 수치, 저장소 배치, 파이프라인 다섯 단계와 목표 시간, 클린 컨테이너 사양, 버전 규칙, 데이터 모델과 API, 병합 규칙 R1~R6, 품질 점수 식과 가중치, 추천 계산, 화면 구성은 모두 이 위키의 제안이다.</strong> 화면 시안의 스킬 이름과 숫자는 설명용 예시다.</p>
