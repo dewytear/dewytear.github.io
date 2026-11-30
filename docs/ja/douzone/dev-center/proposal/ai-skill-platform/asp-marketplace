@@ -190,3 +190,187 @@ always-on:
 </div>
 <p>検索順位は二つの値を合わせる。まず、依頼文とスキルの説明・発動条件との埋め込み類似度（0〜1）で上位 20 個を取り出す。status が active で、対象モデルが合うものだけを残す。残ったものを <code>0.6 × 類似度 + 0.4 × 品質スコア / 100</code> で並べ、五つを返す。類似度が 0.5 に届かないものしか残らなければ「候補なし」と答える。関係のないスキルがスコアの高さだけで上がってくるのを防ぐためだ。</p>
 
+<h3>設定の配布 — 六つの階層の統合</h3>
+<p>Uber の設定ツール aifx は、設定を六つの階層に分けて順に統合し、結果を各エージェント固有の設定形式で書き込む。会社の既定値、チーム（またはプログラム）、リポジトリ、作業フォルダ、個人、そして自分のパソコンにだけ適用されるローカル設定だ。重要な規則が一つある。<strong>下の階層は、上の階層がインストールしたスキルを黙って消すことができない。</strong></p>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="六つの階層の設定の統合。会社の既定値、チーム、リポジトリ、作業フォルダ、個人、ローカルの順に上から下へ統合して最終的な設定を作り、エージェント別のアダプターが Claude Code とほかのエージェントの設定場所に書き込む。下の階層は追加でき、設定値を変えられるが、上の階層のスキルを黙って消すことはできない">
+    <text class="d-label" x="360" y="24" text-anchor="middle">aicfg sync — 六つの階層を上から下へ統合する</text>
+    <rect class="d-box accent" x="20" y="44" width="300" height="32" rx="7"/>
+    <text class="d-label sm" x="170" y="65" text-anchor="middle">1. 会社 — Always-on バンドル、保安方針</text>
+    <rect class="d-box" x="20" y="82" width="300" height="32" rx="7"/>
+    <text class="d-label sm" x="170" y="103" text-anchor="middle">2. チーム — チームのバンドルとツール</text>
+    <rect class="d-box" x="20" y="120" width="300" height="32" rx="7"/>
+    <text class="d-label sm" x="170" y="141" text-anchor="middle">3. リポジトリ — .ai/config.yaml</text>
+    <rect class="d-box" x="20" y="158" width="300" height="32" rx="7"/>
+    <text class="d-label sm" x="170" y="179" text-anchor="middle">4. 作業フォルダ — 下位フォルダの設定</text>
+    <rect class="d-box" x="20" y="196" width="300" height="32" rx="7"/>
+    <text class="d-label sm" x="170" y="217" text-anchor="middle">5. 個人 — ~/.ai/config.yaml</text>
+    <rect class="d-box soft" x="20" y="234" width="300" height="32" rx="7"/>
+    <text class="d-label sm" x="170" y="255" text-anchor="middle">6. ローカル — この PC だけ、コミットしない</text>
+    <line class="d-edge" x1="320" y1="155" x2="352" y2="155"/><polygon class="d-arrow" points="350,151 358,155 350,159"/>
+    <rect class="d-box accent" x="360" y="120" width="150" height="70" rx="9"/>
+    <text class="d-label sm" x="435" y="148" text-anchor="middle">統合結果</text>
+    <text class="d-sub" x="435" y="168" text-anchor="middle">スキル一覧 + 設定値</text>
+    <line class="d-edge" x1="510" y1="140" x2="542" y2="110"/><polygon class="d-arrow" points="536,109 546,106 541,115"/>
+    <line class="d-edge" x1="510" y1="170" x2="542" y2="200"/><polygon class="d-arrow" points="541,195 546,204 536,201"/>
+    <rect class="d-box" x="550" y="76" width="150" height="50" rx="9"/>
+    <text class="d-label sm" x="625" y="98" text-anchor="middle">Claude Code</text>
+    <text class="d-sub" x="625" y="116" text-anchor="middle">アダプターが書き込む</text>
+    <rect class="d-box" x="550" y="184" width="150" height="50" rx="9"/>
+    <text class="d-label sm" x="625" y="206" text-anchor="middle">ほかのエージェント</text>
+    <text class="d-sub" x="625" y="224" text-anchor="middle">アダプターが書き込む</text>
+    <text class="d-sub" x="360" y="290" text-anchor="middle">下の階層: 追加 ○ · 値の変更 ○ · 上の階層のスキルを黙って消す ✗</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>階層</th><th>ファイルのある場所</th><th>誰が直すか</th></tr></thead>
+    <tbody>
+    <tr><td>1. 会社</td><td>スキルリポジトリの <code>bundles/always-on.yaml</code>。<code>aicfg</code> はレジストリの <code>GET /bundles/company</code> で受け取る</td><td>プラットフォームチーム</td></tr>
+    <tr><td>2. チーム</td><td><code>bundles/team-&lt;チーム&gt;.yaml</code>。どのチームかは SSO の所属情報で決める</td><td>チームが指定した人</td></tr>
+    <tr><td>3. リポジトリ</td><td><code>&lt;リポジトリ&gt;/.ai/config.yaml</code>（コミットする）</td><td>リポジトリの管理者</td></tr>
+    <tr><td>4. 作業フォルダ</td><td>現在のフォルダからリポジトリのルートまでさかのぼる途中にある <code>.ai/config.yaml</code></td><td>下位プロジェクトの担当</td></tr>
+    <tr><td>5. 個人</td><td><code>~/.ai/config.yaml</code></td><td>本人</td></tr>
+    <tr><td>6. ローカル</td><td><code>&lt;リポジトリ&gt;/.ai/config.local.yaml</code>（コミットしない）</td><td>本人</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code># 第 3 階層: &lt;リポジトリ&gt;/.ai/config.yaml
+skills:
+  add:
+    - accounting/closing-open-items@^1
+    - infra/deploy-checklist@^2
+  disable:
+    - skill: common/weekly-report
+      reason: "このリポジトリは週次報告の対象ではない"   # 理由は必須
+settings:
+  default_model_family: sonnet
+  mcp_servers: [design-review]    # このリポジトリでだけ有効にする MCP サーバー（④編）</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>統合規則</th><th>内容</th></tr></thead>
+    <tbody>
+    <tr><td>R1. 順序</td><td>1 → 6 の順に適用する。同じ設定値は下の階層が勝つ</td></tr>
+    <tr><td>R2. 追加</td><td>どの階層でもスキルを追加できる。同じスキルのバージョン範囲が重なれば共通部分、重ならなければエラー</td></tr>
+    <tr><td>R3. 無効化は明示</td><td>上の階層のスキルを無効にするには、<code>disable</code> に名前と <code>reason</code> を書く。一覧から外すだけでは無効にならない</td></tr>
+    <tr><td>R4. ロック</td><td>会社の階層が <code>locked: true</code> と示したスキル（セキュリティ、改善報告、find-skills）は、どの階層も無効にできない</td></tr>
+    <tr><td>R5. 記録</td><td>無効化は計測イベントとして残る。どのスキルがどこでなぜ無効にされたかをプラットフォームチームが見られる</td></tr>
+    <tr><td>R6. 説明</td><td><code>aicfg explain &lt;スキル&gt;</code> が、そのスキルがどの階層で入り、どの階層で変わったかを示す</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>コマンド</th><th>すること</th></tr></thead>
+    <tbody>
+    <tr><td><code>aicfg sync</code></td><td>六つの階層を統合してインストールする（下の六つの段階）</td></tr>
+    <tr><td><code>aicfg add &lt;スキル&gt; [--layer user|repo|local]</code></td><td>選んだ階層の設定ファイルにスキルを追加し、すぐに sync する。既定は個人の階層</td></tr>
+    <tr><td><code>aicfg disable &lt;スキル&gt; --reason "…"</code></td><td>上の階層のスキルを無効にする。理由がなければ拒否する</td></tr>
+    <tr><td><code>aicfg explain &lt;スキル&gt;</code></td><td>そのスキルがどの階層で入り、変わったかを示す</td></tr>
+    <tr><td><code>aicfg status</code></td><td>インストール済みのスキル数、常に載るトークン数、ロックファイルの日付、レジストリとの接続状態</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code>$ aicfg sync
+company   + 20 skills (always-on)      locked: 3
+team      + 6  skills (team-accounting)
+repo      + 2  skills, - 1 disabled (common/weekly-report: "週次報告の対象ではない")
+user      + 1  skill
+→ 28 skills installed for claude-code · 約 2,750 tokens always loaded
+
+$ aicfg explain common/weekly-report
+company  added    always-on.yaml
+repo     disabled .ai/config.yaml  reason: "このリポジトリは週次報告の対象ではない"</code></pre>
+<p><code>aicfg sync</code> がすることは六つの段階だ。</p>
+<ol>
+    <li>六つの階層のファイルを読む。第 1・第 2 階層はレジストリから受け取り、受け取れなければ最後のロックファイルの値を使う。</li>
+    <li>R1〜R4 で統合し、スキルの一覧（名前とバージョン範囲）と設定値を作る。バージョン範囲をレジストリのバージョンに解決し、実験と段階的な配布の割り当て（④編）に従ってバリアントを決める。</li>
+    <li>必要なスキルのアーカイブをダウンロードし、<code>~/.ai/store/&lt;名前&gt;@&lt;バージョン&gt;/</code> に展開する。すでにあれば飛ばす。</li>
+    <li>アダプターがエージェントの場所につなぐ。Claude Code なら、会社・チーム・個人の階層のスキルは <code>~/.claude/skills/</code> に、リポジトリ・作業フォルダ・ローカルの階層のスキルはそのリポジトリの <code>.claude/skills/</code> にリンクで置く。リポジトリ側のリンクはローカルの Git 除外リスト（<code>.git/info/exclude</code>）に入れ、コミットされないようにする。</li>
+    <li>アダプターが計測フックと、ロード時実行で許可するコマンドの一覧を設定に書き込む。会社の階層のロック項目は、組織が配布する管理設定として下ろし、ユーザーが無効にできないようにする。</li>
+    <li>結果を <code>~/.ai/state/lock.json</code> に書き（スキル、バージョン、ハッシュ、入ってきた階層）、<code>config.sync</code> イベントを送る。</li>
+</ol>
+<p>スキルを置く場所と設定形式はエージェントごとに違う。その違いはリポジトリの <code>adapters/</code> が吸収する。アダプター一つは第 4 段階と第 5 段階、つまり「統合結果をそのエージェントのスキルフォルダと設定ファイルに書き込む」と「計測フックをインストールする」を実装する。最初は Claude Code のアダプター一つで始める。<code>aicfg sync</code> はセッション開始フックで 1 日 1 回、自動的に動く。</p>
+
+<h3>find-skills — スキルを探すスキル</h3>
+<p>スキルが数千個になると、合うものを探すこと自体が仕事になる。全部インストールしておくと、説明だけでコンテキストが埋まる。Uber の答えはスキルを探すスキルだ。ユーザーが「プロジェクトの現在の状態を確認して」と言うと、エージェントはまず find-skills を動かして候補を探し、いちばん合うものをダウンロードしてすぐに実行する。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 220" role="img" aria-label="find-skills の流れ。ユーザーの依頼が入ると、エージェントはインストール済みのスキルの中に合うものがないと判断し、find-skills を実行する。find-skills は検索 API に依頼文を送って品質スコア順の候補を五つ受け取り、いちばん合う一つをセッションキャッシュにダウンロードして、その手順どおりに実行する">
+    <text class="d-label" x="360" y="24" text-anchor="middle">インストールされていないスキルをその場で探して使う</text>
+    <rect class="d-box soft" x="20" y="54" width="120" height="60" rx="9"/>
+    <text class="d-label sm" x="80" y="80" text-anchor="middle">ユーザーの依頼</text>
+    <text class="d-sub" x="80" y="100" text-anchor="middle">「状態を確認して」</text>
+    <line class="d-edge" x1="140" y1="84" x2="155" y2="84"/><polygon class="d-arrow" points="153,80 161,84 153,88"/>
+    <rect class="d-box accent" x="163" y="54" width="120" height="60" rx="9"/>
+    <text class="d-label sm" x="223" y="80" text-anchor="middle">find-skills</text>
+    <text class="d-sub" x="223" y="100" text-anchor="middle">Always-on</text>
+    <line class="d-edge" x1="283" y1="84" x2="298" y2="84"/><polygon class="d-arrow" points="296,80 304,84 296,88"/>
+    <rect class="d-box" x="306" y="54" width="130" height="60" rx="9"/>
+    <text class="d-label sm" x="371" y="80" text-anchor="middle">検索 API</text>
+    <text class="d-sub" x="371" y="100" text-anchor="middle">スコア順の候補 5 個</text>
+    <line class="d-edge" x1="436" y1="84" x2="451" y2="84"/><polygon class="d-arrow" points="449,80 457,84 449,88"/>
+    <rect class="d-box" x="459" y="54" width="110" height="60" rx="9"/>
+    <text class="d-label sm" x="514" y="80" text-anchor="middle">ダウンロード</text>
+    <text class="d-sub" x="514" y="100" text-anchor="middle">キャッシュに保存</text>
+    <line class="d-edge" x1="569" y1="84" x2="584" y2="84"/><polygon class="d-arrow" points="582,80 590,84 582,88"/>
+    <rect class="d-box accent" x="592" y="54" width="108" height="60" rx="9"/>
+    <text class="d-label sm" x="646" y="80" text-anchor="middle">実行</text>
+    <text class="d-sub" x="646" y="100" text-anchor="middle">そのまま続けて</text>
+    <text class="d-sub" x="360" y="148" text-anchor="middle">検索はスクリプト 1 回だ。モデルは候補 5 個の名前・説明・スコアだけを見る</text>
+    <text class="d-sub" x="360" y="170" text-anchor="middle">同じスキルを 3 回以上この方法で使うと、個人の階層に追加するかを尋ねる</text>
+    <text class="d-sub" x="360" y="192" text-anchor="middle">合う候補がなければ、その事実と検索語を記録する — 作るべきスキルの一覧になる</text>
+</svg>
+</div>
+<p>ダウンロードしたスキルはインストール一覧に入れない。find-skills がキャッシュフォルダに展開した SKILL.md をエージェントが読み、その手順に従う。だからどのエージェントでも同じやり方で動き、一度使ったスキルの説明がコンテキストに載り続けることもない。ダウンロードするスクリプトが、<code>skill.invoked</code> イベントを <code>source = find-skills</code> として代わりに送る。</p>
+<p>find-skills の SKILL.md は短い。中心はスクリプト <code>search.py "&lt;依頼&gt;"</code> の 1 行で、呼ばれるとすぐにこのスクリプトが動き、結果を一緒に載せる（④編の「ロード時実行」パターン）。候補を選ぶ基準はスペックに書く。説明が依頼に合っているか、対象モデルに自分のモデルがあるか、スコアがいちばん高いか。</p>
+
+<h3>品質スコア</h3>
+<p>Uber は評価結果と実行回数から、すべてのスキルの品質スコアをあらかじめ計算しておく。find-skills がその都度計算せず、順位だけを読めるようにするためだ。具体的な式は公開されていないので、以下はこのウィキの提案だ。</p>
+<pre><code>quality = 100 × ( 0.35 × eval          # 直近の評価通過率（0〜1）。評価がなければ 0.3
+                + 0.20 × trajectory    # 軌跡スコアの平均（0〜1）。なければ 0.3
+                + 0.20 × retention     # 2 週連続で使った利用者の割合（0〜1）
+                + 0.15 × usage         # log10(直近 30 日の利用者数) / 3、上限 1
+                + 0.10 × (1 − error) ) # 直近 30 日のエラー率
+        − 15 × stale                   # 対象モデルが現在の既定モデルと合わなければ 1
+        − 10 × open_papercuts_ratio    # 未処理の改善報告 / 直近 30 日の呼び出し、上限 1
+# 結果は 0〜100 に切り詰める</code></pre>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>設計上の選択</th><th>理由</th></tr></thead>
+    <tbody>
+    <tr><td>評価の比重がいちばん大きい</td><td>よく使われるからといって良いスキルとは限らない。測定された正確さが先だ</td></tr>
+    <tr><td>利用者数に対数をかける</td><td>全社向けのスキルがチームのスキルを順位から押し出さないようにする</td></tr>
+    <tr><td>評価がなければ 0.3</td><td>0 にすると新しいスキルがいつまでも表示されない。低く始め、評価を付ければ上がる</td></tr>
+    <tr><td>夜間バッチで計算</td><td>検索時の遅延とコストをなくす。スコアの内訳も一緒に保存し、画面でなぜそのスコアなのかを見せる</td></tr>
+    <tr><td>重みは設定ファイル</td><td>運用しながら調整する。変えるときは上位 50 個の順位の変化を先に見る</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>推薦 — 同僚は使っているのに自分は使っていないスキル</h3>
+<p>Uber は find-skills を社内のコンテキストグラフにつなぎ、「同僚たちは使っているのに自分は使っていないスキルを教えて」のような質問に答える。必要な資料は二つだ。誰が誰の同僚か（組織図の同じチーム、同じリポジトリの最近のコントリビューター）、そして誰がどのスキルを使っているか（計測の匿名の利用者識別子）。<code>GET /recommend</code> は、同僚の集合が直近 30 日に使ったスキルから自分が使ったスキルを除き、同僚の中での利用割合と品質スコアの積で並べて五つを返す。個人ごとの利用履歴は本人にしか見えず、推薦の理由は「チームの 60% が利用」のように集計でだけ表示する。</p>
+
+<h3>マーケットプレイスの画面</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>画面</th><th>見せるもの</th></tr></thead>
+    <tbody>
+    <tr><td>一覧</td><td>検索ボックス、分野・ティア・対象モデルのフィルター、品質スコア順のカード（名前、説明、スコア、直近 30 日の利用者、ティア）</td></tr>
+    <tr><td>詳細</td><td>説明、スペックの要約（発動条件、禁止動作）、スコアの内訳、指標 12 種の推移、評価の通過率、バージョン履歴と承認者、インストールコマンド</td></tr>
+    <tr><td>自分のスキル</td><td>自分が所有するスキルの指標、届いた改善報告、基準未達の警告</td></tr>
+    <tr><td>自分の設定</td><td>六つの階層の統合結果、常に載るトークン数、推薦</td></tr>
+    <tr><td>空振りした検索の一覧</td><td>find-skills が候補を見つけられなかった依頼の集計。作るスキルの候補</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>セキュリティと権限</h3>
+<ul>
+    <li><strong>スキルはエージェントの権限で動く。</strong> スキルが社内システムに届く道は、ツールゲートウェイ（<a href="#!asp-evals">④編</a>）一つに絞る。スクリプトが認証情報を直接扱えないようにする（②編のスクリプトの契約）。</li>
+    <li><strong>書き込み動作はスペックに書く。</strong> スペックの「禁止」欄が空か、書き込み動作のあるスキルは、Core 以上に昇格するときにプラットフォームチームが別に見る。</li>
+    <li><strong>公開トークンは CI だけが持つ。</strong> 人はレジストリに直接書き込めない。すべてのバージョンにコミットと承認者が残る。</li>
+    <li><strong>プロジェクトの設定が危険な機能を有効にできないようにする。</strong> リポジトリの階層はスキルを追加できるが、権限モードやゲートウェイの迂回は変えられない。他人のリポジトリを取得しただけで、自分のエージェントの権限が広がってはならない。</li>
+</ul>
+
+<h3>事実確認ノート</h3>
+<p class="scn-sub">三つのティア（Domain · Core · Always-on）と上に行くほど期待水準が上がる点、Always-on の約 100 個と新入社員の初回実行、Domain の「分野が指定したレビュアー、同僚 1 人の承認と CI、中央での待ちなし」と Core のプラットフォームチームによるレビュー、クリーン環境で表に出た「作成者のノートパソコンが前提」という問題、find-skills と品質スコア（評価と実行回数）、六つの階層の統合と「下の階層は上の階層のスキルを黙って取り除けない」こと、一度のインストールで複数のエージェントに適用される点は、Uber Engineering ブログ <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> を引用した公開の解説複数で確認した（執筆時点で原文は直接開けなかった）。設定ツールの名前 aifx も同じ資料に出てくる。コンテキストグラフによる推薦は要約資料でのみ確認した。<strong>ティア別の基準の数値、リポジトリの配置、パイプラインの五段階と目標時間、クリーンコンテナの仕様、バージョン規則、データモデルと API、統合規則 R1〜R6、階層別のファイルの場所と同期の六つの段階、検索順位の式、品質スコアの式と重み、推薦の計算、画面構成は、すべてこのウィキの提案だ。</strong> 画面試案のスキル名と数字は説明用の例だ。</p>

@@ -251,3 +251,100 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
 }</code></pre>
 <p>Evals cost money too. The runner configuration sets a cap per skill (default 50 cases × 3 runs) and a cap on the daily total. When a cap is reached, Core and Always-on run first, and Domain skills are cut off in order of usage, highest first.</p>
 
+<h3>Ablation experiment — is this skill really needed</h3>
+<p>An ablation experiment measures what something contributes by removing it and running again. Uber reruns the same request with the full skill, without the skill and with only part of it, and has a judge that does not know which answer came from which condition pick the better one. For a data warehouse query skill, running without the skill produced 13% more tool calls, 6 times the tool errors and 31% more time, and the answer that used the skill won 87% of the time (the chart in Part ①).</p>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Procedure of the ablation experiment. The same replay cases run under three conditions. A is the full skill, B is no skill, C is only part of the skill. The source of the three results is hidden and their order shuffled, the judge model compares them two at a time, and the win rate and the differences in tool calls, errors, time and cost are put into a table">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Rerun the same request under three conditions</text>
+    <rect class="d-box soft" x="20" y="92" width="130" height="62" rx="9"/>
+    <text class="d-label sm" x="85" y="118" text-anchor="middle">replay cases</text>
+    <text class="d-sub" x="85" y="138" text-anchor="middle">30 or more</text>
+    <line class="d-edge" x1="150" y1="110" x2="188" y2="74"/><polygon class="d-arrow" points="182,73 192,70 187,79"/>
+    <line class="d-edge" x1="150" y1="123" x2="184" y2="123"/><polygon class="d-arrow" points="182,119 190,123 182,127"/>
+    <line class="d-edge" x1="150" y1="136" x2="188" y2="172"/><polygon class="d-arrow" points="187,167 192,176 182,173"/>
+    <rect class="d-box accent" x="194" y="44" width="150" height="48" rx="9"/>
+    <text class="d-label sm" x="269" y="64" text-anchor="middle">A. Full skill</text>
+    <text class="d-sub" x="269" y="82" text-anchor="middle">as published now</text>
+    <rect class="d-box" x="194" y="99" width="150" height="48" rx="9"/>
+    <text class="d-label sm" x="269" y="119" text-anchor="middle">B. No skill</text>
+    <text class="d-sub" x="269" y="137" text-anchor="middle">left out of install</text>
+    <rect class="d-box" x="194" y="154" width="150" height="48" rx="9"/>
+    <text class="d-label sm" x="269" y="174" text-anchor="middle">C. Part only</text>
+    <text class="d-sub" x="269" y="192" text-anchor="middle">one section removed</text>
+    <line class="d-edge" x1="344" y1="123" x2="372" y2="123"/><polygon class="d-arrow" points="370,119 378,123 370,127"/>
+    <rect class="d-box" x="380" y="92" width="140" height="62" rx="9"/>
+    <text class="d-label sm" x="450" y="118" text-anchor="middle">Blind judge</text>
+    <text class="d-sub" x="450" y="138" text-anchor="middle">pairs, sources hidden</text>
+    <line class="d-edge" x1="520" y1="123" x2="548" y2="123"/><polygon class="d-arrow" points="546,119 554,123 546,127"/>
+    <rect class="d-box accent" x="556" y="72" width="144" height="102" rx="9"/>
+    <text class="d-label sm" x="628" y="96" text-anchor="middle">Comparison table</text>
+    <text class="d-sub" x="628" y="116" text-anchor="middle">win rate</text>
+    <text class="d-sub" x="628" y="134" text-anchor="middle">tool calls · errors</text>
+    <text class="d-sub" x="628" y="152" text-anchor="middle">time · cost</text>
+    <text class="d-sub" x="360" y="232" text-anchor="middle">If A cannot beat B, it is a retirement candidate. If C ties with A, delete the removed section</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Item</th><th>Rule</th></tr></thead>
+    <tbody>
+    <tr><td>Run</td><td><code>skillctl ablate &lt;skill&gt;</code>. The part to remove in condition C is chosen with <code>--drop "&lt;section title&gt;"</code>. If omitted, it runs once per section</td></tr>
+    <tr><td>Sample</td><td>At least 30 replay cases. If there are too few, more recent requests are drawn from telemetry</td></tr>
+    <tr><td>Condition B</td><td>Only the target skill is left out of the install. Other skills and tools stay as they are</td></tr>
+    <tr><td>Condition C</td><td>The runner automatically builds a version with one section of the body (a level-2 heading) or one reference file removed</td></tr>
+    <tr><td>Judge</td><td>The two answers are given in random order with the A/B marks removed. The criterion is the deliverables section of the spec. The judgment is repeated once with the order swapped, and if the two differ it is a draw</td></tr>
+    <tr><td>Report</td><td>Win rate (draws excluded), and the difference in medians of tool calls, tool errors, time and cost. The number of cases is always stated alongside</td></tr>
+    <tr><td>Verdict</td><td>Keep the skill if A's win rate is 60% or higher. At 45–60%, notify the author as "effect unclear". Below 45% for two quarters in a row makes it a retirement candidate</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Diet test — finding text that can be removed</h3>
+<p>Uber tests whether a skill keeps its performance when words are removed. In an isolated eval environment it fixes the input, deletes wording or the whole skill and measures the difference. The reason is that as models improve, verbose instructions can lower performance instead. Sentences that repeat what the model already knows are the first candidates. A skill body is loaded into the context on every invocation, so each cut lowers the cost of every call. It is implemented by repeating condition C of the ablation experiment automatically (<code>skillctl diet</code>).</p>
+<ol>
+    <li>Split the body into units: sections, paragraphs, table rows, example blocks.</li>
+    <li>Run the eval suite on a version with one unit removed. If the pass rate and trajectory score stay within the noise range of the original (the spread of three runs of the original), mark the unit as a "removable" candidate.</li>
+    <li>Build a version with the candidates removed all at once, largest first, and run again. If it is still within the range, propose that version to the author.</li>
+    <li>If the author accepts, delete the corresponding items from the spec and regenerate. Do not trim only SKILL.md by hand (the principle in Part ②).</li>
+</ol>
+<p>The failure-and-fix table and the forbidden items can wrongly come out as "removable" if no eval case covers that situation. These two are included in the diet only when a matching case exists.</p>
+
+<h3>Cost — what gets loaded into the context</h3>
+<p>Model usage is billed by the number of tokens read and written. A turn is one round trip in which the agent reads and answers, and on every turn it rereads the conversation accumulated so far. So cost follows both the size of the context and the number of turns. Uber cut cost in five ways, and all of them come down to "reduce how much the model reads".</p>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Cost reduction figures published by Uber. With more than 100 MCP tools installed by default, tool descriptions alone loaded 50,000 to 70,000 tokens into every session. The trace skill handed heavy work to a subagent on a cheap model and cut cost per invocation by 46%. The search skill runs a script as soon as it is invoked, which cut average cost by 32% and turns from 4 to 3">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Before and after the fix — figures published by Uber</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">Preloading of tool descriptions (tokens loaded every session)</text>
+    <text class="d-label sm" x="20" y="78" text-anchor="start">100+ MCP tools</text>
+    <rect class="d-node b" x="150" y="66" width="430" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="78" text-anchor="start">50k–70k</text>
+    <text class="d-label sm" x="20" y="102" text-anchor="start">Moved to CLI</text>
+    <rect class="d-node" x="150" y="90" width="6" height="14" rx="2"/>
+    <text class="d-label sm" x="166" y="102" text-anchor="start">No preloading</text>
+    <text class="d-sub" x="20" y="138" text-anchor="start">Cost per invocation (before the fix = 100)</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">Trace skill</text>
+    <rect class="d-node dim" x="150" y="150" width="430" height="14" rx="3"/>
+    <rect class="d-node" x="150" y="150" width="232" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="162" text-anchor="start">−46%</text>
+    <text class="d-sub" x="150" y="180" text-anchor="start">Heavy lookups go to a cheap-model subagent, only a summary comes back</text>
+    <text class="d-label sm" x="20" y="208" text-anchor="start">Search skill</text>
+    <rect class="d-node dim" x="150" y="196" width="430" height="14" rx="3"/>
+    <rect class="d-node" x="150" y="196" width="292" height="14" rx="3"/>
+    <text class="d-label sm" x="590" y="208" text-anchor="start">−32%</text>
+    <text class="d-sub" x="150" y="226" text-anchor="start">A script fetches the results as soon as it is invoked · 4 turns → 3 turns</text>
+</svg>
+<div class="d-cap">Source: Uber Engineering, "How Uber Evals 1 Million Agent Skill Invocations a Month" (November 2026). These are values Uber measured itself and published.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>#</th><th>Lever</th><th>Problem</th><th>How it was fixed</th><th>Implementation in this proposal</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td>Do not preload tool descriptions</td><td>With more than 100 MCP tools installed by default, the descriptions alone loaded 50,000 to 70,000 tokens into every session</td><td>Removed preloading and exposed the tools through a CLI behind a central gateway</td><td>The tool gateway and the CLI <code>dz</code> (below)</td></tr>
+    <tr><td>2</td><td>Waiting goes to a cheap model</td><td>The main agent kept checking whether CI or a deployment had finished. Every check rereads the whole conversation accumulated so far</td><td>Moved polling to a background agent on a cheap model</td><td>The watcher agent pattern (below)</td></tr>
+    <tr><td>3</td><td>Heavy work goes to a subagent</td><td>Work with large results, such as log and trace lookups, filled the main context</td><td>A subagent on a cheap model does the work and returns only a summary (trace skill −46%)</td><td>The worker delegation pattern (below)</td></tr>
+    <tr><td>4</td><td>Run as soon as invoked</td><td>Reading the skill, deciding on a command, running it and reading the result all take turns</td><td>When the skill is loaded, a script runs first and its result is loaded together with it (search skill 4 turns → 3 turns, −32%)</td><td>The run-at-load pattern (below)</td></tr>
+    <tr><td>5</td><td>Fixed procedures become scripts</td><td>The model worked through the same sequence of lookups one step at a time, thinking at each step</td><td>Fold them into a single script</td><td>The scripting criteria and contract in Part ②</td></tr>
+    </tbody>
+</table>
+</div>
+
