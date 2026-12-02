@@ -6,7 +6,7 @@
     <li>올리는 길은 짧게 만든다. 중앙 부서의 승인을 기다리지 않고 <strong>분야 동료 한 명의 승인과 자동 검사</strong>로 발행한다. 자동 검사에는 아무것도 설치되지 않은 깨끗한 환경에서 스킬을 돌려 보는 단계가 들어간다.</li>
     <li>쓰는 길도 짧게 만든다. <strong>명령줄 도구 하나</strong>가 컴퓨터마다 둔 저장소 사본에서 여섯 계층 설정을 합쳐 어느 에이전트에나 같은 스킬을 싣는다. 뒤 계층은 더하기만 하고 빼지 않는다. 스킬을 찾아 주는 스킬 <strong>find-skills</strong>는 미리 계산한 품질 점수와 세션의 맥락으로 후보를 고른다.</li>
 </ul>
-<p>이 문서는 <a href="#!asp-overview">①편</a>의 구성요소 C-01, C-04~C-08과 추적표 U-03~U-16, U-26, U-46을 다룬다. 스킬을 쓰는 표준은 <a href="#!asp-authoring">②편</a>, 평가와 계측은 <a href="#!asp-evals">④편</a>에 있다.</p>
+<p>이 문서는 <a href="#!asp-overview">①편</a>의 구성요소 C-01, C-04~C-08과 추적표 U-03~U-16, U-26, U-44, U-46을 다룬다. 스킬을 쓰는 표준은 <a href="#!asp-authoring">②편</a>, 평가와 계측은 <a href="#!asp-evals">④편</a>에 있다.</p>
 
 <figure class="doc-img">
     <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-marketplace/marketplace.webp" width="1440" height="756"
@@ -37,9 +37,9 @@
     <thead><tr><th>기준</th><th>Domain</th><th>Core</th><th>Always-on</th></tr></thead>
     <tbody>
     <tr><td>누가 올리나</td><td>누구나</td><td>Domain에서 승격</td><td>Core에서 승격</td></tr>
-    <tr><td>변경 승인</td><td>분야 리뷰어 1인</td><td>플랫폼 팀 1인 + 분야 리뷰어 1인</td><td>플랫폼 팀 2인</td></tr>
-    <tr><td>린트</td><td>차단 규칙 통과</td><td>차단 + 권고 규칙 통과</td><td>차단 + 권고 규칙 통과</td></tr>
-    <tr><td>평가 세트</td><td>5건 이상, 통과율 70% 이상</td><td>20건 이상, 통과율 70~90%, 궤적 채점 포함</td><td>50건 이상 + 절제 실험 판정 "돕는다"</td></tr>
+    <tr><td>변경 승인</td><td>분야 리뷰어 1인</td><td>플랫폼 팀 1인 + 그 플러그인의 리뷰어 1인</td><td>플랫폼 팀 2인</td></tr>
+    <tr><td>린트</td><td>차단 규칙 통과</td><td>권고 규칙도 차단으로 본다</td><td>권고 규칙도 차단으로 본다</td></tr>
+    <tr><td>평가 세트</td><td>5건 이상, 통과율 70% 이상</td><td>20건 이상, 통과율 70% 이상(90%를 넘으면 평가 보강 표시), 궤적 채점 포함</td><td>50건 이상 + 절제 실험 판정 "돕는다"(경계 표시 없이)</td></tr>
     <tr><td>사용 실적</td><td>없어도 됨</td><td>최근 30일 사용자 20명 이상, 팀 3곳 이상</td><td>전사에 유용하다고 플랫폼 팀이 판단</td></tr>
     <tr><td>설명 토큰</td><td>120 이하</td><td>120 이하</td><td>100 이하(항상 실리므로 더 엄격)</td></tr>
     <tr><td>오류율 상한</td><td>없음(지표로만 표시)</td><td>최근 30일 10% 이하</td><td>최근 30일 5% 이하</td></tr>
@@ -48,17 +48,20 @@
 </table>
 </div>
 <p>티어 이름과 졸업의 원칙은 Uber의 것이다. 표의 숫자는 이 위키가 논의용으로 정한 값이다. 티어는 저장소의 최상위 폴더이므로 졸업은 플러그인이나 스킬의 폴더를 옮기는 머지 요청이고, 그 요청에 평가 결과와 사용 실적이 자동으로 붙는다. Always-on의 예산도 정해 둔다. 설명이 스킬당 100토큰이므로 100개면 세션마다 약 1만 토큰이 항상 실린다. 이 한도를 넘기려면 무엇을 뺄지 함께 정한다.</p>
+<p>졸업의 단위는 플러그인이다. 플러그인 안의 active 스킬이 모두 위 티어의 기준을 채워야 폴더를 옮길 수 있다. 일부만 올리려면 그 스킬을 위 티어에 있는 플러그인이나 새 플러그인으로 옮긴다. 이때 이름의 앞부분이 바뀌므로 별칭이 남는다(아래 "버전과 폐기"). 티어별 한도는 <code>policy/tiers.yaml</code>에 있고, 린터가 스킬의 경로에서 티어를 읽어 그 한도를 적용한다. 강등은 CI의 주간 예약 작업이 머지 요청으로 내고 플랫폼 팀이 승인한다.</p>
+<p>시작할 때의 예외가 하나 있다. 사용 실적은 3단계의 계측이, 절제 실험은 4단계가 돌아야 볼 수 있다. 그때까지는 플랫폼 팀이 쓴 스킬을 Core와 Always-on에 바로 둘 수 있다. <code>policy/tiers.yaml</code>의 <code>seed</code> 목록에 적고, 4단계가 끝난 뒤 첫 분기 점검에서 다른 스킬과 같은 기준을 적용한다.</p>
 
 <h3>저장소 배치</h3>
 <p>Uber는 모든 사람이 스킬을 두는 곳을 하나로 정했고, 그 자리는 Git 저장소였다. 버전 관리가 스킬마다 소유자, 리뷰, 이력을 이미 주기 때문이다. Uber의 그림에서 그 안은 티어, 플러그인, 스킬의 세 겹이다. 플러그인은 함께 설치하는 스킬의 묶음이다. 플러그인 폴더에는 이름과 버전을 적은 <code>plugin.json</code>, <code>README.md</code>, <code>skills/</code>가 있고, 스킬 폴더에는 SKILL.md(머리말과 단계), 에이전트가 실행하는 <code>scripts/</code>, 필요할 때 읽는 <code>references/</code>가 있다. 버전은 스킬이 아니라 플러그인에 붙는다. Domain 티어에서는 팀이 "분야"를 열어 리뷰어를 지정하고, 풀 리퀘스트는 그 분야로 들어간다.</p>
 <p>이 제안도 같은 배치를 쓴다. 스킬 폴더에 스펙과 테스트가 더 있는 것만 다르다(②편).</p>
 <pre><code>skills-marketplace/
 ├── always-on/                     # 티어 = 최상위 폴더. 졸업은 폴더를 옮기는 머지 요청
-│   ├── pull-request/              #   플러그인
+│   ├── pull-request/              #   플러그인. core/ 와 always-on/ 에는 분야가 없다
 │   ├── code-review/
 │   └── platform/                  #   find-skills, log-papercut, 계측 훅이 여기 있다
 ├── core/
 │   └── data-analyst/              #   플러그인. 한 팀이 유지하고 플랫폼 팀이 모든 변경을 본다
+│       └── OWNERS.yaml            #   유지하는 팀과 리뷰어. 플러그인마다 둔다
 ├── domain/
 │   └── finance/                   # 분야. 팀이 열고 리뷰어를 적는다
 │       ├── OWNERS.yaml            #   리뷰어와 승인 수
@@ -67,7 +70,8 @@
 │           ├── README.md          #     사람이 읽는 소개. 마켓플레이스 화면에 나온다
 │           └── skills/
 │               └── closing-open-items/    # ②편의 스킬 폴더
-├── packages/                      # 여러 스킬이 이름으로 참조하는 코드 모드 패키지
+├── packages/                      # 여러 스킬이 이름으로 참조하는 코드 모드 패키지(②편)
+│   └── ledger-client/             #   package.json(이름, 버전, 소유자), 코드, README
 ├── layers/
 │   ├── company.yaml               # 1계층. 모두에게 켜는 플러그인과 회사 설정
 │   ├── personas/                  # 역할별 기본 플러그인(engineer.yaml, data-scientist.yaml …)
@@ -77,6 +81,8 @@
 │   ├── tiers.yaml                 # 티어 졸업 기준
 │   ├── rollouts.yaml              # 점진 배포 중이거나 막힌 플러그인 버전
 │   ├── aliases.yaml               # 옮겨서 바뀐 스킬 이름의 별칭
+│   ├── mcp-servers.yaml           # 에이전트에 직접 붙일 수 있는 MCP 서버의 정의
+│   ├── tools.yaml                 # requires.tools 에 적을 수 있는 도구와 설치 명령
 │   └── model-guides/              # 컴파일에 쓰는 모델별 작성 지침
 ├── adapters/                      # 에이전트별 어댑터(풀어 놓기와 띄우기)
 └── .gitlab-ci.yml</code></pre>
@@ -92,9 +98,9 @@ area: finance
 team: 재무플랫폼팀
 reviewers: [kim.a, lee.b, park.c]   # 이 분야의 리뷰어. 2명 이상 유지
 min_approvals: 1                    # Domain: 동료 1인 승인 + CI
-# core/ 아래의 플러그인은 여기에 더해 플랫폼 팀 1인의 승인이 필요하다(경로 규칙)
+# core/&lt;플러그인&gt;/OWNERS.yaml 도 같은 형식이다. 여기에 더해 플랫폼 팀 1인의 승인이 필요하다(경로 규칙)
 # always-on/ 아래는 플랫폼 팀 2인</code></pre>
-<p>플러그인의 이름은 저장소 전체에서 하나뿐이어야 한다. 스킬의 이름은 <code>&lt;플러그인&gt;:&lt;스킬&gt;</code>이고 위 예라면 <code>accounting:closing-open-items</code>다. Uber의 스킬 페이지가 스킬을 <code>plugin:skill</code>로 적고, Claude Code가 플러그인의 스킬을 부르는 이름도 같은 꼴이다. 분야는 리뷰의 단위이고 이름에는 들어가지 않는다. 그래서 플러그인이 다른 분야나 티어로 옮겨도 스킬의 이름은 그대로다.</p>
+<p>플러그인의 이름은 저장소 전체에서 하나뿐이어야 한다. 스킬의 이름은 <code>&lt;플러그인&gt;:&lt;스킬&gt;</code>이고 위 예라면 <code>accounting:closing-open-items</code>다. Uber의 스킬 페이지가 스킬을 <code>plugin:skill</code>로 적고, Claude Code가 플러그인의 스킬을 부르는 이름도 같은 꼴이다. 분야는 리뷰의 단위이고 이름에는 들어가지 않는다. 그래서 플러그인이 다른 분야나 티어로 옮겨도 스킬의 이름은 그대로다. 분야는 Domain에만 있다. Core로 졸업한 플러그인은 <code>core/</code> 바로 아래로 옮기면서 유지할 팀의 OWNERS.yaml을 플러그인 폴더에 둔다.</p>
 <p>저자는 자기 머지 요청을 승인할 수 없다. 리뷰어가 2명 미만인 분야는 CI가 경고를 내고, 플랫폼 팀이 임시 리뷰어가 된다. <code>core/</code>와 <code>always-on/</code>의 승인 규칙은 OWNERS 파일이 아니라 저장소의 경로 규칙으로 걸어, 분야 쪽에서 느슨하게 바꿀 수 없게 한다.</p>
 <pre><code># layers/company.yaml — 1계층. 모두에게 켜는 것
 plugins: [pull-request, code-review, platform]   # always-on/ 아래의 플러그인
@@ -108,15 +114,18 @@ settings:
 plugins: [data-analyst@^2]
 
 # layers/teams/accounting-dev.yaml — 2계층
-plugins: [accounting@^1]</code></pre>
-<p>계층 파일도 스킬과 같은 저장소에 있으므로 같은 머지 요청과 리뷰를 거친다. <code>company.yaml</code>과 <code>personas/</code>는 플랫폼 팀 2인이 승인하고, CI가 항상 실리는 토큰의 합이 예산을 넘지 않는지 검사한다. <code>teams/&lt;팀&gt;.yaml</code>은 그 팀이 파일 머리에 적은 담당자가 승인한다.</p>
+approvers: [kim.a, lee.b]                 # 이 파일의 변경을 승인하는 사람
+plugins: [accounting@^1]
+settings:
+  replay_sampling: false                  # 평가용 재생 표본을 모을지(④편)</code></pre>
+<p>계층 파일도 스킬과 같은 저장소에 있으므로 같은 머지 요청과 리뷰를 거친다. <code>company.yaml</code>과 <code>personas/</code>는 플랫폼 팀 2인이 승인하고, CI가 항상 실리는 토큰의 합이 예산을 넘지 않는지 검사한다. <code>teams/&lt;팀&gt;.yaml</code>은 그 파일의 <code>approvers</code>가 승인한다.</p>
 
 <h3>발행 파이프라인</h3>
-<p>Uber의 그림에서 풀 리퀘스트가 릴리스가 되는 길은 네 걸음이다. 분야로 풀 리퀘스트를 낸다. CI가 이름, 설명, 메타데이터를 검사한다. 그 분야의 리뷰어 한 명이 승인한다. 머지한다. 머지하면 노트북과 게이트웨이가 갱신된다. 평가는 이 길이 아니라 티어를 졸업할 때 쓴다.</p>
-<p>이 제안은 같은 길에 두 단계를 더한다. 보안 검사와 클린 평가다. 처음에는 스킬이 적어 비용이 감당되고, 노트북에만 있는 것에 기댄 스킬을 가장 싸게 잡는 때가 발행 전이기 때문이다. Domain의 문턱은 케이스 5건으로 낮게 둔다. 테스트 초안은 스펙에서 함께 컴파일되므로 저자가 따로 쓸 것이 많지 않다. 스킬이 수천 개로 늘어 이 단계가 발행을 늦추면 Domain에서는 클린 평가를 졸업 심사로 옮긴다.</p>
+<p>Uber의 그림에서 풀 리퀘스트가 릴리스가 되는 길은 네 걸음이다. 분야로 풀 리퀘스트를 낸다. CI가 이름, 설명, 메타데이터를 검사한다. 그 분야의 리뷰어 한 명이 승인한다. 머지한다. 머지하면 노트북과 게이트웨이가 갱신된다. 이 그림의 길에는 평가가 없다. 원문이 평가를 말하는 자리는 티어의 졸업 심사이고, Skill Workshop의 리뷰 묶음에는 발행 전에 돌리는 로컬 평가와 클린룸 평가가 있다. Domain에서 평가가 머지의 조건인지는 원문에 적혀 있지 않다.</p>
+<p>이 제안은 같은 길에 두 단계를 넣어 머지의 조건으로 삼는다. 보안 검사와 클린 평가다. 처음에는 스킬이 적어 비용이 감당되고, 노트북에만 있는 것에 기댄 스킬을 가장 싸게 잡는 때가 발행 전이기 때문이다. Domain의 문턱은 케이스 5건으로 낮게 둔다. 테스트 초안은 스펙에서 함께 컴파일되므로 저자가 따로 쓸 것이 많지 않다. 스킬이 수천 개로 늘어 이 단계가 발행을 늦추면 Domain에서는 클린 평가를 졸업 심사로 옮긴다.</p>
 <div class="diagram">
 <svg viewBox="0 0 720 250" role="img" aria-label="발행 파이프라인 다섯 단계. 머지 요청이 올라오면 1 린트, 2 보안 검사, 3 클린 환경 평가, 4 동료 승인, 5 발행 순으로 진행한다. 1에서 3은 자동이고 실패하면 머지 요청에 이유가 달린다. 5단계는 레지스트리 등록과 품질 점수 초기화, 색인 갱신을 한다">
-    <text class="d-label" x="360" y="24" text-anchor="middle">머지 요청에서 발행까지 — 사람이 하는 일은 승인 한 번</text>
+    <text class="d-label" x="360" y="24" text-anchor="middle">머지 요청에서 발행까지 — Domain은 승인 한 번</text>
     <rect class="d-box soft" x="20" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="72" y="74" text-anchor="middle">머지 요청</text>
     <text class="d-sub" x="72" y="94" text-anchor="middle">저자</text>
@@ -154,8 +163,8 @@ plugins: [accounting@^1]</code></pre>
 <table>
     <thead><tr><th>단계</th><th>검사</th><th>실패하면</th></tr></thead>
     <tbody>
-    <tr><td>1. 린트와 메타데이터</td><td><code>skillctl lint</code>. 바뀐 스킬 폴더만 대상이다. 플러그인도 검사한다. <code>plugin.json</code>의 이름이 폴더와 같고 저장소에서 하나뿐인가, 설명이 있는가, 플러그인의 내용이 바뀌었는데 버전이 오르지 않았는가, 분야의 리뷰어가 2명 이상인가</td><td>차단 규칙 실패는 파이프라인 중단. 권고는 주석</td></tr>
-    <tr><td>2. 보안</td><td>비밀 스캔, 스크립트의 위험 명령 탐지(파일 대량 삭제, 임의 주소로의 전송, 권한 상승), <code>requires.network</code>와 실제 사용의 대조, 훅이나 <code>.mcp.json</code>을 실은 플러그인이 <code>always-on/platform</code> 말고 있는지</td><td>중단. 플랫폼 팀에 알림</td></tr>
+    <tr><td>1. 린트와 메타데이터</td><td><code>skillctl lint</code>. 바뀐 스킬 폴더만 대상이다. 플러그인도 검사한다. <code>plugin.json</code>의 이름이 폴더와 같고 저장소에서 하나뿐인가, 설명이 있는가, 플러그인의 내용이 바뀌었는데 버전이 오르지 않았는가, 분야의 리뷰어가 2명 미만이면 막지 않고 경고한다</td><td>차단 규칙 실패는 파이프라인 중단. 권고는 주석</td></tr>
+    <tr><td>2. 보안</td><td>비밀 스캔, 스크립트의 위험 명령 탐지(파일 대량 삭제, 임의 주소로의 전송, 권한 상승), <code>requires.network</code>와 실제 사용의 대조, 훅을 실은 플러그인이 <code>always-on/platform</code> 말고 있는지, <code>.mcp.json</code>이 어느 플러그인에든 있는지</td><td>중단. 플랫폼 팀에 알림</td></tr>
     <tr><td>3. 클린 평가</td><td>빈 컨테이너에 대상 플러그인, Always-on 플러그인, <code>requires</code>의 도구만 놓고 바뀐 스킬의 <code>tests/cases.yaml</code>을 실행</td><td>통과율이 티어 기준 미만이면 중단. 실패 케이스의 궤적을 첨부</td></tr>
     <tr><td>4. 승인</td><td>분야의 <code>OWNERS.yaml</code>과 티어의 경로 규칙에 따른 승인 수</td><td>대기</td></tr>
     <tr><td>5. 발행</td><td>머지 시 실행. 바뀐 플러그인마다 <code>&lt;플러그인&gt;@&lt;버전&gt;</code> 태그를 단다. 레지스트리에 버전을 올리고, 설명의 임베딩을 계산해 검색 색인을 갱신하고, 분야 채널에 공지한다. 사용자의 컴퓨터는 사본을 다음에 새로 받을 때 새 버전을 본다</td><td>재시도 3회 후 플랫폼 팀 호출</td></tr>
@@ -169,12 +178,12 @@ plugins: [accounting@^1]</code></pre>
 <table>
     <thead><tr><th>항목</th><th>클린 컨테이너의 상태</th></tr></thead>
     <tbody>
-    <tr><td>기본 이미지</td><td>표준 런타임(Python 3.11, Node 22, git)과 에이전트만. 사내 도구는 없다</td></tr>
-    <tr><td>설치되는 것</td><td>평가 대상 플러그인(<code>dz sync --view</code>가 머지 요청의 커밋에서 풀어 놓는다), 그리고 <code>skill.yaml</code>의 <code>requires.tools</code>에 적힌 것만</td></tr>
+    <tr><td>기본 이미지</td><td>표준 런타임(Python 3.11, Node 22, git), 에이전트, <code>dz</code>만. 사내 도구는 없다</td></tr>
+    <tr><td>설치되는 것</td><td>평가 대상 플러그인(<code>dz sync --view</code>가 머지 요청의 커밋에서 풀어 놓는다), 그리고 <code>skill.yaml</code>의 <code>requires.tools</code>에 적힌 것만. 설치 명령은 <code>policy/tools.yaml</code>에 있다</td></tr>
     <tr><td>홈 폴더</td><td>비어 있다. 개인 설정, 셸 별칭, 캐시된 로그인 없음</td></tr>
     <tr><td>자료</td><td>케이스의 재생 자료(fixture)가 지정한 것만. 작업 폴더 파일과 표본 저장소의 고정 커밋</td></tr>
-    <tr><td>네트워크</td><td>모델 API와 스킬 저장소만 연다. 사내 시스템은 열지 않는다</td></tr>
-    <tr><td>사내 시스템 호출</td><td><code>dz</code>가 재생 모드(<code>DZ_MODE=replay</code>)로 돌아 재생 자료의 기록으로 답한다. 기록에 없는 호출은 종료 코드 5를 내고 결과에 "기록 누락"으로 표시된다</td></tr>
+    <tr><td>네트워크</td><td>모델 API와 스킬 저장소만 연다. 사내 시스템과 레지스트리는 열지 않는다. 평가 결과는 컨테이너가 끝난 뒤 러너가 올린다</td></tr>
+    <tr><td>사내 시스템 호출</td><td><code>dz</code>가 재생 모드(<code>DZ_MODE=replay</code>)로 돌아 재생 자료의 기록으로 답한다. 기록에 없는 호출은 종료 코드 7을 내고 결과에 "기록 누락"으로 표시된다</td></tr>
     <tr><td>인증</td><td>재생 모드에는 로그인이 없다. 인증 만료 같은 실패는 케이스의 <code>inject</code>로 흉내 낸다</td></tr>
     <tr><td>실행</td><td>에이전트를 비대화 모드로 한 번 실행하고, 도구 호출이 담긴 출력 스트림을 궤적으로 저장한다(④편)</td></tr>
     <tr><td>다른 스킬</td><td>Always-on 플러그인만 함께 설치(실제 사용 환경과 같게)</td></tr>
@@ -187,29 +196,32 @@ plugins: [accounting@^1]</code></pre>
 <ul>
     <li><strong>버전은 플러그인에 붙는다.</strong> Uber의 그림도 "버전은 플러그인마다"라고 적는다. 형식은 주.부.수다. 플러그인 안 어느 스킬이든 스펙의 산출물이나 금지 동작이 바뀌면 주, 스킬이 더해지거나 스펙의 다른 부분이 바뀌면 부, 스펙은 그대로이고 생성물·스크립트·참고 자료만 바뀌면 수를 올린다. 머지할 때 CI가 <code>&lt;플러그인&gt;@&lt;버전&gt;</code> 태그를 단다. 태그가 곧 릴리스다.</li>
     <li><strong>설치 기준.</strong> 계층 파일은 <code>이름@^1</code>처럼 주 버전을 고정한다. 범위를 적지 않으면 가장 높은 주 버전이다. 부·수 버전은 에이전트를 다음에 띄울 때 자동으로 올라간다.</li>
-    <li><strong>점진 배포.</strong> Core와 Always-on의 새 버전은 일부 사용자에게 먼저 나간다. Uber가 다음 과제로 든 카나리 배포다. <code>policy/rollouts.yaml</code>에 <code>accounting@1.4.0: 5%</code>처럼 적으면, <code>dz</code>가 사용자 해시로 자기가 그 비율에 드는지 스스로 계산한다. 서버에 묻지 않는다. 비율을 올리는 것은 CI의 예약 작업이 내는 머지 요청이다(기준은 ④편).</li>
+    <li><strong>점진 배포.</strong> Core와 Always-on의 새 버전은 일부 사용자에게 먼저 나간다. Uber가 다음 과제로 든 카나리 배포다. <code>policy/rollouts.yaml</code>에 <code>data-analyst@2.2.0: 5%</code>처럼 적으면, <code>dz</code>가 사용자 해시로 자기가 그 비율에 드는지 스스로 계산한다. 서버에 묻지 않는다. 비율을 올리는 것은 CI의 예약 작업이 내는 머지 요청이다(기준은 ④편).</li>
     <li><strong>되돌리기.</strong> 발행 후 24시간 동안 오류율이 이전 버전의 2배를 넘으면 CI가 <code>rollouts.yaml</code>에 그 버전을 <code>blocked</code>로 적어 바로 머지하고 저자에게 알린다. <code>dz</code>는 막힌 버전을 건너뛰고 직전 버전을 쓴다. 되돌리는 데에는 사람의 승인을 기다리지 않는다.</li>
     <li><strong>이름이 바뀔 때.</strong> 스킬이 다른 플러그인으로 옮기면 이름의 앞부분이 바뀐다. <code>policy/aliases.yaml</code>에 옛 이름과 새 이름을 1년 동안 남기고, <code>dz</code>는 별칭으로 적힌 설정을 새 이름으로 풀면서 고치라는 안내를 낸다. 지표와 평가 이력은 새 이름으로 이어 붙인다.</li>
-    <li><strong>폐기.</strong> <code>skill.yaml</code>의 <code>status</code>가 <code>deprecated</code>가 되면 find-skills 결과에서 빠지고, 실린 곳에서는 대체 스킬 안내가 나온다. 30일 뒤 <code>retired</code>가 되면 <code>dz</code>가 그 스킬을 풀어 놓지 않는다. 폴더는 저장소에 남아 스펙과 테스트가 보존된다. 은퇴 기준은 ④편.</li>
+    <li><strong>폐기.</strong> <code>skill.yaml</code>의 <code>status</code>가 <code>deprecated</code>가 되면 find-skills 결과에서 빠지고, <code>replaced_by</code>에 적은 대체 스킬이 있으면 <code>dz</code>가 풀어 놓을 때 설명 끝에 "대체: 그 이름"을 붙인다. 30일 뒤 <code>retired</code>가 되면 <code>dz</code>가 그 스킬을 풀어 놓지 않는다. 폴더는 저장소에 남아 스펙과 테스트가 보존된다. 은퇴 기준은 ④편.</li>
 </ul>
 
 <h3>레지스트리 — 카탈로그와 점수</h3>
-<p>스킬 파일의 원본과 배포는 Git이 맡는다. 레지스트리는 그 위의 색인이다. 무엇이 있는지(카탈로그), 얼마나 좋은지(평가와 점수), 얼마나 쓰이는지(지표)를 담고 검색에 답한다. Uber의 그림에서 이 자리에 있는 것이 카탈로그이고, 아홉 가지 원천에서 여섯 시간마다 다시 만든다고 적혀 있다. 이 제안의 레지스트리는 발행할 때마다 플러그인과 스킬의 목록을 갱신하고, 여섯 시간마다 지표와 평가 결과로 품질 점수와 순위를 다시 계산한다. 레지스트리가 서 있지 않아도 설치와 실행은 된다. 검색과 화면만 멈춘다.</p>
+<p>스킬 파일의 원본과 배포는 Git이 맡는다. 레지스트리는 그 위의 색인이다. 무엇이 있는지(카탈로그), 얼마나 좋은지(평가와 점수), 얼마나 쓰이는지(지표)를 담고 검색에 답한다. Uber의 그림에서 이 자리에 있는 것이 카탈로그이고, 아홉 가지 원천에서 여섯 시간마다 다시 만든다고 적혀 있다. 이 제안의 레지스트리는 발행할 때마다 플러그인과 스킬의 목록을 갱신하고, 여섯 시간마다 지표와 평가 결과로 품질 점수를 다시 계산한다. 레지스트리가 서 있지 않아도 설치와 실행은 된다. 검색과 화면만 멈춘다.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>테이블</th><th>주요 열</th><th>용도</th></tr></thead>
     <tbody>
     <tr><td><code>plugin</code></td><td>name(PK), tier, area, description, reviewers, latest_version</td><td>플러그인, 그 분야와 리뷰어</td></tr>
     <tr><td><code>plugin_version</code></td><td>plugin, version, commit_sha, published_at, published_by, approved_by</td><td>버전 이력. 누가 승인했는지 남는다</td></tr>
-    <tr><td><code>skill</code></td><td>name(PK, <code>플러그인:스킬</code>), plugin, owners, status, description, targets, requires, spec_sha, created_at</td><td>스킬의 현재 상태</td></tr>
+    <tr><td><code>skill</code></td><td>name(PK, <code>플러그인:스킬</code>), plugin, owners, team, status, replaced_by, description, targets, disabled_models, requires, spec_sha, created_at</td><td>스킬의 현재 상태</td></tr>
     <tr><td><code>skill_alias</code></td><td>old_name, new_name, expires_at</td><td><code>policy/aliases.yaml</code>의 사본</td></tr>
     <tr><td><code>skill_variant</code></td><td>name, plugin_version, variant(모델 계열 또는 실험 팔), file_path</td><td>모델 계열별 변형과 실험용 변형</td></tr>
-    <tr><td><code>eval_run</code></td><td>name, plugin_version, suite, env(clean|local|nightly), agent, model, pass_rate, cases_total, outcome_score, trajectory_score, ran_at</td><td>평가 결과. 시험한 에이전트와 모델의 기록(모델 카드)도 여기서 나온다</td></tr>
-    <tr><td><code>metric_daily</code></td><td>name, date, 지표 12종</td><td>일 단위 지표(④편). 세 시간마다 다시 쓴다</td></tr>
+    <tr><td><code>eval_run</code></td><td>id, name, plugin_version, suite, env(clean|local|nightly), agent, model, pass_rate, cases_total, outcome_score, trajectory_score, ran_at</td><td>평가 결과. 시험한 에이전트와 모델의 기록(모델 카드)이 여기서 나온다</td></tr>
+    <tr><td><code>eval_case_result</code></td><td>run_id, case_id, passed(세 번 가운데 통과 수), flaky, failed_step, trajectory_uri</td><td>케이스별 결과와 "불안정" 표시. 궤적 파일의 위치</td></tr>
+    <tr><td><code>ablation_run</code></td><td>name, plugin_version, cases, win_rate, ci_low, ci_high, band_low, band_high, verdict(helps | absorbed | harms), borderline, ran_at</td><td>절제 실험의 결과. 졸업과 은퇴가 읽는다</td></tr>
+    <tr><td><code>metric_daily</code></td><td>name, date, 지표 12종의 대표값</td><td>일 단위 지표(④편). 세 시간마다 다시 쓴다</td></tr>
+    <tr><td><code>metric_breakdown</code></td><td>name, date, dimension(version | agent | model | team | co_use | tool), key, value</td><td>버전별, 에이전트별, 팀별, 함께 쓰인 스킬, 도구별로 쪼갠 값</td></tr>
     <tr><td><code>quality_score</code></td><td>name, score, components(JSON), computed_at</td><td>품질 점수와 구성 요소</td></tr>
     <tr><td><code>install</code></td><td>user_hash, plugin, skill, layer, plugin_version, seen_at</td><td><code>config.sync</code> 이벤트에서 온 설치 현황. 설치 지표와 추천에 쓴다</td></tr>
-    <tr><td><code>signal</code></td><td>skill_name, plugin_version, source(merge_request), outcome, comments, iterations, ref, created_at</td><td>사람 신호(④편)</td></tr>
-    <tr><td><code>papercut</code></td><td>id, ref, ref_version, kind, text, signature, blocked, agent, report(JSON), session_id, cluster_id, created_at</td><td>개선 보고(④편)</td></tr>
+    <tr><td><code>signal</code></td><td>name, plugin_version, source(merge_request), outcome, comments, iterations, ref, created_at</td><td>사람 신호(④편)</td></tr>
+    <tr><td><code>papercut</code></td><td>id, ref, ref_version, kind, text, signature, blocked, agent, report(JSON), session_id, user_hash, cluster_id, created_at</td><td>개선 보고(④편)</td></tr>
     <tr><td><code>papercut_cluster</code></td><td>id, ref, kind, signature_norm, count, blocked_ratio, first_seen, last_seen, status(suggested | promoted | fixing | closed | reopened | dismissed), case_id, merge_request</td><td>보고의 묶음과 처리 상태</td></tr>
     </tbody>
 </table>
@@ -218,19 +230,21 @@ plugins: [accounting@^1]</code></pre>
 <table>
     <thead><tr><th>API</th><th>하는 일</th><th>쓰는 곳</th></tr></thead>
     <tbody>
-    <tr><td><code>GET /skills?q=&amp;plugin=&amp;tier=</code></td><td>검색. 관련도, 품질 점수, 맥락을 합친 순위(아래)</td><td>화면</td></tr>
+    <tr><td><code>GET /skills?q=&amp;plugin=&amp;area=&amp;tier=&amp;model=</code></td><td>검색. 관련도, 품질 점수, 맥락을 합친 순위(아래)</td><td>화면</td></tr>
     <tr><td><code>GET /skills/{name}</code></td><td>상세, 버전, 지표, 점수 구성</td><td>화면, 스킬 페이지</td></tr>
     <tr><td><code>POST /search/semantic</code></td><td>요청 문장과 세션의 맥락(모델 계열, 팀, 이미 실린 플러그인)으로 후보 5개</td><td><code>dz skill search</code></td></tr>
-    <tr><td><code>GET /recommend?user=</code></td><td>동료가 쓰는데 내가 안 쓰는 스킬</td><td>화면, find-skills</td></tr>
+    <tr><td><code>GET /recommend?user=</code></td><td>동료가 쓰는데 내가 안 쓰는 스킬</td><td>화면, <code>dz config status</code></td></tr>
     <tr><td><code>GET /plugins/{name}</code></td><td>플러그인에 든 스킬, 버전 이력, README</td><td>화면</td></tr>
     <tr><td><code>POST /publish</code></td><td>플러그인 버전 등록(CI 전용 토큰)</td><td>파이프라인</td></tr>
+    <tr><td><code>POST /evals</code></td><td>평가 결과와 케이스별 결과, 절제 실험 결과 등록(CI 전용 토큰)</td><td>평가 러너</td></tr>
+    <tr><td><code>POST /signals</code></td><td>머지 요청의 결과 등록(웹훅 전용 토큰)</td><td>GitLab 웹훅</td></tr>
     <tr><td><code>POST /papercuts</code></td><td>개선 보고 접수(④편)</td><td><code>dz papercut file</code></td></tr>
     <tr><td><code>GET /papercuts?ref=&amp;q=</code></td><td>같은 문제를 남들이 어떻게 우회했는지 조회</td><td><code>dz papercut search</code></td></tr>
-    <tr><td><code>POST /papercuts/clusters/{id}/promote</code></td><td>묶음을 승격해 케이스 작성과 수정을 시작한다(④편)</td><td>스킬 페이지</td></tr>
+    <tr><td><code>POST /papercuts/clusters/{id}/{promote | merge | split | dismiss}</code></td><td>묶음을 승격해 케이스 작성과 수정을 시작하거나(④편), 합치거나, 나누거나, 해당 없음으로 닫는다. 그 스킬의 소유자만 부를 수 있다</td><td>스킬 페이지</td></tr>
     </tbody>
 </table>
 </div>
-<p>내려받는 API는 없다. 스킬 파일은 언제나 Git에서 온다. 검색 순위는 세 값을 합친다. Uber의 그림은 순위를 스킬의 품질과 세션의 맥락으로 매긴다고 적는다. 먼저 요청 문장과 스킬의 설명·발동 조건 사이의 임베딩 유사도(0~1)로 상위 20개를 뽑는다. <code>status</code>가 active이고 대상 모델에 세션의 모델 계열이 있는 것만 남긴다. 남은 것을 <code>0.55 × 유사도 + 0.35 × 품질 점수 / 100 + 0.10 × 맥락</code>으로 정렬해 다섯 개를 돌려준다. 맥락은 그 스킬의 플러그인이 세션에 이미 실려 있으면 1, 같은 팀이 최근 30일에 쓴 스킬이면 0.5, 아니면 0이다. 유사도가 0.5에 못 미치는 것만 남으면 "후보 없음"으로 답한다. 관련 없는 스킬이 점수만 높아 올라오는 일을 막기 위해서다.</p>
+<p>내려받는 API는 없다. 스킬 파일은 언제나 Git에서 온다. 쓰는 길은 셋으로 나뉜다. 버전, 평가 결과, 사람 신호는 CI와 웹훅의 전용 토큰만 쓸 수 있다. 개선 보고의 접수와 묶음의 승격은 사용자의 SSO 토큰으로 한다. 지표와 설치 현황은 수집기가 API를 거치지 않고 DB에 직접 쓴다. 검색 순위는 세 값을 합친다. Uber의 그림은 순위를 스킬의 품질과 세션의 맥락으로 매긴다고 적는다. 먼저 요청 문장과 스킬의 설명·발동 조건 사이의 임베딩 유사도(0~1)로 상위 20개를 뽑는다. <code>status</code>가 active이고 대상 모델에 세션의 모델 계열이 있는 것만 남긴다. 남은 것을 <code>0.55 × 유사도 + 0.35 × 품질 점수 / 100 + 0.10 × 맥락</code>으로 정렬해 다섯 개를 돌려준다. 맥락은 그 스킬의 플러그인이 세션에 이미 실려 있으면 1, 같은 팀이 최근 30일에 쓴 스킬이면 0.5, 아니면 0이다. 유사도가 0.5에 못 미치는 것만 남으면 "후보 없음"으로 답한다. 관련 없는 스킬이 점수만 높아 올라오는 일을 막기 위해서다.</p>
 
 <h3>설정 배포 — 명령줄 도구 하나와 여섯 계층</h3>
 <p>Uber는 여러 에이전트를 함께 지원하는 것을 전략으로 삼는다. 사람마다 일에 맞는 에이전트를 고를 수 있어 기회이지만, 에이전트마다 스킬을 정의하고 설치하는 방식이 달라 과제이기도 하다. 그 차이를 받는 것이 명령줄 도구 aifx다. 처음에는 에이전트를 종류별로 띄우고 설정을 저장하는 도구였고, 여기에 스킬 관리, MCP 호출, 관측, 고급 설정이 더해졌다. 사람이든 에이전트든 <code>aifx plugin add data-analyst</code>로 플러그인을, <code>aifx skill add analyze</code>로 스킬 하나를 설치한다. aifx는 그 선택을 설정 파일 하나에 적어 두고 다음에 뜨는 어느 에이전트에나 적용한다. Claude Code, Codex, OpenCode를 오가는 엔지니어가 같은 스킬을 그대로 쓴다.</p>
@@ -273,26 +287,27 @@ plugins: [accounting@^1]</code></pre>
 </svg>
 <div class="d-cap">Uber의 aifx가 맡는 자리를 이 제안의 <code>dz</code>로 옮겨 그렸다.</div>
 </div>
-<p><code>dz</code>의 명령은 열세 개다. 표는 접어 두었다. 아래 줄을 누르면 펼쳐진다.</p>
+<p><code>dz</code>의 명령은 열네 줄이다. 표는 접어 두었다. 아래 줄을 누르면 펼쳐진다.</p>
 <details class="tbl-fold">
-<summary>dz 명령 <span class="tf-n">13행</span></summary>
+<summary>dz 명령 <span class="tf-n">14행</span></summary>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>명령</th><th>하는 일</th></tr></thead>
     <tbody>
     <tr><td><code>dz auth login</code></td><td>사내 SSO에 로그인한다. 이 토큰을 에이전트, 스킬의 스크립트, 도구 호출이 함께 쓴다</td></tr>
     <tr><td><code>dz agent run [에이전트] [-- 옵션]</code></td><td>여섯 계층을 합쳐 플러그인을 풀어 놓고 에이전트를 띄운다(아래 일곱 단계). <code>--</code> 뒤의 옵션은 에이전트에 그대로 넘긴다</td></tr>
-    <tr><td><code>dz plugin add &lt;플러그인&gt; [--layer user|repo|local]</code></td><td>플러그인을 고른 계층의 설정 파일에 더한다. 기본은 사용자 계층</td></tr>
+    <tr><td><code>dz plugin add &lt;플러그인&gt; [--layer user|repo|dir|local]</code></td><td>플러그인을 고른 계층의 설정 파일에 더한다. 기본은 사용자 계층이고, <code>dir</code>은 지금 폴더의 <code>.ai/config.yaml</code>이다</td></tr>
     <tr><td><code>dz plugin remove &lt;플러그인&gt; [--layer …]</code></td><td>그 계층의 설정 파일에서 뺀다. 자기가 더한 것만 뺄 수 있고, 앞 계층이 넣은 것은 그대로 남는다</td></tr>
     <tr><td><code>dz skill add &lt;플러그인&gt;:&lt;스킬&gt; [--layer …]</code></td><td>플러그인 전체가 아니라 스킬 하나만 더한다. <code>dz skill remove</code>가 짝이다</td></tr>
     <tr><td><code>dz skill search "&lt;요청&gt;" [--limit 5]</code></td><td>레지스트리에서 요청에 맞는 후보를 찾는다. find-skills가 쓴다</td></tr>
     <tr><td><code>dz skill fetch &lt;플러그인&gt;:&lt;스킬&gt;</code></td><td>설치하지 않고 세션 캐시에 받아 SKILL.md의 경로를 돌려준다</td></tr>
     <tr><td><code>dz sync [--view &lt;폴더&gt;] [--plugins …] [--ref &lt;커밋&gt;]</code></td><td>에이전트를 띄우지 않고 병합과 풀어 놓기만 한다. CI, 평가 러너, 백그라운드 에이전트 같은 호스팅 에이전트가 쓴다. <code>--plugins</code>와 <code>--ref</code>를 주면 계층을 건너뛰고, 고른 플러그인과 Always-on 플러그인만 그 커밋에서 푼다</td></tr>
     <tr><td><code>dz config explain &lt;스킬&gt;</code></td><td>그 스킬이 어느 계층에서 어떤 플러그인으로 들어왔는지 보여 준다</td></tr>
-    <tr><td><code>dz config status</code></td><td>실린 플러그인과 스킬 수, 항상 실리는 토큰 수, 사본을 마지막으로 받은 때, 레지스트리와 게이트웨이의 연결 상태</td></tr>
+    <tr><td><code>dz config status</code></td><td>실린 플러그인과 스킬 수, 항상 실리는 토큰 수, 사본을 마지막으로 받은 때, 레지스트리와 게이트웨이의 연결 상태, 추천 스킬 세 개</td></tr>
     <tr><td><code>dz mcp list | describe | call</code></td><td>게이트웨이를 거쳐 사내 도구를 부른다(④편의 Code Mode)</td></tr>
-    <tr><td><code>dz papercut file | search</code></td><td>개선 보고를 내고, 같은 문제의 우회법을 찾는다(④편)</td></tr>
-    <tr><td><code>dz hook &lt;이벤트&gt;</code></td><td>에이전트의 훅이 부른다. 이벤트 한 줄을 적고 바로 끝난다(④편)</td></tr>
+    <tr><td><code>dz papercut file | search | share</code></td><td>개선 보고를 내고, 같은 문제의 우회법을 찾고, 내 세션을 테스트 케이스로 내는 데 동의한다(④편)</td></tr>
+    <tr><td><code>dz replay review</code></td><td>팀이 재생 표본 수집을 켰을 때, 내 컴퓨터에 모인 실행을 보여 주고 고른 것만 올린다(④편)</td></tr>
+    <tr><td><code>dz hook &lt;이벤트&gt;</code></td><td>에이전트의 훅이 부른다. 이벤트 한 줄을 적고 바로 끝난다. <code>session-start</code>는 세션 ID를 다른 <code>dz</code> 명령에 넘긴다(④편)</td></tr>
     </tbody>
 </table>
 </div>
@@ -335,8 +350,8 @@ plugins: [accounting@^1]</code></pre>
     <tbody>
     <tr><td>1. 회사</td><td>스킬 저장소의 <code>layers/company.yaml</code>과, 사용자의 역할에 맞는 <code>layers/personas/&lt;역할&gt;.yaml</code>. 로컬 사본에서 읽는다. 역할은 SSO의 직무 정보로 정한다</td><td>플랫폼 팀</td></tr>
     <tr><td>2. 팀·프로그램</td><td><code>layers/teams/&lt;팀&gt;.yaml</code>. 로컬 사본에서 읽는다. 어느 팀인지는 SSO의 소속 정보로 정한다</td><td>팀이 지정한 사람</td></tr>
-    <tr><td>3. 저장소</td><td><code>&lt;저장소&gt;/.ai/config.yaml</code>(커밋한다)</td><td>저장소 관리자</td></tr>
-    <tr><td>4. 작업 폴더</td><td>현재 폴더에서 저장소 루트까지 올라가며 만나는 <code>.ai/config.yaml</code></td><td>하위 프로젝트 담당</td></tr>
+    <tr><td>3. 저장소</td><td>저장소 루트의 <code>.ai/config.yaml</code>(커밋한다)</td><td>저장소 관리자</td></tr>
+    <tr><td>4. 작업 폴더</td><td>루트 아래에서 현재 폴더까지 내려오며 만나는 <code>.ai/config.yaml</code>. 루트에 가까운 것부터 적용한다</td><td>하위 프로젝트 담당</td></tr>
     <tr><td>5. 사용자</td><td><code>~/.ai/config.yaml</code>. <code>dz plugin add</code>가 기본으로 고치는 파일이다</td><td>본인</td></tr>
     <tr><td>6. 로컬</td><td><code>&lt;저장소&gt;/.ai/config.local.yaml</code>(커밋하지 않는다). 실험용이다</td><td>본인</td></tr>
     </tbody>
@@ -371,19 +386,19 @@ company   + 3 plugins  pull-request, code-review, platform  (always-on)
 team      + 1 plugin   accounting@1.3.2  (4 skills)
 repo      + 1 skill    infra:deploy-checklist  (infra@2.4.0)
 user      + 1 skill    docs:release-notes  (docs@1.0.4)
-→ 7 plugins · 32 skills for claude-code · 약 3,100 tokens always loaded · starting claude…
+→ 5 plugins + 2 single skills · 32 skills for claude-code · 약 3,100 tokens always loaded · starting claude…
 
 $ dz config explain accounting:closing-open-items
 team     added    layers/teams/accounting-dev.yaml   plugin accounting@^1 → 1.3.2</code></pre>
 <p><code>dz agent run</code>이 하는 일은 일곱 단계다.</p>
 <ol>
-    <li>로컬 사본을 확인한다. <code>~/.ai/marketplace/</code>가 스킬 저장소의 사본이다. 없으면 처음 한 번 받는다(파일 내용은 필요할 때만 받는 부분 복제). 마지막으로 받은 지 한 시간이 넘었으면 백그라운드에서 새로 받고, 이번 실행은 지금 있는 사본으로 간다. Git 서버에 닿지 않아도 멈추지 않는다.</li>
+    <li>로컬 사본을 확인한다. <code>~/.ai/marketplace/</code>가 스킬 저장소의 사본이다. 없으면 처음 한 번 받는다(파일 내용은 필요할 때만 받는 부분 복제). 마지막으로 받은 지 한 시간이 넘었으면 백그라운드에서 새로 받고, 이번 실행은 지금 있는 사본으로 간다. 새로 받을 때는 지난 병합 결과에 든 플러그인의 새 버전 파일까지 함께 받아 둔다. Git 서버에 닿지 않아도 멈추지 않는다. 풀어야 할 버전의 파일이 사본에 없으면 지난 잠금 파일의 버전으로 띄우고 그렇게 했다고 알린다.</li>
     <li>여섯 계층의 파일을 읽는다. 1·2계층은 사본의 <code>layers/</code>에서, 나머지는 저장소와 홈 폴더에서 읽는다.</li>
     <li>R1~R3으로 합쳐 플러그인·스킬 목록과 설정값을 만든다. 버전 범위를 사본의 태그(<code>&lt;플러그인&gt;@&lt;버전&gt;</code>)로 풀고, <code>policy/rollouts.yaml</code>로 점진 배포 중인 버전을 받을지와 막힌 버전을 정하고, 실험의 팔(④편)과 모델 계열에 따라 변형을 정한다.</li>
-    <li>풀어 놓는다. 플러그인마다 태그의 커밋에서 파일을 꺼내 <code>~/.ai/store/&lt;플러그인&gt;@&lt;버전&gt;/</code>에 둔다. 이미 있으면 건너뛴다. <code>spec.md</code>, <code>tests/</code>, <code>variants/</code>, 은퇴한 스킬은 빼고, SKILL.md는 고른 변형으로 놓고, <code>requires.packages</code>의 코드 모드 패키지를 함께 넣는다. 그다음 이번 실행의 보기 폴더 <code>~/.ai/views/&lt;맥락 해시&gt;/&lt;플러그인&gt;/</code>를 만든다. 플러그인 전체가 들어왔으면 전체를, 스킬 하나만 들어왔으면 그 스킬만 복사한다. 맥락 해시는 병합 결과의 해시라 같은 결과면 다시 만들지 않는다.</li>
+    <li>풀어 놓는다. 플러그인마다 태그의 커밋에서 파일을 꺼내 <code>~/.ai/store/&lt;플러그인&gt;@&lt;버전&gt;/</code>에 둔다. 이미 있으면 건너뛴다. <code>spec.md</code>와 <code>tests/</code>는 빼고, <code>requires.packages</code>의 코드 모드 패키지를 플러그인의 <code>packages/</code>에 함께 넣는다. 변형은 여기서 고르지 않고 그대로 둔다. 그다음 이번 실행의 보기 폴더 <code>~/.ai/views/&lt;맥락 해시&gt;/&lt;플러그인&gt;/</code>를 만든다. 플러그인 전체가 들어왔으면 전체를, 스킬 하나만 들어왔으면 그 스킬만 복사한다. SKILL.md는 고른 변형으로 놓고, 은퇴했거나 지금 모델 계열이 <code>disabled_models</code>에 있는 스킬은 뺀다. 맥락 해시는 병합 결과와 고른 변형의 해시라 같은 결과면 다시 만들지 않는다.</li>
     <li>어댑터가 보기 폴더를 그 에이전트가 읽는 꼴로 마무리한다. Claude Code라면 플러그인마다 <code>.claude-plugin/plugin.json</code>(이름과 버전)을 쓴다.</li>
-    <li>결과를 <code>~/.ai/state/lock.json</code>에 적고(플러그인, 버전, 커밋, 스킬, 들어온 계층, 변형) <code>config.sync</code> 이벤트를 적는다. <code>dz sync</code>는 여기서 멈추고 보기 폴더의 경로를 출력한다.</li>
-    <li>어댑터가 에이전트를 띄운다. Claude Code라면 보기 폴더의 플러그인마다 <code>--plugin-dir</code>를 붙여 실행한다.</li>
+    <li>결과를 <code>~/.ai/state/locks/&lt;맥락 해시&gt;.json</code>에 적고(플러그인, 버전, 커밋, 스킬, 들어온 계층, 변형) <code>config.sync</code> 이벤트를 적는다. <code>dz sync</code>는 여기서 멈추고 보기 폴더의 경로를 출력한다.</li>
+    <li>어댑터가 에이전트를 띄우고 이벤트 전송기를 함께 띄운다. Claude Code라면 보기 폴더의 플러그인마다 <code>--plugin-dir</code>를 붙이고, 허용된 MCP 서버가 있으면 <code>policy/mcp-servers.yaml</code>의 정의를 <code>--mcp-config</code>로 넘긴다.</li>
 </ol>
 <pre><code># 7단계에서 dz 가 실행하는 명령 (Claude Code)
 claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
@@ -398,7 +413,8 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
     └── closing-open-items/         # /accounting:closing-open-items 로 불린다
         ├── SKILL.md                # 모델 계열에 맞는 변형
         ├── scripts/
-        └── references/</code></pre>
+        └── references/
+# requires.packages 가 있으면 accounting/packages/&lt;이름&gt;/ 이 더 있다</code></pre>
 <p>Claude Code는 플러그인을 <code>.claude-plugin/plugin.json</code>과 <code>skills/&lt;이름&gt;/SKILL.md</code>로 읽고, 플러그인의 스킬을 <code>/플러그인:스킬</code>로 부른다. <code>--plugin-dir</code>는 폴더의 플러그인을 그 세션에만 싣는 옵션이고 여러 번 쓸 수 있다. 그래서 <code>dz</code>는 사용자의 설정 파일을 고치지 않고, 저장소를 벗어나면 그 저장소의 플러그인이 따라오지 않는다. 계측 훅은 <code>platform</code> 플러그인의 <code>hooks/hooks.json</code>에 있다. 회사 계층의 보안 설정과 계측 환경 변수는 조직이 배포하는 관리 설정으로 내려 사용자가 바꿀 수 없게 한다. <code>dz</code>를 거치지 않고 띄운 에이전트에는 사내 스킬이 실리지 않으므로, 설치 스크립트가 <code>claude</code>를 <code>dz agent run claude</code>로 잇는 셸 별칭을 건다.</p>
 <p>에이전트마다 스킬을 읽는 꼴과 띄우는 방법이 다르다. 그 차이는 저장소의 <code>adapters/</code>가 흡수한다. 어댑터 하나는 5단계와 7단계, 곧 "보기 폴더를 그 에이전트의 꼴로 마무리한다"와 "그 폴더를 실어 에이전트를 띄운다"를 구현한다. 훅이 없는 에이전트의 어댑터는 계측을 다른 길로 채운다(④편). 처음에는 Claude Code 어댑터 하나로 시작한다.</p>
 <p>Uber의 그림은 저장소 하나가 세 갈래로 스킬을 대는 모습이다. 첫째, aifx가 노트북의 에이전트와 호스팅 에이전트에 스킬을 싣는다. 호스팅 에이전트로는 백그라운드 코딩 에이전트 Minion, 자동 코드 유지보수 Fawkes, AI 코드 리뷰 uReview가 적혀 있다. 둘째, main에 머지할 때마다 도는 게이트웨이 동기화가 채팅과 웹의 에이전트에 스킬을 댄다. 셋째, 아홉 원천에서 여섯 시간마다 다시 만드는 카탈로그가 세션 안의 스킬 검색에 쓰인다. 반대 방향으로는 훅의 사용 계측, 평가 결과, 에이전트가 낸 개선 보고, 수정 풀 리퀘스트가 스킬의 소유자에게 돌아간다. 이 제안의 세 갈래는 아래와 같다.</p>
@@ -438,7 +454,7 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
 </svg>
 <div class="d-cap">Uber의 그림 7을 이 제안의 구성요소로 옮겨 그렸다.</div>
 </div>
-<p>셋째 갈래는 처음에는 만들지 않는다. 파일 시스템이 없는 채팅·웹 에이전트를 붙일 때, 발행 단계가 풀어 놓은 플러그인을 게이트웨이에 올리고 그 에이전트의 어댑터가 게이트웨이에서 읽게 한다.</p>
+<p>도식 맨 아래의 게이트웨이 동기화는 처음에는 만들지 않는다. 파일 시스템이 없는 채팅·웹 에이전트를 붙일 때, 발행 단계가 풀어 놓은 플러그인을 도구 게이트웨이(C-11)에 올리고 그 에이전트의 어댑터가 게이트웨이에서 읽게 한다. 그때 게이트웨이에 스킬 파일을 내주는 읽기 API를 더한다.</p>
 
 
 <h3>find-skills — 스킬을 찾아 주는 스킬</h3>
@@ -474,9 +490,9 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
 <p>find-skills의 SKILL.md는 짧다. 핵심은 <code>dz skill search "&lt;요청&gt;"</code> 한 줄이고, 불리자마자 이 명령이 돌아 결과를 함께 싣는다(④편의 "로드 시 실행" 패턴). 후보를 고르는 기준은 스펙에 적는다. 설명이 요청과 맞는가, 대상 모델에 내 모델이 있는가, 점수가 가장 높은가.</p>
 
 <h3>품질 점수</h3>
-<p>Uber는 평가 결과와 실행 횟수로 모든 스킬의 품질 점수를 미리 계산해 둔다. find-skills가 그때그때 계산하지 않고 순위만 읽게 하기 위해서다. 구체적인 식은 공개되지 않았으므로 아래는 이 위키의 제안이다.</p>
-<pre><code>quality = 100 × ( 0.35 × eval          # 최근 평가 통과율(0~1). 평가가 없으면 0.3
-                + 0.20 × trajectory    # 궤적 점수 평균(0~1). 없으면 0.3
+<p>Uber는 평가와 실행 횟수로 스킬을 분류하고 순위를 매겨 품질 점수를 만든다. 이 제안은 그 점수를 미리 계산해 둔다. find-skills가 그때그때 계산하지 않고 순위만 읽게 하기 위해서다. Uber의 식은 공개되지 않았으므로 아래는 이 위키의 제안이다.</p>
+<pre><code>quality = 100 × ( 0.35 × eval          # 최근 야간 평가의 통과율(0~1)
+                + 0.20 × trajectory    # 궤적 점수 평균(0~1). replay 케이스가 없으면 0.3
                 + 0.20 × retention     # 28일 가운데 3일 이상 쓴 사용자의 비율(0~1)
                 + 0.15 × usage         # log10(최근 30일 사용자 수) / 3, 상한 1
                 + 0.10 × (1 − error) ) # 최근 30일 오류율
@@ -489,7 +505,7 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
     <tbody>
     <tr><td>평가 비중이 가장 크다</td><td>많이 쓰인다고 좋은 스킬은 아니다. 측정된 정확성이 먼저다</td></tr>
     <tr><td>사용자 수에 로그를 씌운다</td><td>전사 스킬이 팀 스킬을 순위에서 밀어내지 않게 한다</td></tr>
-    <tr><td>평가가 없으면 0.3</td><td>0으로 두면 새 스킬이 영영 노출되지 않는다. 낮게 시작해 평가를 붙이면 오른다</td></tr>
+    <tr><td>replay 케이스가 없으면 궤적은 0.3</td><td>새 스킬에는 실제 요청이 아직 없다. 0으로 두면 순위에서 영영 밀린다. 낮게 시작해 실제 요청을 케이스로 붙이면 오른다</td></tr>
     <tr><td>여섯 시간마다 미리 계산</td><td>검색 시점의 지연과 비용을 없앤다. 점수의 구성 요소를 함께 저장해 화면에서 왜 그 점수인지 보여 준다</td></tr>
     <tr><td>가중치는 설정 파일</td><td>운영하며 조정한다. 바꿀 때는 상위 50개의 순위 변화를 먼저 본다</td></tr>
     </tbody>
@@ -506,9 +522,9 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
     <thead><tr><th>화면</th><th>보여 주는 것</th></tr></thead>
     <tbody>
     <tr><td>목록</td><td>검색창, 분야·티어·대상 모델 필터, 품질 점수 순 카드(이름, 설명, 점수, 최근 30일 사용자, 티어)</td></tr>
-    <tr><td>상세</td><td>설명, 스펙 요약(발동 조건, 금지 동작), 점수 구성, 지표 12종 추이, 평가 통과율, 버전 이력과 승인자, 설치 명령</td></tr>
+    <tr><td>상세(스킬 페이지)</td><td>②편의 스킬 페이지와 같은 화면이다. 타일 여섯, 설명, 스펙 요약(발동 조건, 금지 동작), 점수 구성, 지표 12종 추이, 평가 통과율과 모델 카드, 버전 이력과 승인자, 설치 명령. 소유자에게는 워크플로와 개선 보고의 묶음, 승격 버튼이 더 보인다</td></tr>
     <tr><td>내 스킬</td><td>내가 소유한 스킬의 지표, 들어온 개선 보고, 기준 미달 경고</td></tr>
-    <tr><td>내 설정</td><td>여섯 계층의 병합 결과, 항상 실리는 토큰 수, 추천</td></tr>
+    <tr><td>내 설정</td><td>내 최근 <code>config.sync</code>에서 온 병합 결과(계층 포함), 항상 실리는 토큰 수, 추천</td></tr>
     <tr><td>빈 검색 목록</td><td>find-skills가 후보를 못 찾은 요청의 집계. 만들 스킬의 후보</td></tr>
     </tbody>
 </table>
@@ -518,14 +534,14 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
 <ul>
     <li><strong>스킬은 에이전트의 권한으로 돈다.</strong> 스킬이 사내 시스템에 닿는 길은 도구 게이트웨이(<a href="#!asp-evals">④편</a>) 하나로 좁힌다. 스크립트가 자격 증명을 직접 다루지 못하게 한다(②편의 스크립트 계약).</li>
     <li><strong>쓰기 동작은 스펙에 적는다.</strong> 스펙의 "금지" 칸이 비어 있거나 쓰기 동작이 있는 스킬은 Core 이상으로 승격할 때 플랫폼 팀이 따로 본다.</li>
-    <li><strong>발행 토큰은 CI만 가진다.</strong> 사람은 레지스트리에 직접 쓸 수 없다. 모든 버전에 커밋과 승인자가 남는다.</li>
+    <li><strong>발행 토큰은 CI만 가진다.</strong> 사람은 버전과 평가 결과를 레지스트리에 직접 쓸 수 없다. 사람이 쓰는 것은 개선 보고와 묶음의 승격뿐이다. 모든 버전에 커밋과 승인자가 남는다.</li>
     <li><strong>프로젝트 설정이 위험한 기능을 켜지 못하게 한다.</strong> 저장소 계층은 스킬을 더할 수 있지만 권한 모드나 게이트웨이 우회는 바꿀 수 없다. 남의 저장소를 받았다고 내 에이전트의 권한이 넓어지면 안 된다.</li>
     <li><strong>스킬이 도구 서버를 들여오지 못하게 한다.</strong> Uber는 스킬과 플러그인 안의 <code>.mcp.json</code>(도구 서버를 설치하는 파일)을 막는다. 이 제안도 린트 P-05로 막고, 도구는 게이트웨이를 거쳐서만 부른다.</li>
-    <li><strong>훅을 싣는 플러그인은 하나뿐이다.</strong> Claude Code의 플러그인은 훅도 실을 수 있다. 훅은 세션의 모든 도구 호출에 끼어들 수 있으므로, Always-on의 <code>platform</code> 플러그인만 싣게 하고 나머지는 발행 파이프라인의 보안 단계가 막는다.</li>
+    <li><strong>훅을 싣는 플러그인은 하나뿐이다.</strong> Claude Code의 플러그인은 훅도 실을 수 있다. 훅은 세션의 모든 도구 호출에 끼어들 수 있으므로, Always-on의 <code>platform</code> 플러그인만 싣게 하고 나머지는 발행 파이프라인의 보안 단계가 막는다. 관리 설정이 거는 훅(④편의 <code>PreSkillShellCommand</code>)은 플랫폼 팀이 직접 내리는 별도의 길이다.</li>
 </ul>
 
 <h3>사실검증 노트</h3>
 <p class="scn-sub">Uber에 관한 서술은 Uber Engineering 블로그 <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>(2026년 11월 23일)의 본문과 그림을 2026년 12월 2일(KST)에 직접 읽고 옮겼다. 본문에 있는 것은 이렇다. Git 저장소 한 곳, 세 티어와 졸업, Domain의 리뷰어 지정과 동료 1인 승인, Core의 플랫폼 팀 리뷰, Always-on 약 100개와 그 범위, 플러그인이라는 단위, aifx의 역할과 두 설치 명령, 여섯 계층과 "뒤 계층은 더하기만 한다", 페르소나, 세 갈래 공급, find-skills와 품질 점수, 컨텍스트 그래프 질문, 클린룸이 잡아낸 노트북 의존, <code>.mcp.json</code> 차단, 추천과 작업 라우터 계획. 그림에서 읽은 것은 이렇다. 티어별 규모(플러그인 8개와 약 100개, 150개 이상 플러그인에 700개 가까이, 120개 이상 분야에 4,600개 이상), 플러그인 폴더의 구성과 "버전은 플러그인마다", 풀 리퀘스트에서 머지까지의 네 걸음과 CI가 보는 것(이름, 설명, 메타데이터), aifx가 주는 네 가지와 <code>agent run</code>·<code>mcp call</code> 명령, 계층별 파일의 자리, 컴퓨터마다 두는 마켓플레이스 사본, 머지마다 도는 게이트웨이 동기화, 아홉 원천에서 여섯 시간마다 다시 만드는 카탈로그, find-skills의 다섯 걸음과 순위의 두 기준.</p>
-<p class="scn-sub">처음 판은 원문을 열지 못한 채 썼고, 이번에 원문과 달랐던 곳을 고쳤다. 병합 규칙은 "사유를 적으면 위 계층의 스킬을 끌 수 있다"에서 더하기만 허용하는 것으로, 버전은 스킬마다에서 플러그인마다로, 배포는 레지스트리에서 묶음을 내려받는 방식에서 Git 사본에서 꺼내는 방식으로, 도구 호출은 시스템별 하위 명령에서 <code>mcp call</code> 하나로 바꿨다. Uber와 일부러 다르게 둔 곳도 있다. Uber의 Domain 발행은 메타데이터 검사와 승인 한 번인데, 이 제안은 그 사이에 보안 검사와 클린 평가를 넣었다.</p>
-<p class="scn-sub">Claude Code에 관한 서술(플러그인의 <code>.claude-plugin/plugin.json</code>과 <code>skills/</code> 구조, <code>/플러그인:스킬</code>이라는 이름, 플러그인이 훅을 실을 수 있다는 점, <code>--plugin-dir</code>를 여러 번 쓸 수 있다는 점)은 2026년 12월 2일 Anthropic의 Claude Code 공식 문서에서 확인했다. <strong>티어별 기준 수치, 저장소의 폴더 이름과 OWNERS.yaml, 파이프라인 다섯 단계와 목표 시간, 클린 컨테이너 사양, 버전을 올리는 규칙과 rollouts·aliases 파일, 데이터 모델과 API, <code>dz</code>의 명령과 일곱 단계, 보기 폴더, 계층별 파일 위치, 병합 규칙 R1~R6, 검색 순위 식, 품질 점수 식과 가중치, 추천 계산, 화면 구성은 모두 이 위키의 제안이다.</strong> 화면 시안의 스킬 이름과 숫자는 설명용 예시다.</p>
+<p class="scn-sub">처음 판은 원문을 열지 못한 채 썼고, 이번에 원문과 달랐던 곳을 고쳤다. 병합 규칙은 "사유를 적으면 위 계층의 스킬을 끌 수 있다"에서 더하기만 허용하는 것으로, 버전은 스킬마다에서 플러그인마다로, 배포는 레지스트리에서 묶음을 내려받는 방식에서 Git 사본에서 꺼내는 방식으로, 도구 호출은 시스템별 하위 명령에서 <code>mcp call</code> 하나로 바꿨다. Uber와 일부러 다르게 둔 곳도 있다. Uber의 그림 4에서 Domain 발행은 메타데이터 검사와 승인 한 번으로 그려지는데, 이 제안은 그 사이에 보안 검사와 클린 평가를 넣었다. 판정 규칙이나 품질 점수를 미리 계산해 두는 방식처럼 원문에 없는 부분은 본문에서 이 제안의 것이라고 밝혔다.</p>
+<p class="scn-sub">Claude Code에 관한 서술(플러그인의 <code>.claude-plugin/plugin.json</code>과 <code>skills/</code> 구조, <code>/플러그인:스킬</code>이라는 이름, 플러그인이 훅을 실을 수 있다는 점, <code>--plugin-dir</code>를 여러 번 쓸 수 있다는 점, <code>--mcp-config</code>)은 2026년 12월 2일 Anthropic의 Claude Code 공식 문서에서 확인했다. <strong>티어별 기준 수치, 저장소의 폴더 이름과 OWNERS.yaml, 파이프라인 다섯 단계와 목표 시간, 클린 컨테이너 사양, 버전을 올리는 규칙과 rollouts·aliases 파일, 데이터 모델과 API, <code>dz</code>의 명령과 일곱 단계, 보기 폴더, 계층별 파일 위치, 병합 규칙 R1~R6, 검색 순위 식, 품질 점수 식과 가중치, 추천 계산, 화면 구성은 모두 이 위키의 제안이다.</strong> 화면 시안의 스킬 이름과 숫자는 설명용 예시다.</p>
 
