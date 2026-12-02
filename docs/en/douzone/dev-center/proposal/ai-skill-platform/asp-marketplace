@@ -2,32 +2,34 @@
 
 <h3>Summary in three lines</h3>
 <ul>
-    <li>Skills live in one repository and are split into <strong>three tiers</strong>. Domain is where teams publish on their own, Core is where the platform team sees every change, and Always-on is switched on for everyone. The quality bar rises toward the top.</li>
-    <li>The path to publishing is kept short. A skill is published with <strong>one approval from a domain peer plus automated checks</strong>, without waiting for a central department. The automated checks include a step that runs the skill in a clean environment with nothing installed.</li>
-    <li>The path to using a skill is kept short too. <strong>Six layers of configuration</strong> are merged and installed in one go, and <strong>find-skills</strong>, a skill that finds skills, picks candidates using a precomputed quality score.</li>
+    <li>Skills are gathered in one Git repository and split into <strong>three tiers</strong>. Domain is where teams publish on their own, Core is where the platform team sees every change, and Always-on is switched on for everyone. Skills are packaged in plugins (bundles of skills), and the version belongs to the plugin. Expectations for quality and efficiency rise as a skill graduates through the tiers.</li>
+    <li>The path to publishing is kept short. A skill is published with <strong>one approval from an area peer plus automated checks</strong>, without waiting for approval from a central department. The automated checks include a step that runs the skill in a clean environment with nothing installed.</li>
+    <li>The path to using a skill is kept short too. <strong>One command-line tool</strong> merges six layers of configuration from the copy of the repository kept on each machine and loads the same skills into any agent. Later layers only add and never remove. <strong>find-skills</strong>, a skill that finds skills, picks candidates using a precomputed quality score and the session's context.</li>
 </ul>
-<p>This document covers components C-01 and C-04 to C-08 and traceability rows U-02 to U-12 from <a href="#!asp-overview">Part ①</a>. The standard for writing skills is in <a href="#!asp-authoring">Part ②</a>, and evals and telemetry are in <a href="#!asp-evals">Part ④</a>.</p>
+<p>This document covers components C-01 and C-04 to C-08 and traceability rows U-03 to U-16, U-26, U-44 and U-46 from <a href="#!asp-overview">Part ①</a>. The standard for writing skills is in <a href="#!asp-authoring">Part ②</a>, and evals and telemetry are in <a href="#!asp-evals">Part ④</a>.</p>
 
 <figure class="doc-img">
     <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-marketplace/marketplace.webp" width="1440" height="756"
-         alt="Mock-up of the marketplace screen. Filters for domain, tier and target model on the left, a list of skill cards with quality scores in the middle, and on the right the selected skill's quality score breakdown, its metrics for the last 30 days and the install command">
+         alt="Mock-up of the marketplace screen. Filters for area, tier and target model on the left, a list of skill cards with quality scores in the middle, and on the right the selected skill's quality score breakdown, its metrics for the last 30 days and the install command">
     <figcaption>Mock-up of the marketplace screen. This wiki drew it to explain the design, and the skill names and numbers are examples.</figcaption>
 </figure>
 
 <h3>Three tiers</h3>
+<p>The goal is to make it easy for teams to write skills while still giving everyone a well-chosen set of skills by default. So the marketplace is split into three tiers, and the expectations for quality and efficiency rise as a skill graduates. A graduation review runs evals and goes through a checklist for quality and usefulness. In Domain, any team can open its own area and list its reviewers. Core holds widely used skills, which one team recommends, tests and maintains. Always-on holds broadly useful skills that cover work such as pull requests, code review, tool access, data analysis and chat.</p>
+<p>The numbers Uber has published help give a sense of scale. Always-on has 8 plugins with about 100 skills, Core has close to 700 skills in more than 150 plugins, and Domain has more than 4,600 skills across more than 120 areas.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 270" role="img" aria-label="Structure of the three tiers. Domain at the bottom is published by teams themselves and approved by one domain peer. Core in the middle holds skills shared by several domains, and the platform team reviews every change. Always-on at the top is on by default for everyone and holds about 100 skills. Toward the top the number of skills falls and the quality bar rises">
+<svg viewBox="0 0 720 270" role="img" aria-label="Structure of the three tiers. Domain at the bottom is published by teams themselves and approved by one area peer. Core in the middle holds skills shared by several areas, and the platform team reviews every change. Always-on at the top is on by default for everyone and holds about 100 skills. Toward the top the number of skills falls and the quality bar rises">
     <text class="d-label" x="360" y="24" text-anchor="middle">Three tiers — fewer skills and a higher bar toward the top</text>
     <rect class="d-box accent" x="230" y="44" width="260" height="56" rx="10"/>
     <text class="d-label sm" x="360" y="68" text-anchor="middle">Always-on</text>
     <text class="d-sub" x="360" y="88" text-anchor="middle">On by default for everyone</text>
     <rect class="d-box" x="140" y="110" width="440" height="56" rx="10"/>
     <text class="d-label sm" x="360" y="134" text-anchor="middle">Core</text>
-    <text class="d-sub" x="360" y="154" text-anchor="middle">Shared across domains · platform team reviews every change</text>
+    <text class="d-sub" x="360" y="154" text-anchor="middle">Shared across areas · platform team reviews every change</text>
     <rect class="d-box soft" x="40" y="176" width="640" height="56" rx="10"/>
     <text class="d-label sm" x="360" y="200" text-anchor="middle">Domain</text>
     <text class="d-sub" x="360" y="220" text-anchor="middle">Teams publish themselves · one peer approval + CI · no central approval</text>
-    <text class="d-sub" x="360" y="258" text-anchor="middle">Uber keeps about 100 in Always-on, so new hires use them from the first agent launch</text>
+    <text class="d-sub" x="360" y="258" text-anchor="middle">New hires use Always-on from the first time they start an agent (Uber has about 100)</text>
 </svg>
 </div>
 <div class="tbl-wrap">
@@ -35,9 +37,9 @@
     <thead><tr><th>Criterion</th><th>Domain</th><th>Core</th><th>Always-on</th></tr></thead>
     <tbody>
     <tr><td>Who publishes</td><td>Anyone</td><td>Promotion from Domain</td><td>Promotion from Core</td></tr>
-    <tr><td>Change approval</td><td>1 domain reviewer</td><td>1 platform team member + 1 domain reviewer</td><td>2 platform team members</td></tr>
-    <tr><td>Lint</td><td>Passes blocking rules</td><td>Passes blocking + advisory rules</td><td>Passes blocking + advisory rules</td></tr>
-    <tr><td>Eval suite</td><td>5 or more cases, pass rate 70% or higher</td><td>20 or more cases, pass rate 70–90%, trajectory grading included</td><td>50 or more cases + ablation experiment win rate 60% or higher</td></tr>
+    <tr><td>Change approval</td><td>1 area reviewer</td><td>1 platform team member + 1 reviewer of that plugin</td><td>2 platform team members</td></tr>
+    <tr><td>Lint</td><td>Passes blocking rules</td><td>Advisory rules are treated as blocking too</td><td>Advisory rules are treated as blocking too</td></tr>
+    <tr><td>Eval suite</td><td>5 or more cases, pass rate 70% or higher</td><td>20 or more cases, pass rate 70% or higher (above 90% the suite is flagged for strengthening), trajectory grading included</td><td>50 or more cases + ablation experiment verdict "helps" (with no borderline flag)</td></tr>
     <tr><td>Usage record</td><td>Not required</td><td>20 or more users and 3 or more teams in the last 30 days</td><td>The platform team judges it useful company-wide</td></tr>
     <tr><td>Description tokens</td><td>120 or fewer</td><td>120 or fewer</td><td>100 or fewer (stricter because it is always loaded)</td></tr>
     <tr><td>Error rate cap</td><td>None (shown as a metric only)</td><td>10% or lower over the last 30 days</td><td>5% or lower over the last 30 days</td></tr>
@@ -45,50 +47,92 @@
     </tbody>
 </table>
 </div>
-<p>The tier names and the principle that expectations rise toward the top are Uber's. The numbers in the table are values this wiki set for discussion. Always-on also gets a budget. A description is 100 tokens per skill, so 100 skills put about 10,000 tokens into every session. Going over this limit requires deciding at the same time what to take out.</p>
+<p>The numbers in the table are values this wiki set for discussion. A tier is a top-level folder of the repository, so graduation is a merge request that moves the folder of a plugin or skill, and the eval results and usage record are attached to that request automatically. Always-on also gets a budget. A description is 100 tokens per skill, so 100 skills put about 10,000 tokens into every session. Going over this limit requires deciding at the same time what to take out.</p>
+<p>The unit of graduation is the plugin. The folder can move only when every active skill in the plugin meets the bar of the higher tier. To move up only some of them, those skills are moved into a plugin already in the higher tier or into a new plugin. The front part of the name changes when that happens, so an alias is left behind (see "Versions and deprecation" below). The per-tier limits are in <code>policy/tiers.yaml</code>, and the linter reads the tier from the skill's path and applies those limits. A demotion is issued as a merge request by a weekly scheduled CI job and approved by the platform team.</p>
+<p>There is one exception at the start. The usage record cannot be seen until the telemetry of phase 3 is running, and ablation experiments not until phase 4. Until then, skills written by the platform team can be placed directly in Core and Always-on. They are listed under <code>seed</code> in <code>policy/tiers.yaml</code>, and at the first quarterly review after phase 4 ends they are held to the same bar as other skills.</p>
 
 <h3>Repository layout</h3>
-<pre><code>skills-repo/
-├── skills/
-│   ├── common/            # domain-agnostic skills: find-skills, log-papercut, etc.
-│   │   └── _scripts/      # shared scripts used by several skills
-│   ├── accounting/
-│   ├── hr/
-│   └── infra/
-├── bundles/
-│   ├── always-on.yaml     # list of Always-on skills (name@version)
-│   └── team-&lt;team&gt;.yaml   # team bundle
+<p>There is one place where everyone keeps skills, and that place is a Git repository. Version control already gives each skill an owner, reviews and history. Inside there are three levels: tier, plugin and skill. A plugin is a bundle of skills that are installed together. A plugin folder holds <code>plugin.json</code> with the name and version, <code>README.md</code> and <code>skills/</code>, and a skill folder holds SKILL.md (frontmatter and steps), <code>scripts/</code> that the agent runs, and <code>references/</code> that it reads when needed. The version belongs to the plugin, not the skill. In the Domain tier a team opens an "area" and designates its reviewers, and merge requests go into that area.</p>
+<p>A skill folder also holds the spec and the tests (Part ②).</p>
+<pre><code>skills-marketplace/
+├── always-on/                     # tier = top-level folder. Graduation is a merge request that moves a folder
+│   ├── pull-request/              #   plugin. core/ and always-on/ have no areas
+│   ├── code-review/
+│   └── platform/                  #   find-skills, log-papercut and the telemetry hooks live here
+├── core/
+│   └── data-analyst/              #   plugin. One team maintains it and the platform team sees every change
+│       └── OWNERS.yaml            #   maintaining team and reviewers. One per plugin
+├── domain/
+│   └── finance/                   # area. A team opens it and lists its reviewers
+│       ├── OWNERS.yaml            #   reviewers and number of approvals
+│       └── accounting/            #   plugin. One area can hold several
+│           ├── plugin.json        #     name, version, description
+│           ├── README.md          #     introduction for people. Shown on the marketplace screen
+│           └── skills/
+│               └── closing-open-items/    # the skill folder from Part ②
+├── packages/                      # Code Mode packages that several skills reference by name (Part ②)
+│   └── ledger-client/             #   package.json (name, version, owner), code, README
+├── layers/
+│   ├── company.yaml               # layer 1. Plugins switched on for everyone and company settings
+│   ├── personas/                  # default plugins per role (engineer.yaml, data-scientist.yaml …)
+│   └── teams/                     # layer 2. Plugins per team or program
 ├── policy/
-│   ├── REVIEWERS.yaml     # reviewers per domain
-│   ├── lint-rules.yaml    # lint rule declarations
-│   ├── tiers.yaml         # tier promotion criteria
-│   └── model-guides/      # per-model writing guides used by the generator
-├── adapters/              # install adapters per agent
+│   ├── lint-rules.yaml            # lint rule declarations
+│   ├── tiers.yaml                 # tier graduation criteria
+│   ├── rollouts.yaml              # plugin versions that are in gradual rollout or blocked
+│   ├── aliases.yaml               # aliases for skill names changed by a move
+│   ├── mcp-servers.yaml           # definitions of MCP servers that can be attached directly to an agent
+│   ├── tools.yaml                 # tools that may be listed in requires.tools and their install commands
+│   └── model-guides/              # per-model writing guides used when compiling
+├── adapters/                      # per-agent adapters (materialize and launch)
 └── .gitlab-ci.yml</code></pre>
-<pre><code># policy/REVIEWERS.yaml
-accounting:
-  reviewers: [kim.a, lee.b, park.c]   # keep 2 or more
-  min_approvals: 1
-core:
-  reviewers: [platform-team]
-  min_approvals: 1
-  also_requires: domain               # plus 1 reviewer from the domain
-always-on:
-  reviewers: [platform-team]
-  min_approvals: 2</code></pre>
-<p>Authors cannot approve their own merge requests. If a domain has fewer than 2 reviewers, CI raises a warning and the platform team acts as temporary reviewer.</p>
+<pre><code># domain/finance/accounting/plugin.json
+{
+  "name": "accounting",
+  "version": "1.3.2",
+  "description": "Bundle of skills for the accounting close and journal entry lookup"
+}
+
+# domain/finance/OWNERS.yaml
+area: finance
+team: Finance Platform Team
+reviewers: [kim.a, lee.b, park.c]   # reviewers of this area. Keep 2 or more
+min_approvals: 1                    # Domain: one peer approval + CI
+# core/&lt;plugin&gt;/OWNERS.yaml has the same format. On top of it, one approval from the platform team is required (path rule)
+# under always-on/: 2 platform team members</code></pre>
+<p>A plugin's name must be unique across the whole repository. A skill's name is <code>&lt;plugin&gt;:&lt;skill&gt;</code>, which in the example above is <code>accounting:closing-open-items</code>. It has the same form as the name Claude Code uses to call a plugin's skill. The area is the unit of review and is not part of the name. So a skill's name stays the same when its plugin moves to another area or tier. Areas exist only in Domain. A plugin that graduates to Core moves directly under <code>core/</code>, and the OWNERS.yaml of the team that will maintain it goes in the plugin folder.</p>
+<p>Authors cannot approve their own merge requests. If an area has fewer than 2 reviewers, CI raises a warning and the platform team acts as temporary reviewer. The approval rules for <code>core/</code> and <code>always-on/</code> are set as path rules of the repository, not in OWNERS files, so an area cannot loosen them.</p>
+<pre><code># layers/company.yaml — layer 1. Switched on for everyone
+plugins: [pull-request, code-review, platform]   # plugins under always-on/
+settings:
+  permission_mode: default
+  tool_gateway: required
+  allowed_mcp_servers: [design-review]      # allowlist of MCP servers that later layers may attach directly to an agent
+  always_on_token_budget: 10000             # cap on always-loaded descriptions
+
+# layers/personas/engineer.yaml — defaults per role. Added on top of layer 1
+plugins: [data-analyst@^2]
+
+# layers/teams/accounting-dev.yaml — layer 2
+approvers: [kim.a, lee.b]                 # people who approve changes to this file
+plugins: [accounting@^1]
+settings:
+  replay_sampling: false                  # whether to collect replay samples for evals (Part ④)</code></pre>
+<p>Layer files live in the same repository as the skills, so they go through the same merge requests and review. <code>company.yaml</code> and <code>personas/</code> are approved by 2 platform team members, and CI checks that the total of always-loaded tokens stays within the budget. <code>teams/&lt;team&gt;.yaml</code> is approved by the <code>approvers</code> listed in that file.</p>
 
 <h3>Publish pipeline</h3>
+<p>The shortest path from merge request to release has four steps. A merge request is opened in an area. CI checks the name, description and metadata. One reviewer of that area approves. It is merged. On merge, users' machines and the registry are updated.</p>
+<p>This proposal adds two stages to that path and makes them conditions for merging: a security check and a clean eval. At the start there are few skills, so the cost is affordable, and before publishing is the cheapest time to catch a skill that depends on something that exists only on a laptop. The threshold for Domain is kept low at 5 cases. Draft tests are compiled from the spec along with everything else, so the author has little to write separately. If the number of skills grows into the thousands and this stage slows publishing, the clean eval for Domain moves to the graduation review.</p>
 <div class="diagram">
 <svg viewBox="0 0 720 250" role="img" aria-label="The five stages of the publish pipeline. When a merge request is opened it goes through 1 lint, 2 security check, 3 clean environment eval, 4 peer approval and 5 publish, in that order. Stages 1 to 3 are automatic, and on failure the reason is attached to the merge request. Stage 5 registers the version in the registry, initializes the quality score and updates the index">
-    <text class="d-label" x="360" y="24" text-anchor="middle">From merge request to publish — the only human step is one approval</text>
+    <text class="d-label" x="360" y="24" text-anchor="middle">From merge request to publish — one approval in Domain</text>
     <rect class="d-box soft" x="20" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="72" y="74" text-anchor="middle">Merge request</text>
     <text class="d-sub" x="72" y="94" text-anchor="middle">author</text>
     <line class="d-edge" x1="124" y1="79" x2="137" y2="79"/><polygon class="d-arrow" points="135,75 143,79 135,83"/>
     <rect class="d-box" x="145" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="197" y="74" text-anchor="middle">1. Lint</text>
-    <text class="d-sub" x="197" y="94" text-anchor="middle">24 rules</text>
+    <text class="d-sub" x="197" y="94" text-anchor="middle">25 rules</text>
     <line class="d-edge" x1="249" y1="79" x2="262" y2="79"/><polygon class="d-arrow" points="260,75 268,79 260,83"/>
     <rect class="d-box" x="270" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="322" y="74" text-anchor="middle">2. Security</text>
@@ -119,30 +163,30 @@ always-on:
 <table>
     <thead><tr><th>Stage</th><th>Check</th><th>On failure</th></tr></thead>
     <tbody>
-    <tr><td>1. Lint</td><td><code>skillctl lint</code>. Only the changed skill folders</td><td>A failed blocking rule stops the pipeline. Advisory rules become comments</td></tr>
-    <tr><td>2. Security</td><td>Secret scan, detection of dangerous commands in scripts (mass file deletion, sending data to arbitrary addresses, privilege escalation), and a comparison of <code>requires.network</code> against actual use</td><td>Stop. The platform team is notified</td></tr>
-    <tr><td>3. Clean eval</td><td>Install only the skill and the tools in <code>requires</code> into an empty container and run <code>tests/cases.yaml</code></td><td>Stop if the pass rate is below the tier's bar. Trajectories of the failed cases are attached</td></tr>
-    <tr><td>4. Approval</td><td>Number of approvals required by <code>REVIEWERS.yaml</code></td><td>Wait</td></tr>
-    <tr><td>5. Publish</td><td>Runs on merge. Registers the version in the registry, sets the initial quality score, computes the description's embedding and updates the find-skills index, and posts a notice in the domain channel</td><td>Pages the platform team after 3 retries</td></tr>
+    <tr><td>1. Lint and metadata</td><td><code>skillctl lint</code>. Only the changed skill folders are checked. Plugins are checked too: whether the name in <code>plugin.json</code> matches the folder and is unique in the repository, whether there is a description, and whether the plugin's content changed without a version bump. If the area has fewer than 2 reviewers, it warns without blocking</td><td>A failed blocking rule stops the pipeline. Advisory rules become comments</td></tr>
+    <tr><td>2. Security</td><td>Secret scan, detection of dangerous commands in scripts (mass file deletion, sending data to arbitrary addresses, privilege escalation), a comparison of <code>requires.network</code> against actual use, whether any plugin other than <code>always-on/platform</code> carries hooks, and whether any plugin contains <code>.mcp.json</code></td><td>Stop. The platform team is notified</td></tr>
+    <tr><td>3. Clean eval</td><td>Put only the target plugin, the Always-on plugins and the tools in <code>requires</code> into an empty container and run the changed skills' <code>tests/cases.yaml</code></td><td>Stop if the pass rate is below the tier's bar. Trajectories of the failed cases are attached</td></tr>
+    <tr><td>4. Approval</td><td>Number of approvals required by the area's <code>OWNERS.yaml</code> and the tier's path rules</td><td>Wait</td></tr>
+    <tr><td>5. Publish</td><td>Runs on merge. Tags each changed plugin with <code>&lt;plugin&gt;@&lt;version&gt;</code>. Registers the version in the registry, computes the description's embedding and updates the search index, and posts a notice in the area channel. A user's machine sees the new version the next time it refreshes its copy</td><td>Pages the platform team after 3 retries</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>Clean environment verification — stopping "it worked on my machine"</h3>
-<p>Uber caught this problem while running evals. Authors wrote skills assuming that everyone else had the file paths, documents and tools that existed only on their own laptops. It showed up only when the skills ran in an environment with nothing preinstalled. So the clean eval is a publishing requirement, not an option.</p>
+<p>An author easily writes a skill assuming that other people also have the file paths, cached documents and tools that exist only on the author's laptop. Such dependencies show up only when the skill runs in an environment with nothing preinstalled. So the clean eval is a publishing requirement, not an option.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Item</th><th>State of the clean container</th></tr></thead>
     <tbody>
-    <tr><td>Base image</td><td>Standard runtimes (Python 3.11, Node 22, git) and the agent only. No internal tools</td></tr>
-    <tr><td>What gets installed</td><td>The folder of the skill under eval, and only what is listed in <code>requires.tools</code> of <code>skill.yaml</code></td></tr>
+    <tr><td>Base image</td><td>Standard runtimes (Python 3.11, Node 22, git), the agent and <code>dz</code> only. No internal tools</td></tr>
+    <tr><td>What gets installed</td><td>The plugin under eval (<code>dz sync --view</code> materializes it from the merge request's commit), and only what is listed in <code>requires.tools</code> of <code>skill.yaml</code>. The install commands are in <code>policy/tools.yaml</code></td></tr>
     <tr><td>Home folder</td><td>Empty. No personal settings, shell aliases or cached logins</td></tr>
-    <tr><td>Data</td><td>Only what the case's replay fixture specifies: working folder files and a pinned commit of a sample repository</td></tr>
-    <tr><td>Network</td><td>Open to the model API and the registry only. Internal systems are not reachable</td></tr>
-    <tr><td>Internal system calls</td><td><code>dz</code> runs in replay mode (<code>DZ_MODE=replay</code>) and answers from the recordings in the replay fixture. A call with no recording exits with code 5 and is marked "missing recording" in the result</td></tr>
+    <tr><td>Data</td><td>Only what the case's replay fixture specifies. Working folder files and a pinned commit of a sample repository</td></tr>
+    <tr><td>Network</td><td>Open to the model API and the skills repository only. Internal systems and the registry are not reachable. The runner uploads the eval results after the container exits</td></tr>
+    <tr><td>Internal system calls</td><td><code>dz</code> runs in replay mode (<code>DZ_MODE=replay</code>) and answers from the recordings in the replay fixture. A call with no recording exits with code 7 and is marked "missing recording" in the result</td></tr>
     <tr><td>Authentication</td><td>Replay mode has no login. Failures such as expired authentication are simulated with the case's <code>inject</code></td></tr>
     <tr><td>Execution</td><td>The agent runs once in non-interactive mode, and the output stream with its tool calls is saved as the trajectory (Part ④)</td></tr>
-    <tr><td>Other skills</td><td>Only the Always-on bundle is installed alongside (to match the real usage environment)</td></tr>
+    <tr><td>Other skills</td><td>Only the Always-on plugins are installed alongside (to match the real usage environment)</td></tr>
     </tbody>
 </table>
 </div>
@@ -150,26 +194,35 @@ always-on:
 
 <h3>Versions and deprecation</h3>
 <ul>
-    <li><strong>Version.</strong> <code>major.minor.patch</code>. Major when the spec's outputs or forbidden actions change, minor when another part of the spec changes, patch when the spec is unchanged and only the generated files are rebuilt.</li>
-    <li><strong>Install baseline.</strong> Bundle files pin the major version, as in <code>name@^1</code>. Minor and patch versions move up automatically at the next <code>aicfg sync</code>.</li>
-    <li><strong>Gradual rollout.</strong> New versions of Core and Always-on skills go to a subset of users first (Part ④).</li>
-    <li><strong>Rollback.</strong> If the error rate in the 24 hours after publishing exceeds twice that of the previous version, the registry makes the previous version the default again and notifies the author.</li>
-    <li><strong>Deprecation.</strong> With <code>status: deprecated</code> the skill drops out of find-skills results, and where it is installed a pointer to the replacement skill is shown. After 30 days it becomes <code>retired</code> and is removed from installs. The retirement criteria are in <a href="#!asp-evals">Part ④</a>.</li>
+    <li><strong>The version belongs to the plugin.</strong> The format is major.minor.patch. Major goes up when the outputs or forbidden actions in the spec of any skill in the plugin change, minor when a skill is added or another part of a spec changes, and patch when the specs are unchanged and only generated files, scripts or reference material change. On merge, CI adds the tag <code>&lt;plugin&gt;@&lt;version&gt;</code>. The tag is the release.</li>
+    <li><strong>Install baseline.</strong> Layer files pin the major version, as in <code>name@^1</code>. With no range given, the highest major version is used. Minor and patch versions move up automatically the next time the agent is launched.</li>
+    <li><strong>Gradual rollout.</strong> New versions in Core and Always-on go to a subset of users first (a canary release). With an entry such as <code>data-analyst@2.2.0: 5%</code> in <code>policy/rollouts.yaml</code>, <code>dz</code> works out from the user's hash whether it falls within that percentage. It does not ask a server. Raising the percentage is a merge request issued by a scheduled CI job (the criteria are in Part ④).</li>
+    <li><strong>Rollback.</strong> If the error rate in the 24 hours after publishing exceeds twice that of the previous version, CI marks that version as <code>blocked</code> in <code>rollouts.yaml</code>, merges the change immediately and notifies the author. <code>dz</code> skips a blocked version and uses the one before it. A rollback does not wait for a person's approval.</li>
+    <li><strong>When a name changes.</strong> When a skill moves to another plugin, the front part of its name changes. The old and new names stay in <code>policy/aliases.yaml</code> for one year, and <code>dz</code> resolves a configuration written with the alias to the new name and prints a notice asking for it to be fixed. Metrics and eval history are carried over to the new name.</li>
+    <li><strong>Deprecation.</strong> When <code>status</code> in <code>skill.yaml</code> becomes <code>deprecated</code>, the skill drops out of find-skills results, and if <code>replaced_by</code> names a replacement skill, <code>dz</code> appends "Replaced by: that name" to the end of the description when it materializes the skill. After 30 days it becomes <code>retired</code> and <code>dz</code> no longer materializes it. The folder stays in the repository, so the spec and tests are preserved. The retirement criteria are in Part ④.</li>
 </ul>
 
-<h3>Registry data model</h3>
+<h3>Registry — catalog and scores</h3>
+<p>Git holds the source of the skill files and distributes them. The registry is an index on top of it. It holds what exists (the catalog), how good it is (evals and scores) and how much it is used (metrics), and it answers searches. The registry updates the list of plugins and skills on every publish and recomputes the quality score from metrics and eval results every six hours. Installing and running still work when the registry is down. Only search and the screens stop.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Table</th><th>Main columns</th><th>Purpose</th></tr></thead>
     <tbody>
-    <tr><td><code>skill</code></td><td>name(PK), domain, tier, owners, status, description, created_at</td><td>Current state of the skill</td></tr>
-    <tr><td><code>skill_version</code></td><td>name, version, spec_sha, commit_sha, targets, requires, published_at, published_by, approved_by</td><td>Version history. Records who approved</td></tr>
-    <tr><td><code>skill_variant</code></td><td>name, version, variant (model family or experiment arm), file_path</td><td>Variants per model family and variants for experiments</td></tr>
-    <tr><td><code>eval_run</code></td><td>name, version, suite, env(clean|ci|nightly), pass_rate, cases_total, trajectory_score, ran_at</td><td>Eval results</td></tr>
-    <tr><td><code>metric_daily</code></td><td>name, date, the 12 metrics</td><td>Daily metrics (Part ④)</td></tr>
+    <tr><td><code>plugin</code></td><td>name(PK), tier, area, description, reviewers, latest_version</td><td>Plugins, with their area and reviewers</td></tr>
+    <tr><td><code>plugin_version</code></td><td>plugin, version, commit_sha, published_at, published_by, approved_by</td><td>Version history. Records who approved</td></tr>
+    <tr><td><code>skill</code></td><td>name(PK, <code>plugin:skill</code>), plugin, owners, team, status, replaced_by, description, targets, disabled_models, requires, spec_sha, created_at</td><td>Current state of the skill</td></tr>
+    <tr><td><code>skill_alias</code></td><td>old_name, new_name, expires_at</td><td>Copy of <code>policy/aliases.yaml</code></td></tr>
+    <tr><td><code>skill_variant</code></td><td>name, plugin_version, variant (model family or experiment arm), file_path</td><td>Variants per model family and variants for experiments</td></tr>
+    <tr><td><code>eval_run</code></td><td>id, name, plugin_version, suite, env(clean|local|nightly), agent, model, pass_rate, cases_total, outcome_score, trajectory_score, ran_at</td><td>Eval results. The record of which agents and models were tested (the model card) comes from here</td></tr>
+    <tr><td><code>eval_case_result</code></td><td>run_id, case_id, passed (passes out of three runs), flaky, failed_step, trajectory_uri</td><td>Per-case results and the "unstable" mark. Location of the trajectory file</td></tr>
+    <tr><td><code>ablation_run</code></td><td>name, plugin_version, cases, win_rate, ci_low, ci_high, band_low, band_high, verdict(helps | absorbed | harms), borderline, ran_at</td><td>Results of ablation experiments. Graduation and retirement read them</td></tr>
+    <tr><td><code>metric_daily</code></td><td>name, date, representative values of the 12 metrics</td><td>Daily metrics (Part ④). Rewritten every three hours</td></tr>
+    <tr><td><code>metric_breakdown</code></td><td>name, date, dimension(version | agent | model | team | co_use | tool), key, value</td><td>Values broken down by version, agent, team, co-used skill and tool</td></tr>
     <tr><td><code>quality_score</code></td><td>name, score, components(JSON), computed_at</td><td>Quality score and its components</td></tr>
-    <tr><td><code>bundle</code></td><td>bundle_name, layer, skill_name, version_range</td><td>Bundle contents</td></tr>
-    <tr><td><code>papercut</code></td><td>id, skill_name, skill_version, step, category, tried, expected, happened, workaround, suggestion, session_id, cluster_id, status, created_at</td><td>Papercut reports (Part ④)</td></tr>
+    <tr><td><code>install</code></td><td>user_hash, plugin, skill, layer, plugin_version, seen_at</td><td>Install status taken from <code>config.sync</code> events. Used for the install metric and for recommendations</td></tr>
+    <tr><td><code>signal</code></td><td>name, plugin_version, source(merge_request), outcome, comments, iterations, ref, created_at</td><td>Human signals (Part ④)</td></tr>
+    <tr><td><code>papercut</code></td><td>id, ref, ref_version, kind, text, signature, blocked, agent, report(JSON), session_id, user_hash, cluster_id, created_at</td><td>Papercut reports (Part ④)</td></tr>
+    <tr><td><code>papercut_cluster</code></td><td>id, ref, kind, signature_norm, count, blocked_ratio, first_seen, last_seen, status(suggested | promoted | fixing | closed | reopened | dismissed), case_id, merge_request</td><td>Groups of reports and their handling status</td></tr>
     </tbody>
 </table>
 </div>
@@ -177,40 +230,107 @@ always-on:
 <table>
     <thead><tr><th>API</th><th>What it does</th><th>Used by</th></tr></thead>
     <tbody>
-    <tr><td><code>GET /skills?q=&amp;domain=&amp;tier=</code></td><td>Search. Ranking combines relevance and quality score (below)</td><td>Screen, find-skills</td></tr>
-    <tr><td><code>GET /skills/{name}</code></td><td>Details, versions, metrics, score breakdown</td><td>Screen</td></tr>
-    <tr><td><code>GET /skills/{name}/download?version=&amp;model=</code></td><td>Skill folder bundle (tar). Includes the variant for the model family and the shared scripts in <code>requires.scripts</code></td><td>aicfg, find-skills</td></tr>
-    <tr><td><code>POST /search/semantic</code></td><td>5 candidates for a request sentence. Same ranking formula</td><td>find-skills</td></tr>
-    <tr><td><code>GET /recommend?user=</code></td><td>Skills my peers use that I do not</td><td>Screen, find-skills</td></tr>
-    <tr><td><code>GET /bundles/{layer}/{id}</code></td><td>Bundle per layer</td><td>aicfg</td></tr>
-    <tr><td><code>POST /publish</code></td><td>Registers a version (CI-only token)</td><td>Pipeline</td></tr>
-    <tr><td><code>POST /papercuts</code></td><td>Accepts papercut reports (Part ④)</td><td>log-papercut</td></tr>
+    <tr><td><code>GET /skills?q=&amp;plugin=&amp;area=&amp;tier=&amp;model=</code></td><td>Search. Ranking combines relevance, quality score and context (below)</td><td>Screen</td></tr>
+    <tr><td><code>GET /skills/{name}</code></td><td>Details, versions, metrics, score breakdown</td><td>Screen, skill page</td></tr>
+    <tr><td><code>POST /search/semantic</code></td><td>5 candidates from the request sentence and the session's context (model family, team, plugins already loaded)</td><td><code>dz skill search</code></td></tr>
+    <tr><td><code>GET /recommend?user=</code></td><td>Skills my peers use that I do not</td><td>Screen, <code>dz config status</code></td></tr>
+    <tr><td><code>GET /plugins/{name}</code></td><td>Skills in the plugin, version history, README</td><td>Screen</td></tr>
+    <tr><td><code>POST /publish</code></td><td>Registers a plugin version (CI-only token)</td><td>Pipeline</td></tr>
+    <tr><td><code>POST /evals</code></td><td>Registers eval results, per-case results and ablation experiment results (CI-only token)</td><td>Eval runner</td></tr>
+    <tr><td><code>POST /signals</code></td><td>Registers the outcome of a merge request (webhook-only token)</td><td>GitLab webhook</td></tr>
+    <tr><td><code>POST /papercuts</code></td><td>Captures papercut reports (Part ④)</td><td><code>dz papercut file</code></td></tr>
+    <tr><td><code>GET /papercuts?ref=&amp;q=</code></td><td>Looks up how others worked around the same problem</td><td><code>dz papercut search</code></td></tr>
+    <tr><td><code>POST /papercuts/clusters/{id}/{promote | merge | split | dismiss}</code></td><td>Promotes a group to start writing a case and a fix (Part ④), merges groups, splits one, or closes it as not applicable. Only the owner of that skill can call it</td><td>Skill page</td></tr>
     </tbody>
 </table>
 </div>
-<p>Search ranking combines two values. First it takes the top 20 by embedding similarity (0 to 1) between the request sentence and each skill's description and trigger conditions. It keeps only those whose status is active and whose target models match. It sorts what remains by <code>0.6 × similarity + 0.4 × quality score / 100</code> and returns five. If only results with similarity below 0.5 remain, it answers "no candidates". This keeps an unrelated skill from rising on score alone.</p>
+<p>There is no download API. Skill files always come from Git. Writes take three paths. Versions, eval results and human signals can be written only with the dedicated tokens of CI and the webhook. Capturing papercut reports and promoting groups use the user's SSO token. Metrics and install status are written by the collector straight to the DB, without going through the API. Search ranking combines three values: relevance, the skill's quality and the session's context. First it takes the top 20 by embedding similarity (0 to 1) between the request sentence and each skill's description and trigger conditions. It keeps only those whose <code>status</code> is active and whose target models include the session's model family. It sorts what remains by <code>0.55 × similarity + 0.35 × quality score / 100 + 0.10 × context</code> and returns five. Context is 1 if the skill's plugin is already loaded in the session, 0.5 if the same team used the skill in the last 30 days, and 0 otherwise. If only results with similarity below 0.5 remain, it answers "no candidates". This keeps an unrelated skill from rising on score alone.</p>
 
-<h3>Configuration distribution — merging six layers</h3>
-<p>Uber's configuration tool aifx splits configuration into six layers, merges them in order, and writes the result in each agent's own configuration format. The layers are company defaults, team (or program), repository, working folder, personal, and local settings that apply only to my machine. One rule matters most. <strong>A lower layer cannot silently remove a skill that an upper layer installed.</strong></p>
+<h3>Configuration distribution — one command-line tool and six layers</h3>
+<p>Supporting several agents side by side lets each person pick the agent that suits the work. In return, each agent defines and installs skills in a different way. One command-line tool takes on that difference. The same tool launches agents, stores configuration, manages skills, calls tools and collects usage telemetry. A person or an agent adds a plugin or a single skill with one command, and the tool records that choice in one configuration file and applies it to whichever agent is launched next. A person who moves between agents keeps using the same skills.</p>
+<p>The tool provides four things: identity (one login for agents and tools), skills (one configuration for every agent), tools (MCP calls that go through one gateway) and telemetry (usage hooks in every agent). The skill marketplace is a Git repository, and each machine keeps one copy of it. Behind the tool gateway, internal MCP tools are open with a single login.</p>
+<p>In this proposal that tool is <code>dz</code>.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 300" role="img" aria-label="Merging six layers of configuration. Company defaults, team, repository, working folder, personal and local are merged from top to bottom into the final configuration, and a per-agent adapter writes it to the configuration locations of Claude Code and other agents. A lower layer can add skills and change setting values but cannot silently remove an upper layer's skill">
-    <text class="d-label" x="360" y="24" text-anchor="middle">aicfg sync — merges six layers from top to bottom</text>
+<svg viewBox="0 0 720 262" role="img" aria-label="What the one command-line tool dz does. The four things on the left, namely internal SSO login, skill installation from six merged layers, tool calls through the gateway and telemetry setup, converge on dz, and dz writes the same configuration to Claude Code, other coding agents and hosted agents on the right">
+    <text class="d-label" x="360" y="24" text-anchor="middle">One dz gives every agent the same things</text>
+    <rect class="d-box soft" x="20" y="44" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="68" text-anchor="middle">Login — company SSO, once</text>
+    <rect class="d-box soft" x="20" y="92" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="116" text-anchor="middle">Skills — merge six layers</text>
+    <rect class="d-box soft" x="20" y="140" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="164" text-anchor="middle">Tools — gateway calls</text>
+    <rect class="d-box soft" x="20" y="188" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="212" text-anchor="middle">Telemetry — hooks and export</text>
+    <line class="d-edge" x1="210" y1="64" x2="234" y2="64"/><line class="d-edge" x1="210" y1="112" x2="234" y2="112"/>
+    <line class="d-edge" x1="210" y1="160" x2="234" y2="160"/><line class="d-edge" x1="210" y1="208" x2="234" y2="208"/>
+    <line class="d-edge" x1="234" y1="64" x2="234" y2="208"/>
+    <line class="d-edge" x1="234" y1="136" x2="255" y2="136"/><polygon class="d-arrow" points="255,132 263,136 255,140"/>
+    <rect class="d-box accent" x="265" y="92" width="190" height="88" rx="10"/>
+    <text class="d-label" x="360" y="124" text-anchor="middle">dz</text>
+    <text class="d-sub" x="360" y="146" text-anchor="middle">one command-line tool</text>
+    <text class="d-sub" x="360" y="164" text-anchor="middle">dz agent run</text>
+    <line class="d-edge" x1="455" y1="136" x2="480" y2="136"/>
+    <line class="d-edge" x1="480" y1="68" x2="480" y2="204"/>
+    <line class="d-edge" x1="480" y1="68" x2="500" y2="68"/><polygon class="d-arrow" points="500,64 508,68 500,72"/>
+    <line class="d-edge" x1="480" y1="136" x2="500" y2="136"/><polygon class="d-arrow" points="500,132 508,136 500,140"/>
+    <line class="d-edge" x1="480" y1="204" x2="500" y2="204"/><polygon class="d-arrow" points="500,200 508,204 500,208"/>
+    <rect class="d-box" x="510" y="44" width="190" height="48" rx="8"/>
+    <text class="d-label sm" x="605" y="64" text-anchor="middle">Claude Code</text>
+    <text class="d-sub" x="605" y="82" text-anchor="middle">agent on a laptop</text>
+    <rect class="d-box" x="510" y="112" width="190" height="48" rx="8"/>
+    <text class="d-label sm" x="605" y="132" text-anchor="middle">Other coding agents</text>
+    <text class="d-sub" x="605" y="150" text-anchor="middle">extend by adding adapters</text>
+    <rect class="d-box" x="510" y="180" width="190" height="48" rx="8"/>
+    <text class="d-label sm" x="605" y="200" text-anchor="middle">Hosted agents</text>
+    <text class="d-sub" x="605" y="218" text-anchor="middle">CI · eval runner · dz sync</text>
+    <text class="d-sub" x="360" y="252" text-anchor="middle">Switch agents and the same login, the same skills and the same tools follow</text>
+</svg>
+</div>
+<p>The <code>dz</code> commands fill fourteen rows. The table is folded. Click the line below to expand it.</p>
+<details class="tbl-fold">
+<summary>dz commands <span class="tf-n">14 rows</span></summary>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+    <tr><td><code>dz auth login</code></td><td>Logs in to the internal SSO. Agents, skill scripts and tool calls share this token</td></tr>
+    <tr><td><code>dz agent run [agent] [-- options]</code></td><td>Merges the six layers, materializes the plugins and launches the agent (seven steps below). Options after <code>--</code> are passed to the agent unchanged</td></tr>
+    <tr><td><code>dz plugin add &lt;plugin&gt; [--layer user|repo|dir|local]</code></td><td>Adds the plugin to the configuration file of the chosen layer. The default is the user layer, and <code>dir</code> is <code>.ai/config.yaml</code> in the current folder</td></tr>
+    <tr><td><code>dz plugin remove &lt;plugin&gt; [--layer …]</code></td><td>Removes it from that layer's configuration file. Users can remove only what they added themselves, and what an earlier layer added stays</td></tr>
+    <tr><td><code>dz skill add &lt;plugin&gt;:&lt;skill&gt; [--layer …]</code></td><td>Adds a single skill instead of the whole plugin. <code>dz skill remove</code> is its counterpart</td></tr>
+    <tr><td><code>dz skill search "&lt;request&gt;" [--limit 5]</code></td><td>Finds candidates in the registry that match the request. Used by find-skills</td></tr>
+    <tr><td><code>dz skill fetch &lt;plugin&gt;:&lt;skill&gt;</code></td><td>Fetches the skill into the session cache without installing it and returns the path of SKILL.md</td></tr>
+    <tr><td><code>dz sync [--view &lt;folder&gt;] [--plugins …] [--ref &lt;commit&gt;]</code></td><td>Only merges and materializes, without launching an agent. Used by hosted agents such as CI, the eval runner and background agents. With <code>--plugins</code> and <code>--ref</code> it skips the layers and materializes only the chosen plugins and the Always-on plugins from that commit</td></tr>
+    <tr><td><code>dz config explain &lt;skill&gt;</code></td><td>Shows which layer the skill came in from and through which plugin</td></tr>
+    <tr><td><code>dz config status</code></td><td>Number of loaded plugins and skills, number of always-loaded tokens, when the copy was last refreshed, connection state of the registry and the gateway, three recommended skills</td></tr>
+    <tr><td><code>dz mcp list | describe | call</code></td><td>Calls internal tools through the gateway (Code Mode in Part ④)</td></tr>
+    <tr><td><code>dz papercut file | search | share</code></td><td>Files a papercut report, searches for workarounds to the same problem, and gives consent to submit my session as a test case (Part ④)</td></tr>
+    <tr><td><code>dz replay review</code></td><td>When the team has turned on replay sample collection, shows the runs collected on my machine and uploads only the ones I pick (Part ④)</td></tr>
+    <tr><td><code>dz hook &lt;event&gt;</code></td><td>Called by the agent's hooks. Writes one event line and exits immediately. <code>session-start</code> passes the session ID to the other <code>dz</code> commands (Part ④)</td></tr>
+    </tbody>
+</table>
+</div>
+</details>
+<p><code>dz</code> merges configuration in six layers: company defaults, team or program, repository, working folder, user, and local override. There is one rule. <strong>Later layers only add plugins and never remove them.</strong> So a repository can declare the plugins that everyone working in it needs. Role is a unit of configuration too. Role-based personas such as engineer and data scientist set the default skills and settings.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="Merging six layers of configuration. Company defaults, team or program, repository, working folder, user and local are added in order to produce the final configuration, and a per-agent adapter writes it to the configuration locations of Claude Code and other agents. A later layer can add plugins and change setting values but cannot remove what an earlier layer added">
+    <text class="d-label" x="360" y="24" text-anchor="middle">dz agent run — adds six layers in order</text>
     <rect class="d-box accent" x="20" y="44" width="300" height="32" rx="7"/>
-    <text class="d-label sm" x="170" y="65" text-anchor="middle">1. Company — Always-on bundle, security</text>
+    <text class="d-label sm" x="170" y="65" text-anchor="middle">1. Company — Always-on, persona defaults</text>
     <rect class="d-box" x="20" y="82" width="300" height="32" rx="7"/>
-    <text class="d-label sm" x="170" y="103" text-anchor="middle">2. Team — team bundle, team tools</text>
+    <text class="d-label sm" x="170" y="103" text-anchor="middle">2. Team · program — team plugins</text>
     <rect class="d-box" x="20" y="120" width="300" height="32" rx="7"/>
     <text class="d-label sm" x="170" y="141" text-anchor="middle">3. Repository — .ai/config.yaml</text>
     <rect class="d-box" x="20" y="158" width="300" height="32" rx="7"/>
     <text class="d-label sm" x="170" y="179" text-anchor="middle">4. Working folder — subfolder settings</text>
     <rect class="d-box" x="20" y="196" width="300" height="32" rx="7"/>
-    <text class="d-label sm" x="170" y="217" text-anchor="middle">5. Personal — ~/.ai/config.yaml</text>
+    <text class="d-label sm" x="170" y="217" text-anchor="middle">5. User — ~/.ai/config.yaml</text>
     <rect class="d-box soft" x="20" y="234" width="300" height="32" rx="7"/>
     <text class="d-label sm" x="170" y="255" text-anchor="middle">6. Local — this machine only, uncommitted</text>
     <line class="d-edge" x1="320" y1="155" x2="352" y2="155"/><polygon class="d-arrow" points="350,151 358,155 350,159"/>
     <rect class="d-box accent" x="360" y="120" width="150" height="70" rx="9"/>
     <text class="d-label sm" x="435" y="148" text-anchor="middle">Merged result</text>
-    <text class="d-sub" x="435" y="168" text-anchor="middle">skill list + settings</text>
+    <text class="d-sub" x="435" y="168" text-anchor="middle">plugins, skills, settings</text>
     <line class="d-edge" x1="510" y1="140" x2="542" y2="110"/><polygon class="d-arrow" points="536,109 546,106 541,115"/>
     <line class="d-edge" x1="510" y1="170" x2="542" y2="200"/><polygon class="d-arrow" points="541,195 546,204 536,201"/>
     <rect class="d-box" x="550" y="76" width="150" height="50" rx="9"/>
@@ -219,81 +339,123 @@ always-on:
     <rect class="d-box" x="550" y="184" width="150" height="50" rx="9"/>
     <text class="d-label sm" x="625" y="206" text-anchor="middle">Other agents</text>
     <text class="d-sub" x="625" y="224" text-anchor="middle">written by adapter</text>
-    <text class="d-sub" x="360" y="290" text-anchor="middle">Lower layers: add ○ · change values ○ · silently remove an upper layer's skill ✗</text>
+    <text class="d-sub" x="360" y="290" text-anchor="middle">Later layers: add plugins ○ · change setting values ○ · remove what an earlier layer added ✗</text>
 </svg>
 </div>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Layer</th><th>Where the file lives</th><th>Who edits it</th></tr></thead>
     <tbody>
-    <tr><td>1. Company</td><td><code>bundles/always-on.yaml</code> in the skills repository. <code>aicfg</code> fetches it from the registry with <code>GET /bundles/company</code></td><td>Platform team</td></tr>
-    <tr><td>2. Team</td><td><code>bundles/team-&lt;team&gt;.yaml</code>. The team is determined from the affiliation data in SSO</td><td>A person the team designates</td></tr>
-    <tr><td>3. Repository</td><td><code>&lt;repo&gt;/.ai/config.yaml</code> (committed)</td><td>Repository maintainers</td></tr>
-    <tr><td>4. Working folder</td><td>Every <code>.ai/config.yaml</code> found walking up from the current folder to the repository root</td><td>Subproject owner</td></tr>
-    <tr><td>5. Personal</td><td><code>~/.ai/config.yaml</code></td><td>The user</td></tr>
-    <tr><td>6. Local</td><td><code>&lt;repo&gt;/.ai/config.local.yaml</code> (not committed)</td><td>The user</td></tr>
+    <tr><td>1. Company</td><td><code>layers/company.yaml</code> in the skills repository, and the <code>layers/personas/&lt;role&gt;.yaml</code> that matches the user's role. Read from the local copy. The role is determined from the job data in SSO</td><td>Platform team</td></tr>
+    <tr><td>2. Team · program</td><td><code>layers/teams/&lt;team&gt;.yaml</code>. Read from the local copy. The team is determined from the affiliation data in SSO</td><td>A person the team designates</td></tr>
+    <tr><td>3. Repository</td><td><code>.ai/config.yaml</code> at the repository root (committed)</td><td>Repository maintainers</td></tr>
+    <tr><td>4. Working folder</td><td>Every <code>.ai/config.yaml</code> met on the way down from the root to the current folder. The one closest to the root is applied first</td><td>Subproject owner</td></tr>
+    <tr><td>5. User</td><td><code>~/.ai/config.yaml</code>. This is the file that <code>dz plugin add</code> edits by default</td><td>The user</td></tr>
+    <tr><td>6. Local</td><td><code>&lt;repo&gt;/.ai/config.local.yaml</code> (not committed). For experiments</td><td>The user</td></tr>
     </tbody>
 </table>
 </div>
 <pre><code># Layer 3: &lt;repo&gt;/.ai/config.yaml
+plugins:
+  - accounting@^1                 # a plugin that everyone working in this repository needs
 skills:
-  add:
-    - accounting/closing-open-items@^1
-    - infra/deploy-checklist@^2
-  disable:
-    - skill: common/weekly-report
-      reason: "This repository is not subject to weekly reports"   # reason is required
+  - infra:deploy-checklist@^2     # a single skill, not the whole plugin. The version range is the plugin's
 settings:
   default_model_family: sonnet
-  mcp_servers: [design-review]    # MCP servers enabled only in this repository (Part ④)</code></pre>
+  mcp_servers: [design-review]    # MCP servers attached directly to the agent only in this repository (Part ④)
+# There is no key for removing. The configuration format can express only additions</code></pre>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Merge rule</th><th>Content</th></tr></thead>
     <tbody>
-    <tr><td>R1. Order</td><td>Layers apply in order from 1 to 6. For the same setting value the lower layer wins</td></tr>
-    <tr><td>R2. Adding</td><td>Any layer can add skills. If version ranges for the same skill overlap, the intersection is used. If they do not, it is an error</td></tr>
-    <tr><td>R3. Disabling is explicit</td><td>To turn off an upper layer's skill, write its name and a <code>reason</code> under <code>disable</code>. Leaving it out of a list does not turn it off</td></tr>
-    <tr><td>R4. Locked</td><td>No layer can turn off skills that the company layer marks <code>locked: true</code> (security, papercut reports, find-skills)</td></tr>
-    <tr><td>R5. Record</td><td>A disable is recorded as a telemetry event. The platform team can see which skill was turned off, where and why</td></tr>
-    <tr><td>R6. Explain</td><td><code>aicfg explain &lt;skill&gt;</code> shows which layer the skill came from and which layer changed it</td></tr>
+    <tr><td>R1. Order</td><td>Layers apply in order, 1 → 6. For the same setting value the later layer wins</td></tr>
+    <tr><td>R2. Add only</td><td>Any layer can add plugins and skills. No layer can remove what an earlier layer added. The configuration format has no key for removing, so the format itself enforces the rule. If a whole plugin and a single skill inside it both come in, the whole plugin is loaded</td></tr>
+    <tr><td>R3. Version</td><td>If version ranges for the same plugin overlap, the intersection is used. If they do not, it is an error. A session loads only one version of a plugin</td></tr>
+    <tr><td>R4. Skills that do not fit</td><td>They are fixed where they were added, not turned off where they are used. Either a merge request changes the layer file that added the skill, or, if the skill triggers when it should not, a papercut report narrows the trigger conditions in the spec</td></tr>
+    <tr><td>R5. Security settings</td><td>Only the company layer sets the permission mode and the gateway settings. Values written by later layers are ignored with a warning. The only MCP servers a later layer can attach directly to an agent are those on the company layer's allowlist</td></tr>
+    <tr><td>R6. Explain</td><td><code>dz config explain &lt;skill&gt;</code> shows which layer the skill came in from and through which plugin</td></tr>
     </tbody>
 </table>
 </div>
-<div class="tbl-wrap">
-<table>
-    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
-    <tbody>
-    <tr><td><code>aicfg sync</code></td><td>Merges the six layers and installs (six steps below)</td></tr>
-    <tr><td><code>aicfg add &lt;skill&gt; [--layer user|repo|local]</code></td><td>Adds the skill to the chosen layer's configuration file and syncs right away. The default is the personal layer</td></tr>
-    <tr><td><code>aicfg disable &lt;skill&gt; --reason "…"</code></td><td>Turns off an upper layer's skill. Refuses when no reason is given</td></tr>
-    <tr><td><code>aicfg explain &lt;skill&gt;</code></td><td>Shows which layer the skill came from and where it was changed</td></tr>
-    <tr><td><code>aicfg status</code></td><td>Number of installed skills, number of always-loaded tokens, date of the lock file, registry connection state</td></tr>
-    </tbody>
-</table>
-</div>
-<pre><code>$ aicfg sync
-company   + 20 skills (always-on)      locked: 3
-team      + 6  skills (team-accounting)
-repo      + 2  skills, - 1 disabled (common/weekly-report: "not subject to weekly reports")
-user      + 1  skill
-→ 28 skills installed for claude-code · about 2,750 tokens always loaded
+<p>The reason for allowing only additions is reproducibility. If a plugin that a repository declares drops out because of someone's personal settings, "it worked on my machine" comes back for skills. In exchange, what is switched on for everyone has to stay small, so Always-on has a token budget and graduation criteria.</p>
+<pre><code>$ dz agent run claude
+company   + 3 plugins  pull-request, code-review, platform  (always-on)
+          + 1 plugin   data-analyst@2.1.0  (persona: engineer)
+team      + 1 plugin   accounting@1.3.2  (4 skills)
+repo      + 1 skill    infra:deploy-checklist  (infra@2.4.0)
+user      + 1 skill    docs:release-notes  (docs@1.0.4)
+→ 5 plugins + 2 single skills · 32 skills for claude-code · about 3,100 tokens always loaded · starting claude…
 
-$ aicfg explain common/weekly-report
-company  added    always-on.yaml
-repo     disabled .ai/config.yaml  reason: "This repository is not subject to weekly reports"</code></pre>
-<p><code>aicfg sync</code> does its work in six steps.</p>
+$ dz config explain accounting:closing-open-items
+team     added    layers/teams/accounting-dev.yaml   plugin accounting@^1 → 1.3.2</code></pre>
+<p><code>dz agent run</code> does its work in seven steps.</p>
 <ol>
-    <li>It reads the files of the six layers. Layers 1 and 2 come from the registry, and if they cannot be fetched it uses the values in the last lock file.</li>
-    <li>It merges them with R1 to R4 into a skill list (names and version ranges) and setting values. It resolves version ranges against the versions in the registry and picks variants according to experiment and gradual rollout assignments (Part ④).</li>
-    <li>It downloads the skill bundles it needs and unpacks them into <code>~/.ai/store/&lt;name&gt;@&lt;version&gt;/</code>. Anything already there is skipped.</li>
-    <li>The adapter connects them at the agent's location. For Claude Code, skills from the company, team and personal layers are linked into <code>~/.claude/skills/</code>, and skills from the repository, working folder and local layers are linked into that repository's <code>.claude/skills/</code>. The repository-side links go into the local Git exclude list (<code>.git/info/exclude</code>) so they are not committed.</li>
-    <li>The adapter writes the telemetry hooks and the list of commands allowed for run-at-load into the configuration. Locked items from the company layer are pushed down as managed settings that the organization deploys, so users cannot turn them off.</li>
-    <li>It writes the result to <code>~/.ai/state/lock.json</code> (skill, version, hash, source layer) and sends a <code>config.sync</code> event.</li>
+    <li>It checks the local copy. <code>~/.ai/marketplace/</code> is the copy of the skills repository. If it is missing, it is fetched once (a partial clone that downloads file contents only when they are needed). If more than an hour has passed since the last fetch, it fetches in the background and this run goes ahead with the copy as it is. A fetch also brings in the files of new versions of the plugins in the last merge result. It does not stop when the Git server cannot be reached. If the files of a version it needs to materialize are not in the copy, it launches with the versions in the last lock file and says that it did so.</li>
+    <li>It reads the files of the six layers. Layers 1 and 2 come from <code>layers/</code> in the copy, and the rest from the repository and the home folder.</li>
+    <li>It merges them with R1 to R3 into a list of plugins and skills and a set of setting values. It resolves version ranges against the tags in the copy (<code>&lt;plugin&gt;@&lt;version&gt;</code>), uses <code>policy/rollouts.yaml</code> to decide whether to take a version that is in gradual rollout and which versions are blocked, and picks variants according to the experiment arm (Part ④) and the model family.</li>
+    <li>It materializes. For each plugin it takes the files from the tag's commit and puts them in <code>~/.ai/store/&lt;plugin&gt;@&lt;version&gt;/</code>. Anything already there is skipped. <code>spec.md</code> and <code>tests/</code> are left out, and the Code Mode packages in <code>requires.packages</code> are placed in the plugin's <code>packages/</code>. Variants are not chosen here and are kept as they are. Then it builds the view folder for this run, <code>~/.ai/views/&lt;context hash&gt;/&lt;plugin&gt;/</code>. If a whole plugin came in, all of it is copied, and if only a single skill came in, only that skill is copied. SKILL.md is set to the chosen variant, and skills that are retired or whose <code>disabled_models</code> includes the current model family are left out. The context hash is a hash of the merge result and the chosen variants, so the same result is not built again.</li>
+    <li>The adapter finishes the view folder in the form that agent reads. For Claude Code it writes <code>.claude-plugin/plugin.json</code> (name and version) for each plugin.</li>
+    <li>It writes the result to <code>~/.ai/state/locks/&lt;context hash&gt;.json</code> (plugin, version, commit, skills, source layer, variant) and records a <code>config.sync</code> event. <code>dz sync</code> stops here and prints the path of the view folder.</li>
+    <li>The adapter launches the agent and starts the event sender along with it. For Claude Code it adds <code>--plugin-dir</code> for each plugin in the view folder, and if any MCP servers are allowed it passes their definitions from <code>policy/mcp-servers.yaml</code> with <code>--mcp-config</code>.</li>
 </ol>
-<p>Each agent keeps skills in a different place and uses a different configuration format. The repository's <code>adapters/</code> absorbs that difference. One adapter implements steps 4 and 5, that is, "write the merged result into that agent's skill folder and configuration file" and "install the telemetry hooks". The start is a single adapter for Claude Code. <code>aicfg sync</code> runs automatically once a day from the session start hook.</p>
+<pre><code># Command that dz runs in step 7 (Claude Code)
+claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
+       --plugin-dir ~/.ai/views/3fa9c1/code-review \
+       --plugin-dir ~/.ai/views/3fa9c1/platform \
+       --plugin-dir ~/.ai/views/3fa9c1/accounting  …
+
+# One plugin in the view folder
+~/.ai/views/3fa9c1/accounting/
+├── .claude-plugin/plugin.json      # {"name": "accounting", "version": "1.3.2"}
+└── skills/
+    └── closing-open-items/         # called as /accounting:closing-open-items
+        ├── SKILL.md                # the variant for the model family
+        ├── scripts/
+        └── references/
+# with requires.packages there is also accounting/packages/&lt;name&gt;/</code></pre>
+<p>Claude Code reads a plugin as <code>.claude-plugin/plugin.json</code> plus <code>skills/&lt;name&gt;/SKILL.md</code>, and calls a plugin's skill as <code>/plugin:skill</code>. <code>--plugin-dir</code> is an option that loads the plugin in a folder for that session only, and it can be given several times. So <code>dz</code> does not edit the user's configuration files, and a repository's plugins do not follow the user out of that repository. The telemetry hooks are in <code>hooks/hooks.json</code> of the <code>platform</code> plugin. The company layer's security settings and the telemetry environment variables are pushed down as managed settings that the organization deploys, so users cannot change them. An agent launched without going through <code>dz</code> gets no internal skills, so the install script sets a shell alias that maps <code>claude</code> to <code>dz agent run claude</code>.</p>
+<p>Each agent reads skills in a different form and is launched in a different way. The repository's <code>adapters/</code> absorbs that difference. One adapter implements steps 5 and 7, that is, "finish the view folder in that agent's form" and "launch the agent with that folder loaded". The adapter for an agent that has no hooks fills in telemetry another way (Part ④). The start is a single adapter for Claude Code.</p>
+<p>One repository supplies skills along three paths. <code>dz</code> loads them into agents on laptops and into hosted agents (CI, the eval runner, background agents). The registry answers in-session search and the screens. And every merge syncs to the gateway to supply agents in chat and on the web. In the other direction, usage telemetry, eval results, papercut reports filed by agents and fix merge requests go back to the skill's owner.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 262" role="img" aria-label="One skills repository supplies skills along three paths. On the first, dz loads them into laptop and hosted agents from the copy kept on each machine. On the second, the registry, which is updated on publish, answers in-session search and the screens. The third, a later phase, syncs to the gateway on every merge to supply agents in chat and on the web. In the other direction, usage telemetry, eval results, papercut reports and fix merge requests come back to the owner">
+    <text class="d-label" x="360" y="24" text-anchor="middle">One repository, three paths</text>
+    <rect class="d-box accent" x="20" y="76" width="170" height="92" rx="9"/>
+    <text class="d-label sm" x="105" y="104" text-anchor="middle">Skills repository</text>
+    <text class="d-sub" x="105" y="124" text-anchor="middle">Git · versions per plugin</text>
+    <text class="d-sub" x="105" y="142" text-anchor="middle">CI on every merge request</text>
+    <line class="d-edge" x1="190" y1="100" x2="242" y2="67"/><polygon class="d-arrow" points="239,62 250,62 244,71"/>
+    <line class="d-edge" x1="190" y1="122" x2="242" y2="122"/><polygon class="d-arrow" points="242,118 250,122 242,126"/>
+    <line class="d-edge" x1="190" y1="144" x2="242" y2="177"/><polygon class="d-arrow" points="244,173 250,182 239,182"/>
+    <rect class="d-box" x="250" y="40" width="190" height="46" rx="9"/>
+    <text class="d-label sm" x="345" y="60" text-anchor="middle">dz agent run · dz sync</text>
+    <text class="d-sub" x="345" y="76" text-anchor="middle">from the copy on each machine</text>
+    <rect class="d-box" x="250" y="99" width="190" height="46" rx="9"/>
+    <text class="d-label sm" x="345" y="119" text-anchor="middle">Registry</text>
+    <text class="d-sub" x="345" y="135" text-anchor="middle">updated on publish, every 6 h</text>
+    <rect class="d-box soft" x="250" y="158" width="190" height="46" rx="9"/>
+    <text class="d-label sm" x="345" y="178" text-anchor="middle">Gateway sync</text>
+    <text class="d-sub" x="345" y="194" text-anchor="middle">on every merge · later phase</text>
+    <line class="d-edge" x1="440" y1="63" x2="492" y2="63"/><polygon class="d-arrow" points="492,59 500,63 492,67"/>
+    <line class="d-edge" x1="440" y1="122" x2="492" y2="122"/><polygon class="d-arrow" points="492,118 500,122 492,126"/>
+    <line class="d-edge" x1="440" y1="181" x2="492" y2="181"/><polygon class="d-arrow" points="492,177 500,181 492,185"/>
+    <rect class="d-box" x="500" y="40" width="200" height="46" rx="9"/>
+    <text class="d-label sm" x="600" y="60" text-anchor="middle">Laptop and hosted agents</text>
+    <text class="d-sub" x="600" y="76" text-anchor="middle">Claude Code, CI, eval runner</text>
+    <rect class="d-box" x="500" y="99" width="200" height="46" rx="9"/>
+    <text class="d-label sm" x="600" y="119" text-anchor="middle">In-session search, screens</text>
+    <text class="d-sub" x="600" y="135" text-anchor="middle">find-skills, marketplace</text>
+    <rect class="d-box soft" x="500" y="158" width="200" height="46" rx="9"/>
+    <text class="d-label sm" x="600" y="178" text-anchor="middle">Chat and web agents</text>
+    <text class="d-sub" x="600" y="194" text-anchor="middle">when adapters are added</text>
+    <polyline class="d-edge accent dash" points="600,204 600,224 105,224 105,176"/><polygon class="d-arrow accent" points="101,176 105,168 109,176"/>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">Back to the owner: usage telemetry · eval results · papercut reports · fix merge requests</text>
+</svg>
+</div>
+<p>The gateway sync at the bottom of the diagram is not built at first. When chat and web agents, which have no file system, are connected, the publish stage uploads the materialized plugins to the tool gateway (C-11) and that agent's adapter reads them from the gateway. A read API that serves skill files is added to the gateway at that point.</p>
+
 
 <h3>find-skills — a skill that finds skills</h3>
-<p>Once there are thousands of skills, finding the right one becomes work in itself. Installing all of them fills the context with descriptions alone. Uber's answer is a skill that finds skills. When a user says "Check the current status of the project", the agent first runs find-skills to look for candidates, downloads the best match and runs it right away.</p>
+<p>Once there are thousands of skills, finding the right one becomes work in itself. Installing all of them fills the context with descriptions alone. The answer is a skill that finds skills. find-skills finds a high-quality skill, fetches it and runs it right inside the task in progress. The flow has five steps: request, find-skills, search, rank (by the skill's quality and the session's context) and return (fetch and run inside the same task). The search does not attach an MCP server and goes through the search API that <code>dz skill search</code> calls. This avoids loading tool definitions in advance (Code Mode in Part ④).</p>
 <div class="diagram">
 <svg viewBox="0 0 720 220" role="img" aria-label="Flow of find-skills. When a user request comes in, the agent decides that none of the installed skills fits and runs find-skills. find-skills sends the request sentence to the search API, receives five candidates ordered by quality score, downloads the best match into the session cache and runs it following its procedure">
     <text class="d-label" x="360" y="24" text-anchor="middle">Finding and using a skill that is not installed, on the spot</text>
@@ -307,7 +469,7 @@ repo     disabled .ai/config.yaml  reason: "This repository is not subject to we
     <line class="d-edge" x1="283" y1="84" x2="298" y2="84"/><polygon class="d-arrow" points="296,80 304,84 296,88"/>
     <rect class="d-box" x="306" y="54" width="130" height="60" rx="9"/>
     <text class="d-label sm" x="371" y="80" text-anchor="middle">Search API</text>
-    <text class="d-sub" x="371" y="100" text-anchor="middle">top 5 by score</text>
+    <text class="d-sub" x="371" y="100" text-anchor="middle">5 by quality, context</text>
     <line class="d-edge" x1="436" y1="84" x2="451" y2="84"/><polygon class="d-arrow" points="449,80 457,84 449,88"/>
     <rect class="d-box" x="459" y="54" width="110" height="60" rx="9"/>
     <text class="d-label sm" x="514" y="80" text-anchor="middle">Download</text>
@@ -316,19 +478,19 @@ repo     disabled .ai/config.yaml  reason: "This repository is not subject to we
     <rect class="d-box accent" x="592" y="54" width="108" height="60" rx="9"/>
     <text class="d-label sm" x="646" y="80" text-anchor="middle">Run</text>
     <text class="d-sub" x="646" y="100" text-anchor="middle">right away</text>
-    <text class="d-sub" x="360" y="148" text-anchor="middle">The search is one script run. The model sees only the name, description and score of 5 candidates</text>
-    <text class="d-sub" x="360" y="170" text-anchor="middle">After three or more uses of the same skill this way, it asks whether to add it to the personal layer</text>
+    <text class="d-sub" x="360" y="148" text-anchor="middle">The search is one command. The model sees only the name, description and score of 5 candidates</text>
+    <text class="d-sub" x="360" y="170" text-anchor="middle">After three or more uses of the same skill this way, it asks whether to add it to the user layer</text>
     <text class="d-sub" x="360" y="192" text-anchor="middle">If no candidate fits, it records that fact and the query — this becomes the list of skills to build</text>
 </svg>
 </div>
-<p>A downloaded skill is not added to the install list. The agent reads the SKILL.md that find-skills unpacked into the cache folder and follows its procedure. So it works the same way in any agent, and the description of a skill used once does not stay in the context. The download script sends the <code>skill.invoked</code> event on the skill's behalf with <code>source = find-skills</code>.</p>
-<p>The SKILL.md of find-skills is short. Its core is one line, the script <code>search.py "&lt;request&gt;"</code>, and the script runs the moment the skill is invoked so that the results are loaded with it (the "run-at-load" pattern in Part ④). The criteria for picking a candidate are written in the spec. Does the description match the request, is my model among the target models, is the score the highest.</p>
+<p>A fetched skill is not added to the install list. <code>dz skill fetch</code> takes that skill folder out of the local copy, unpacks it into <code>~/.ai/cache/sessions/&lt;session ID&gt;/</code> and returns the path of SKILL.md. If the copy is stale and does not have that version, it gets it from the Git server on the spot. The agent reads that file and follows its procedure. So it works the same way in any agent, and the description of a skill used once does not stay loaded in the context. <code>dz skill fetch</code> records the <code>skill.invoked</code> event on the skill's behalf with <code>source = find-skills</code>. The cache is deleted when the session ends.</p>
+<p>The SKILL.md of find-skills is short. Its core is one line, <code>dz skill search "&lt;request&gt;"</code>, and this command runs the moment the skill is invoked so that the results are loaded with it (the "run-at-load" pattern in Part ④). The criteria for picking a candidate are written in the spec. Does the description match the request, is my model among the target models, is the score the highest.</p>
 
 <h3>Quality score</h3>
-<p>Uber precomputes a quality score for every skill from eval results and execution counts. This lets find-skills read a ranking instead of computing one each time. The actual formula has not been published, so what follows is this wiki's proposal.</p>
-<pre><code>quality = 100 × ( 0.35 × eval          # latest eval pass rate (0–1). 0.3 if there is no eval
-                + 0.20 × trajectory    # mean trajectory score (0–1). 0.3 if none
-                + 0.20 × retention     # share of users active two weeks in a row (0–1)
+<p>The quality score is a score given to a skill from its eval results and execution counts. It is computed ahead of time. This lets find-skills read a ranking instead of computing one each time. The formula and the weights are this wiki's proposal.</p>
+<pre><code>quality = 100 × ( 0.35 × eval          # pass rate of the latest nightly eval (0–1)
+                + 0.20 × trajectory    # mean trajectory score (0–1). 0.3 if there are no replay cases
+                + 0.20 × retention     # share of users who used it on 3 or more of 28 days (0–1)
                 + 0.15 × usage         # log10(users in the last 30 days) / 3, capped at 1
                 + 0.10 × (1 − error) ) # error rate over the last 30 days
         − 15 × stale                   # 1 if the target models do not match the current default model
@@ -340,25 +502,26 @@ repo     disabled .ai/config.yaml  reason: "This repository is not subject to we
     <tbody>
     <tr><td>Evals carry the largest weight</td><td>Heavy use does not make a skill good. Measured correctness comes first</td></tr>
     <tr><td>User count is put through a log</td><td>Keeps company-wide skills from pushing team skills out of the ranking</td></tr>
-    <tr><td>0.3 when there is no eval</td><td>At 0 a new skill would never be shown. It starts low and rises once evals are attached</td></tr>
-    <tr><td>Computed in a nightly batch</td><td>Removes latency and cost at search time. The components of the score are stored with it, so the screen can show why the score is what it is</td></tr>
+    <tr><td>Trajectory is 0.3 when there are no replay cases</td><td>A new skill has no real requests yet. At 0 it would be pushed out of the ranking for good. It starts low and rises once real requests are attached as cases</td></tr>
+    <tr><td>Precomputed every six hours</td><td>Removes latency and cost at search time. The components of the score are stored with it, so the screen can show why the score is what it is</td></tr>
     <tr><td>Weights live in a configuration file</td><td>They are tuned during operation. Before a change, the rank shifts of the top 50 are checked first</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>Recommendation — skills my peers use that I do not</h3>
-<p>Uber connects find-skills to its internal context graph and answers questions like "tell me the skills my peers use that I do not". Two kinds of data are needed. Who is whose peer (the same team in the org chart, recent contributors to the same repository), and who uses which skill (the anonymous user identifier in telemetry). <code>GET /recommend</code> takes the skills the peer set used in the last 30 days, subtracts the skills I use, sorts by the product of the share of peers using each skill and its quality score, and returns five. Per-person usage is visible only to that person, and the reason for a recommendation is shown only as an aggregate such as "used by 60% of the team".</p>
+<p>Anyone should be able to ask "tell me the skills my peers use that I do not". Two kinds of data are needed. Who is whose peer (the same team in the org chart, recent contributors to the same repository), and who uses which skill (the anonymous user identifier in telemetry). <code>GET /recommend</code> takes the skills the peer set used in the last 30 days, subtracts the skills I use, sorts by the product of the share of peers using each skill and its quality score, and returns five. Per-person usage is visible only to that person, and the reason for a recommendation is shown only as an aggregate such as "used by 60% of the team".</p>
+<p>Two more things grow from here. One is recommendation that tells users which skills they should be using before they ask. The other is a task router that takes any request in one place and sends it to the right agent, skills and context. <code>GET /recommend</code> is the starting point for the first, and the router is left as follow-up work.</p>
 
 <h3>Marketplace screens</h3>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Screen</th><th>What it shows</th></tr></thead>
     <tbody>
-    <tr><td>List</td><td>Search box, filters for domain, tier and target model, cards ordered by quality score (name, description, score, users in the last 30 days, tier)</td></tr>
-    <tr><td>Detail</td><td>Description, spec summary (trigger conditions, forbidden actions), score breakdown, trends of the 12 metrics, eval pass rate, version history with approvers, install command</td></tr>
+    <tr><td>List</td><td>Search box, filters for area, tier and target model, cards ordered by quality score (name, description, score, users in the last 30 days, tier)</td></tr>
+    <tr><td>Detail (skill page)</td><td>The same screen as the skill page in Part ②. Six tiles, description, spec summary (trigger conditions, forbidden actions), score breakdown, trends of the 12 metrics, eval pass rate and model card, version history with approvers, install command. Owners also see the workflow, the groups of papercut reports and a promote button</td></tr>
     <tr><td>My skills</td><td>Metrics of the skills I own, incoming papercut reports, below-the-bar warnings</td></tr>
-    <tr><td>My configuration</td><td>Merged result of the six layers, number of always-loaded tokens, recommendations</td></tr>
+    <tr><td>My configuration</td><td>Merge result from my latest <code>config.sync</code> (with layers), number of always-loaded tokens, recommendations</td></tr>
     <tr><td>Empty search list</td><td>Aggregate of requests for which find-skills found no candidate. Candidates for skills to build</td></tr>
     </tbody>
 </table>
@@ -368,9 +531,14 @@ repo     disabled .ai/config.yaml  reason: "This repository is not subject to we
 <ul>
     <li><strong>Skills run with the agent's permissions.</strong> The only route from a skill to internal systems is the tool gateway (<a href="#!asp-evals">Part ④</a>). Scripts are kept from handling credentials directly (the script contract in Part ②).</li>
     <li><strong>Write actions are stated in the spec.</strong> A skill whose "forbidden" field in the spec is empty, or that has write actions, gets a separate look from the platform team when it is promoted to Core or above.</li>
-    <li><strong>Only CI holds the publish token.</strong> People cannot write to the registry directly. Every version records its commit and approver.</li>
+    <li><strong>Only CI holds the publish token.</strong> People cannot write versions or eval results to the registry directly. The only things people write are papercut reports and group promotions. Every version records its commit and approver.</li>
     <li><strong>Project configuration cannot turn on dangerous features.</strong> The repository layer can add skills but cannot change the permission mode or bypass the gateway. Cloning someone else's repository must not widen my agent's permissions.</li>
+    <li><strong>Skills cannot bring in tool servers.</strong> A <code>.mcp.json</code> (the file that installs tool servers) inside a skill or plugin is blocked by lint rule P-05, and tools are called only through the gateway.</li>
+    <li><strong>Only one plugin carries hooks.</strong> A Claude Code plugin can also carry hooks. A hook can intercept every tool call in a session, so only the Always-on <code>platform</code> plugin is allowed to carry them, and the security stage of the publish pipeline blocks the rest. Hooks set through managed settings (<code>PreSkillShellCommand</code> in Part ④) are a separate path that the platform team deploys directly.</li>
 </ul>
 
 <h3>Fact-check notes</h3>
-<p class="scn-sub">The following were confirmed in several public write-ups that cite the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (the original could not be opened directly at the time of writing): the three tiers (Domain · Core · Always-on) and the rising expectations toward the top, about 100 Always-on skills and the new hire's first launch, Domain's "reviewers designated by the domain, one peer approval and CI, no central wait" and the platform team review for Core, the "author's laptop assumption" problem exposed in the clean environment, find-skills and the quality score (evals and execution counts), the six-layer merge and "a lower layer cannot silently remove an upper layer's skill", and the point that one install applies to several agents. The name of the configuration tool, aifx, appears in the same sources. The context graph recommendation was confirmed only in summary material. <strong>The per-tier threshold numbers, the repository layout, the five pipeline stages and target durations, the clean container specification, the version rules, the data model and API, merge rules R1 to R6, the file location of each layer and the six sync steps, the search ranking formula, the quality score formula and weights, the recommendation calculation, and the screen layout are all this wiki's proposal.</strong> The skill names and numbers in the screen mock-up are illustrative examples.</p>
+<p class="scn-sub">The post this part draws on is the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (November 23, 2026), and its text and figures were read directly on December 2, 2026 (KST). Of the numbers in the body, the scale of each tier (8 plugins and about 100 skills, close to 700 skills in more than 150 plugins, more than 4,600 skills across more than 120 areas) comes from that post. The design follows that post on these points: a single Git repository, three tiers and graduation, areas designating their reviewers and one peer approval, platform team review for Core, the plugin as the unit and a version per plugin, one command-line tool and the four things it provides, six layers and "later layers only add", personas, a copy of the repository on each machine, supply along three paths, the find-skills flow and the two ranking criteria (quality and context), peer-based recommendation, and blocking <code>.mcp.json</code>.</p>
+<p class="scn-sub">Some places differ from the original post on purpose. In the original post's figure, publishing to Domain is drawn as a metadata check and one approval, and the post does not say whether evals are a condition for merging. This proposal puts a security check and a clean eval in between. Precomputing the quality score, and the formula for it, are also this proposal's. The first edition was written without being able to open the original post, and this revision aligns the merge rules, the unit of versioning, the distribution method and tool calls with it.</p>
+<p class="scn-sub">The statements about Claude Code (a plugin's <code>.claude-plugin/plugin.json</code> and <code>skills/</code> structure, the name form <code>/plugin:skill</code>, the fact that a plugin can carry hooks, the fact that <code>--plugin-dir</code> can be given several times, and <code>--mcp-config</code>) were checked against Anthropic's official Claude Code documentation on December 2, 2026. <strong>The per-tier threshold numbers and the starting exception, the repository's folder names and OWNERS.yaml, the five pipeline stages and target durations, the clean container specification, the rules for raising versions and the rollouts and aliases files, the data model and API, the <code>dz</code> commands and the seven steps, the view folder, the file location of each layer, merge rules R1 to R6, the search ranking formula, the quality score formula and weights, the recommendation calculation, and the screen layout are all this wiki's proposal.</strong> The skill names and numbers in the screen mock-up are illustrative examples.</p>
+
