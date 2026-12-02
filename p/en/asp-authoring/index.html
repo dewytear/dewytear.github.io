@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Skill Platform Proposal ② — The Skill Authoring Standard: Spec First, Folder Layout, Linter</title>
-<meta name="description" content="An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are generated from it. Covers the five-slot folder layout, the spec template, 24 lint rules, the script contract, the Skill Workshop commands, and the formats for test cases and replay fixtures, at implementation level.">
+<meta name="description" content="An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are compiled from it. Covers the five-slot folder layout, the spec template, 25 lint rules, the script contract, the Skill Workshop workflows and commands, and the formats for test cases and replay fixtures, at implementation level.">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/en/asp-authoring/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/asp-authoring/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="AI Skill Platform Proposal ② — The Skill Authoring Standard: Spec First, Folder Layout, Linter">
-<meta property="og:description" content="An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are generated from it. Covers the five-slot folder layout, the spec template, 24 lint rules, the script contract, the Skill Workshop commands, and the formats for test cases and replay fixtures, at implementation level.">
+<meta property="og:description" content="An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are compiled from it. Covers the five-slot folder layout, the spec template, 25 lint rules, the script contract, the Skill Workshop workflows and commands, and the formats for test cases and replay fixtures, at implementation level.">
 <meta property="og:url" content="https://dewytear.github.io/p/en/asp-authoring/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI Skill Platform Proposal ② — The Skill Authoring Standard: Spec First, Folder Layout, Linter">
-<meta name="twitter:description" content="An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are generated from it. Covers the five-slot folder layout, the spec template, 24 lint rules, the script contract, the Skill Workshop commands, and the formats for test cases and replay fixtures, at implementation level.">
+<meta name="twitter:description" content="An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are compiled from it. Covers the five-slot folder layout, the spec template, 25 lint rules, the script contract, the Skill Workshop workflows and commands, and the formats for test cases and replay fixtures, at implementation level.">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "AI Skill Platform Proposal ② — The Skill Authoring Standard: Spec First, Folder Layout, Linter",
- "description": "An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are generated from it. Covers the five-slot folder layout, the spec template, 24 lint rules, the script contract, the Skill Workshop commands, and the formats for test cases and replay fixtures, at implementation level.",
+ "description": "An authoring standard in which a skill starts from spec.md and SKILL.md and its tests are compiled from it. Covers the five-slot folder layout, the spec template, 25 lint rules, the script contract, the Skill Workshop workflows and commands, and the formats for test cases and replay fixtures, at implementation level.",
  "inLanguage": "en",
  "url": "https://dewytear.github.io/p/en/asp-authoring/",
  "mainEntityOfPage": "https://dewytear.github.io/#!asp-authoring",
@@ -47,7 +47,7 @@
  },
  "isAccessibleForFree": true,
  "datePublished": "2026-11-30T23:26:21+09:00",
- "dateModified": "2026-12-01T00:11:50+09:00"
+ "dateModified": "2026-12-02T21:44:16+09:00"
 }
 </script>
 <style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
@@ -62,45 +62,74 @@
 
 <h3>Summary in three lines</h3>
 <ul>
-    <li>For a skill, <strong>write spec.md (the design document) first</strong>, then generate SKILL.md and the tests from it. When the model or agent changes, the spec stays and only the generated files are rebuilt. This is why Uber treated the order as being as important as the content.</li>
-    <li>The folder is fixed at five slots: <code>spec.md</code>, <code>SKILL.md</code>, <code>scripts/</code>, <code>references/</code>, <code>tests/</code>. Work that ends in a fixed procedure moves out of model reasoning and into a script.</li>
-    <li>A <strong>linter</strong>, not human intuition, decides what counts as a good skill. This document lists 24 rules with their IDs and check methods. Three matter most: numbered steps with a check per step, proceeding only after checking, and a table that pairs failures with fixes.</li>
+    <li>For a skill, <strong>write spec.md (the design document) first</strong>, then produce SKILL.md and the tests from it. When the model or agent changes, the spec stays and only the generated files are rebuilt. In effect the skill is compiled from the spec. Models and agents change fast, but the intent of the skill stays in the spec.</li>
+    <li>The folder is fixed at five slots: <code>spec.md</code>, <code>SKILL.md</code>, <code>scripts/</code>, <code>references/</code>, <code>tests/</code>. Steps that never change move out of model reasoning and into scripts (Code Mode).</li>
+    <li>A <strong>linter</strong>, not human intuition, decides what counts as a good skill. This document lists 25 rules with their IDs and check methods. Three checks form the backbone: numbered steps with a check per step, a concrete command with the result checked before moving on, and a table that pairs failures with fixes.</li>
 </ul>
-<p>This document covers C-02 (the linter) and C-03 (Skill Workshop) among the components in <a href="/p/en/asp-overview/">Part ①</a>, and U-23 to U-32 and U-39 to U-41 in the traceability table. How a skill reads its body only when needed (progressive disclosure) is explained in <a href="/p/en/skl-context/">How skills are structured and how they work</a>.</p>
+<p>This document covers C-02 (the linter) and C-03 (Skill Workshop) among the components in <a href="/p/en/asp-overview/">Part ①</a>, and U-02, U-19 to U-24, U-31, U-34 to U-35, U-42 and U-45 in the traceability table. How a skill reads its body only when needed (progressive disclosure) is explained in <a href="/p/en/skl-context/">How skills are structured and how they work</a>.</p>
 
 <h3>Folder layout — five slots</h3>
-<pre><code>skills/
-└── &lt;domain&gt;/                    # e.g. accounting, hr, infra, common
-    └── &lt;skill-name&gt;/            # lowercase, digits, hyphens; up to 64 characters
-        ├── spec.md               # design document. Written by a person. Source of truth
-        ├── SKILL.md              # procedure the agent reads. Generated from the spec
-        ├── skill.yaml            # registration info (owner, tier, target models, version)
-        ├── scripts/              # small programs that run without reasoning
-        │   └── fetch_closing.py
-        ├── references/           # material read only when needed
-        │   ├── account-codes.md
-        │   └── error-catalog.md
-        ├── variants/             # (optional) SKILL.md per model family or experiment
-        │   └── SKILL.opus.md
-        └── tests/
-            ├── cases.yaml        # eval cases
-            ├── fixtures/         # replay fixtures: recorded dz responses, working-folder files
-            └── judge-examples.yaml  # human-labeled examples for grader calibration</code></pre>
+<pre><code>domain/                              # tier folder. In core/ and always-on/ plugins sit directly, with no area (Part ③)
+└── &lt;area&gt;/                          # an area a team opened. Has an OWNERS.yaml listing reviewers
+    └── &lt;plugin&gt;/                    # bundle of skills installed together. e.g. accounting, hr, infra
+        ├── plugin.json              # name, version, description. The version belongs to the plugin
+        ├── README.md
+        └── skills/
+            └── &lt;skill-name&gt;/        # lowercase, digits, hyphens; up to 64 characters
+                ├── spec.md               # design document. Written by a person. Source of truth
+                ├── SKILL.md              # procedure the agent reads. Compiled from the spec
+                ├── skill.yaml            # registration info (owners, target models, hashes, status)
+                ├── scripts/              # small programs that run without reasoning
+                │   └── fetch_closing.py
+                ├── references/           # material read only when needed
+                │   ├── account-codes.md
+                │   └── error-catalog.md
+                ├── variants/             # (optional) SKILL.md per model family or experiment
+                │   └── SKILL.opus.md
+                └── tests/
+                    ├── cases.yaml        # eval cases
+                    ├── fixtures/         # replay fixtures: recorded dz mcp call responses, working-folder files
+                    └── judge-examples.yaml  # human-labeled examples for grader calibration</code></pre>
+<div class="diagram">
+<svg viewBox="0 0 720 196" role="img" aria-label="Three-stage loading of a skill folder. The name and description, about 100 tokens, are always loaded, and the agent uses the description to decide whether to use the skill. The SKILL.md body, under 500 lines, is loaded when the skill runs. Scripts and reference material are read only at the step that needs them">
+    <text class="d-label" x="360" y="24" text-anchor="middle">The agent loads a skill in three stages</text>
+    <rect class="d-box accent" x="20" y="44" width="216" height="104" rx="10"/>
+    <text class="d-label sm" x="128" y="68" text-anchor="middle">① Always</text>
+    <text class="d-sub" x="128" y="92" text-anchor="middle">Name + description</text>
+    <text class="d-sub" x="128" y="112" text-anchor="middle">About 100 tokens</text>
+    <text class="d-sub" x="128" y="134" text-anchor="middle">Description decides whether to use</text>
+    <line class="d-edge" x1="236" y1="96" x2="244" y2="96"/><polygon class="d-arrow" points="244,92 252,96 244,100"/>
+    <rect class="d-box" x="252" y="44" width="216" height="104" rx="10"/>
+    <text class="d-label sm" x="360" y="68" text-anchor="middle">② When it runs</text>
+    <text class="d-sub" x="360" y="92" text-anchor="middle">SKILL.md body</text>
+    <text class="d-sub" x="360" y="112" text-anchor="middle">Under 500 lines · ~5,000 tokens</text>
+    <text class="d-sub" x="360" y="134" text-anchor="middle">Numbered steps, failure–fix table</text>
+    <line class="d-edge" x1="468" y1="96" x2="476" y2="96"/><polygon class="d-arrow" points="476,92 484,96 476,100"/>
+    <rect class="d-box soft" x="484" y="44" width="216" height="104" rx="10"/>
+    <text class="d-label sm" x="592" y="68" text-anchor="middle">③ Only at the step that needs it</text>
+    <text class="d-sub" x="592" y="92" text-anchor="middle">scripts/ · references/</text>
+    <text class="d-sub" x="592" y="112" text-anchor="middle">When that step reads them</text>
+    <text class="d-sub" x="592" y="134" text-anchor="middle">Scripts return only results</text>
+    <text class="d-sub" x="360" y="180" text-anchor="middle">So even with thousands of skills, the everyday cost is one short description per skill</text>
+</svg>
+<div class="d-cap">About 100 tokens, 500 lines and about 5,000 tokens are figures Uber published.</div>
+</div>
+<p>A skill's name is written as <code>&lt;plugin&gt;:&lt;skill-name&gt;</code>. In the example above it is <code>accounting:closing-open-items</code>. The area is only the unit of review and does not appear in the name. Of the five slots, the agent reads three: SKILL.md, the scripts and the reference files. The spec and the tests are used only for authoring and evals. Each slot is loaded at a different time (third column of the table below). That is why, even with thousands of skills, one skill normally takes up only a short description.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Slot</th><th>Who writes it</th><th>When it enters the context</th><th>Size guideline</th></tr></thead>
     <tbody>
     <tr><td>Name and description in <code>SKILL.md</code></td><td>Generated (from the spec)</td><td>Always. The agent uses them to choose which skill to use</td><td>About 100 tokens combined</td></tr>
-    <tr><td><code>SKILL.md</code> body</td><td>Generated, then reviewed by a person</td><td>When the skill is invoked</td><td>500 lines or fewer</td></tr>
+    <tr><td><code>SKILL.md</code> body</td><td>Generated, then reviewed by a person</td><td>When the skill runs</td><td>Under 500 lines, about 5,000 tokens</td></tr>
     <tr><td><code>references/</code></td><td>A person</td><td>Only at the step where the body says to read it</td><td>One topic per file</td></tr>
-    <tr><td><code>scripts/</code></td><td>A person or an agent</td><td>Never. Only the execution result comes back</td><td>One job per script</td></tr>
-    <tr><td><code>spec.md</code>, <code>tests/</code></td><td>A person</td><td>Never. Used only for authoring and evals</td><td>No limit</td></tr>
+    <tr><td><code>scripts/</code></td><td>A person or an agent</td><td>Never loaded. Only the execution result comes back</td><td>One job per script</td></tr>
+    <tr><td><code>spec.md</code>, <code>tests/</code></td><td>A person</td><td>Never loaded. Used only for authoring and evals</td><td>No limit</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>Spec template — spec.md</h3>
-<p>The spec pins down in advance exactly what the skill must do. Uber's spec records the shape of the expected output, the tool calls that must happen and the ones that must not, and the target model and agent. The template below adds the fields that evals and operations need.</p>
+<p>The spec pins down in advance "exactly what this skill must do". It holds the intent of the skill: the goal, the output, the tool actions that must happen and the ones that must not, and the target agent and model. The template below adds the fields that evals and operations need.</p>
 <pre><code># spec: &lt;skill-name&gt;
 
 ## 1. Purpose (one sentence)
@@ -117,7 +146,7 @@ What the model does not know on its own: the internal classification of reasons 
 - Required columns: Entry number, Account, Amount, Reason it is open, Owner
 - Length limit: 50 table rows. Beyond that, the top 50 rows and the total count
 
-## 4. Tool behavior
+## 4. Tool actions
 - Must: run scripts/fetch_closing.py once
 - Must: if the result has 0 rows, ask the user to confirm the lookup period
 - Must not: write to the DB, change entry status, send lookup results outside
@@ -150,40 +179,41 @@ What the model does not know on its own: the internal classification of reasons 
 - Author-judged item: does the classification of reasons match working practice
 
 ## 9. Ownership
-- Owning team: Accounting Platform
-- Reviewers: @reviewer-a, @reviewer-b
-- Tier: domain</code></pre>
+- Owners: @kim.a, @lee.b (two or more)
+- Owning team: Accounting Platform</code></pre>
 
 <h3>Registration info — skill.yaml</h3>
-<pre><code>name: closing-open-items
-domain: accounting
-tier: domain                # domain | core | always-on
-version: 1.3.0              # major.minor.patch. Bump rules are in Part ③
-owners: [team-accounting-platform]
+<pre><code>name: closing-open-items    # same as the folder name. The full name is accounting:closing-open-items
+owners: [kim.a, lee.b]      # people. Two or more. They receive papercut reports and alerts
+team: accounting-platform
 description_tokens: 71      # computed and written by the linter
 targets:
   agents: [claude-code]
   models: [opus, sonnet]
+disabled_models: []         # not loaded into sessions of these model families (retirement criteria in Part ④)
 requires:
-  tools: [dz>=1.4]
-  scripts: []               # shared scripts used (paths under skills/common/_scripts/)
-  network: [gateway]        # network scope needed. Anything else is blocked in clean evals
+  tools: [dz>=1.4]          # only tools listed in policy/tools.yaml can be named
+  packages: []              # Code Mode packages referenced by name. e.g. [ledger-client@^1]
+  network: [gateway]        # gateway (internal tools) | web (external internet). Anything else is blocked in clean evals
+load_scripts: []            # scripts that run when the skill is loaded, with output caps (run-at-load in Part ④)
+                            # e.g. [{path: scripts/summary.py, max_output_bytes: 2048}]
 spec_sha: 9f2c1e…           # hash of the spec.md used for generation
 output_sha: 41d7a0…         # hash of the generated SKILL.md
 manual_edit: false          # true if a hand-edited generated file was adopted
 generated_by: workshop@0.9  # generator tool version
-status: active              # active | deprecated | retired</code></pre>
-<p>The two hashes tie the spec to the generated file. If the spec is edited and SKILL.md is not regenerated, <code>spec_sha</code> no longer matches. If only SKILL.md is edited by hand, <code>output_sha</code> no longer matches. The linter blocks both (rule G-01). The place to make a change is always the spec. When the generated result does have to be touched by hand, <code>skillctl gen --adopt</code> accepts the edit, but <code>manual_edit: true</code> remains and carries a warning that the edit will be lost at the next regeneration (rule G-02).</p>
+status: active              # active | deprecated | retired
+replaced_by: null           # when deprecated, the name of the replacement skill</code></pre>
+<p>Version, tier and reviewers are not here. The version exists only once, in the plugin's <code>plugin.json</code> (bump rules are in Part ③). The tier is set by the folder's location, and reviewers are listed only in the OWNERS.yaml of the area or plugin. The point is not to write the same thing in two places. The two hashes tie the spec to the generated file. If the spec is edited and SKILL.md is not regenerated, <code>spec_sha</code> no longer matches. If only SKILL.md is edited by hand, <code>output_sha</code> no longer matches. The linter blocks both (rule G-01). The place to make a change is always the spec. When the generated result does have to be touched by hand, <code>skillctl gen --adopt</code> accepts the edit, but <code>manual_edit: true</code> remains and carries a warning that the edit will be lost at the next regeneration (rule G-02).</p>
 
 <h3>SKILL.md writing rules</h3>
-<p>Uber gathered skills that ran well, skills that caused problems, research papers and the model vendors' prompt guides, derived its criteria from them, and published the three that had the largest effect.</p>
+<p>The linter's rules come from four places: the traits of good skills, the causes of skills that caused problems, research papers, and the model vendors' prompt guides. These are boiled down into pass/fail checks. The three checks below form the backbone. The rule set starts at 25 rules (Uber's linter has 42), and when a recurring cause shows up in papercut reports, it is added as a rule.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="The three rules with the largest effect. Rule 1: number the work in order and give each step one goal and a way to check the result. Rule 2: give a concrete command for each step and move to the next step only after checking the output. Rule 3: keep a table that pairs failures with fixes. Write a response for each kind of error instead of saying try again">
-    <text class="d-label" x="360" y="24" text-anchor="middle">The three rules with the largest effect</text>
+<svg viewBox="0 0 720 250" role="img" aria-label="Three rules with a large effect. Rule 1: number the work in order and give each step one goal and a way to check the result. Rule 2: give a concrete command for each step and move to the next step only after checking the output. Rule 3: keep a table that pairs failures with fixes. Write a response for each kind of error instead of saying try again">
+    <text class="d-label" x="360" y="24" text-anchor="middle">The three most useful checks</text>
     <rect class="d-box accent" x="20" y="44" width="216" height="150" rx="10"/>
     <text class="d-label sm" x="128" y="68" text-anchor="middle">① Numbered steps</text>
     <text class="d-sub" x="128" y="92" text-anchor="middle">One goal per step</text>
-    <text class="d-sub" x="128" y="112" text-anchor="middle">+ a way to check the result</text>
+    <text class="d-sub" x="128" y="112" text-anchor="middle">+ a way to check, however weak</text>
     <text class="d-sub" x="128" y="144" text-anchor="middle">✗ "Make a report"</text>
     <text class="d-sub" x="128" y="164" text-anchor="middle">✓ 1. Collect data → check</text>
     <text class="d-sub" x="128" y="182" text-anchor="middle">✓ 2. Build table → check</text>
@@ -191,14 +221,14 @@ status: active              # active | deprecated | retired</code></pre>
     <text class="d-label sm" x="360" y="68" text-anchor="middle">② Proceed only after checking</text>
     <text class="d-sub" x="360" y="92" text-anchor="middle">A concrete command per step</text>
     <text class="d-sub" x="360" y="112" text-anchor="middle">Check output, then move on</text>
-    <text class="d-sub" x="360" y="144" text-anchor="middle">✗ Edit code → on to next task</text>
+    <text class="d-sub" x="360" y="144" text-anchor="middle">✗ Edit code → next task at once</text>
     <text class="d-sub" x="360" y="164" text-anchor="middle">✓ Edit code → run tests</text>
     <text class="d-sub" x="360" y="182" text-anchor="middle">→ next if they pass</text>
     <rect class="d-box accent" x="484" y="44" width="216" height="150" rx="10"/>
-    <text class="d-label sm" x="592" y="68" text-anchor="middle">③ Failure-and-fix table</text>
-    <text class="d-sub" x="592" y="92" text-anchor="middle">For each kind of error,</text>
-    <text class="d-sub" x="592" y="112" text-anchor="middle">a concrete response</text>
-    <text class="d-sub" x="592" y="144" text-anchor="middle">✗ "Try again"</text>
+    <text class="d-label sm" x="592" y="68" text-anchor="middle">③ Error recovery section</text>
+    <text class="d-sub" x="592" y="92" text-anchor="middle">A failure-and-fix table</text>
+    <text class="d-sub" x="592" y="112" text-anchor="middle">"Try again" does not count</text>
+    <text class="d-sub" x="592" y="144" text-anchor="middle">✗ "Please try again"</text>
     <text class="d-sub" x="592" y="164" text-anchor="middle">✓ Login error → re-authenticate</text>
     <text class="d-sub" x="592" y="182" text-anchor="middle">✓ File missing → check path</text>
     <text class="d-sub" x="360" y="222" text-anchor="middle">The linter checks all three by structure (S-01 to S-04, F-01 to F-02 in the rule table below)</text>
@@ -251,16 +281,18 @@ description: Looks up open journal entries
 <p>The left side has four problems. The description is vague, so the agent cannot tell when to use the skill. There are no steps, so there is no way to tell where it went wrong. "Try again" fails forever when authentication has expired. The 400 lines of account codes enter the context every time.</p>
 
 <h3>Lint rule table</h3>
-<p>The linter reports only pass or fail. There are two levels. <strong>Blocking</strong> stops publishing, and <strong>advisory</strong> is left as a comment on the merge request. Rules are declared in YAML, so the platform team adds and removes them without code changes. A new blocking rule first ships as advisory for 30 days, and during that time the list of violations in existing skills is sent to their authors.</p>
+<p>The linter reports only pass or fail. There are two levels. <strong>Blocking</strong> stops publishing, and <strong>advisory</strong> is left as a comment on the merge request. Rules are declared in YAML, so the platform team adds and removes them without code changes. A new blocking rule first ships as advisory for 30 days, and during that time the list of violations in existing skills is sent to their authors. The rule table is folded below.</p>
+<details class="tbl-fold">
+<summary>Lint rule table <span class="tf-n">25 rows</span></summary>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>ID</th><th>Rule</th><th>Check method</th><th>Level</th></tr></thead>
     <tbody>
     <tr><td>M-01</td><td>The name uses lowercase letters, digits and hyphens, is 64 characters or fewer, and equals the folder name</td><td>Regex, path comparison</td><td>Blocking</td></tr>
-    <tr><td>M-02</td><td>Name + description is 120 tokens or fewer (target 100)</td><td>Counted with the tokenizer</td><td>Blocking</td></tr>
+    <tr><td>M-02</td><td>Name + description is 120 tokens or fewer (target 100). For Always-on it is 100 or fewer. Per-tier limits are read from <code>policy/tiers.yaml</code></td><td>Counted with the tokenizer</td><td>Blocking</td></tr>
     <tr><td>M-03</td><td>The description states both what the skill does and when to use it. It does not consist only of words like "tool" or "utility"</td><td>Banned-word list + presence of a verb</td><td>Blocking</td></tr>
-    <tr><td>M-04</td><td>No other skill in the same domain has a nearly identical description</td><td>Warns at embedding similarity of 0.92 or higher</td><td>Advisory</td></tr>
-    <tr><td>L-01</td><td>The SKILL.md body is 500 lines or fewer</td><td>Line count</td><td>Blocking</td></tr>
+    <tr><td>M-04</td><td>No other skill in the same area has a nearly identical description</td><td>Warns at embedding similarity of 0.92 or higher</td><td>Advisory</td></tr>
+    <tr><td>L-01</td><td>The SKILL.md body is under 500 lines</td><td>Line count</td><td>Blocking</td></tr>
     <tr><td>L-02</td><td>The body has no table, list or code block longer than 50 lines (move it to references)</td><td>Block length</td><td>Advisory</td></tr>
     <tr><td>S-01</td><td>A "Steps" section exists and is a numbered list</td><td>Parses the heading + numbered list</td><td>Blocking</td></tr>
     <tr><td>S-02</td><td>Each step has one goal (two or more verbs joined by "and" in one step are not allowed)</td><td>Verb count in the step sentence</td><td>Advisory</td></tr>
@@ -270,12 +302,13 @@ description: Looks up open journal entries
     <tr><td>F-02</td><td>No fix cell consists only of "try again"</td><td>Banned phrases</td><td>Blocking</td></tr>
     <tr><td>P-01</td><td>No personal absolute paths (personal folders under <code>/Users/…</code>, <code>C:\Users\…</code>, <code>~/…</code>)</td><td>Regex</td><td>Blocking</td></tr>
     <tr><td>P-02</td><td>Every tool and command the body uses is listed under <code>requires</code> in <code>skill.yaml</code></td><td>Extracts commands from code blocks and compares</td><td>Blocking</td></tr>
-    <tr><td>P-03</td><td>Every file the body points to is inside the skill folder or is a shared script listed in <code>requires.scripts</code></td><td>Path existence check</td><td>Blocking</td></tr>
+    <tr><td>P-03</td><td>Every file the body points to is inside the skill folder or is a Code Mode package listed in <code>requires.packages</code></td><td>Path existence check</td><td>Blocking</td></tr>
     <tr><td>P-04</td><td>No credentials, tokens or internal secret values</td><td>Secret scanner</td><td>Blocking</td></tr>
+    <tr><td>P-05</td><td>The skill and plugin folders have no <code>.mcp.json</code> (a file that installs tool servers). Tools are called through the gateway</td><td>File name check</td><td>Blocking</td></tr>
     <tr><td>R-01</td><td>Each file in references is mentioned somewhere in the body together with when to read it</td><td>Back-reference</td><td>Advisory</td></tr>
     <tr><td>C-01</td><td>Scripts have <code>--help</code> and write JSON to standard output</td><td>Checked by running them</td><td>Blocking</td></tr>
     <tr><td>C-02</td><td>Script exit codes follow the contract table</td><td>Injected mock failures</td><td>Advisory</td></tr>
-    <tr><td>C-03</td><td>A script that runs automatically when the skill is loaded (run-at-load, Part ④) is read-only and has an output cap</td><td>Presence of <code>--apply</code>, declared output cap</td><td>Blocking</td></tr>
+    <tr><td>C-03</td><td>A script that runs automatically when the skill is loaded (run-at-load, Part ④) is read-only and has an output cap</td><td>Listed in <code>skill.yaml</code> under <code>load_scripts</code> with a cap, and does not accept <code>--apply</code></td><td>Blocking</td></tr>
     <tr><td>T-01</td><td><code>tests/cases.yaml</code> has 5 or more cases</td><td>Parsing</td><td>Blocking</td></tr>
     <tr><td>T-02</td><td>Each row of the failure-and-fix table has a matching test case</td><td>Tag comparison</td><td>Advisory</td></tr>
     <tr><td>G-01</td><td><code>spec_sha</code> and <code>output_sha</code> in <code>skill.yaml</code> equal the hashes of the current spec.md and SKILL.md</td><td>Hash comparison</td><td>Blocking</td></tr>
@@ -283,14 +316,15 @@ description: Looks up open journal entries
     </tbody>
 </table>
 </div>
-<pre><code>$ skillctl lint skills/accounting/closing-open-items
-✓ M-01 M-02(71 tokens) M-03 L-01(64 lines) S-01 S-03 F-01 F-02 P-01 P-02 P-03 P-04 C-01 C-03 T-01 G-01
-! S-02  step 3: 2 verbs ("classify and sort") — splitting the step is recommended
-! T-02  no test case matches failure row "0 results"
-PASS (blocking 16/16, advisory 2 notes)</code></pre>
+</details>
+<pre><code>$ skillctl lint accounting:closing-open-items
+✓ M-01 M-02(71 tokens) M-03 L-01(64 lines) S-01 S-03 F-01 F-02 P-01 P-02 P-03 P-04 P-05 C-01 C-03 T-01 G-01
+! S-02  step 3: 2 verbs ("classify", "read") — splitting the step is recommended
+! T-02  no test case matches failure rows "exit code 4", "0 results"
+PASS (blocking 17/17, advisory 2 notes)</code></pre>
 
 <h3>What moves into scripts</h3>
-<p>Uber's view is that using a model for work that ends in a fixed procedure, such as DB lookups, reading and sending chat messages, code search and mail handling, was a waste of time and money. After that work moved into scripts, the success rate and speed of frequently used tasks went up and the cost went down. Tool descriptions no longer have to be loaded in advance, and only the needed part of the execution result has to be taken out.</p>
+<p>The principle is "use code rather than an LLM wherever you can". For deterministic work, code is cheaper, easier to test, and gives better results. The waste comes from repeating the same tool calls: running a query and reading the response, reading and sending chat messages, searching remote code, reading and sending mail. The agent needs only the result, yet everything has to pass through the model and the context window. Flows like these move into utility scripts that call tools through the gateway. The idea comes from Cloudflare's Code Mode, and the feature that brings the same idea into Claude Code is covered in <a href="/p/en/code-mode/">Code Mode</a>. The cost side and its figures are in Part ④.</p>
 <div class="diagram">
 <svg viewBox="0 0 720 240" role="img" aria-label="Decision flow for moving work into a script. Ask whether the same input always means the same procedure; if not, leave it to model reasoning. If so, ask whether the result has to be interpreted or summarized; if not, the script alone finishes it. If interpretation is needed, the script fetches and the model interprets">
     <text class="d-label" x="360" y="24" text-anchor="middle">Two questions that decide whether to move work into a script</text>
@@ -315,10 +349,10 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <text class="d-sub" x="400" y="136" text-anchor="start">No</text>
     <rect class="d-box" x="270" y="158" width="220" height="50" rx="9"/>
     <text class="d-label sm" x="380" y="188" text-anchor="middle">The script alone finishes it</text>
-    <text class="d-sub" x="360" y="232" text-anchor="middle">E.g. open-entry lookup is a script, reason classification is the model, sending a chat message is a script</text>
+    <text class="d-sub" x="360" y="232" text-anchor="middle">E.g. open-entry lookup is a script, reason classification is the model, sending a message is a script</text>
 </svg>
 </div>
-<p>Scripts follow the contract below. A shared contract is what lets several skills bundle the same script (shared scripts live in <code>skills/common/_scripts/</code> and are referenced from <code>skill.yaml</code>).</p>
+<p>Scripts follow the contract below. A script that several skills share goes in the repository's <code>packages/</code> as a Code Mode package, and <code>requires.packages</code> in <code>skill.yaml</code> references it by name and version range. The aim is for each flow to rely on one good implementation. A package folder holds a <code>package.json</code> (name, version, owners), the code and a README, and the platform team reviews every change. When <code>dz</code> materializes a plugin, it puts the package in the plugin's <code>packages/&lt;name&gt;/</code>, so SKILL.md and scripts point to it as <code>${CLAUDE_PLUGIN_ROOT}/packages/&lt;name&gt;/</code>.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Item</th><th>Contract</th></tr></thead>
@@ -326,19 +360,19 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <tr><td>Input</td><td>Command-line arguments only. No interactive input. <code>--help</code> is required</td></tr>
     <tr><td>Output</td><td>One JSON document on standard output. It holds only the fields to return to the model. Logs for people go to standard error</td></tr>
     <tr><td>Size</td><td>Default output of 4KB or less. Beyond that, the script returns a summary and a temporary file path</td></tr>
-    <tr><td>Exit code</td><td>0 success · 2 input error · 3 authentication expired · 4 no permission · 5 target not found · 6 transient failure (retryable) · 1 anything else</td></tr>
+    <tr><td>Exit code</td><td>0 success · 2 input error · 3 authentication expired · 4 no permission · 5 target not found · 6 transient failure (retryable) · 7 no replay recording (evals only) · 1 anything else</td></tr>
     <tr><td>Side effects</td><td>Write actions only when <code>--apply</code> is given. Without it, the script only prints what it would do</td></tr>
-    <tr><td>Authentication</td><td>The script does not handle credentials itself. It reaches internal systems only through the gateway CLI (<code>dz</code>). Until the gateway exists (roadmap phase 1 in Part ①), it uses the company's standard authentication CLI</td></tr>
+    <tr><td>Authentication</td><td>The script does not handle credentials itself. It reaches internal systems only through <code>dz mcp call</code> (Part ④). Until the gateway exists (roadmap phase 1 in Part ①), it uses the company's standard authentication CLI</td></tr>
     <tr><td>Environment</td><td>Assumes only the standard runtimes (Python 3.11, Node 22) and what is listed under <code>requires</code></td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>Skill Workshop — the tool that generates from the spec</h3>
-<p>Uber's Skill Workshop takes a spec, generates SKILL.md and test prompts automatically, and also shows per-skill metrics. This proposal provides a tool that does the same job in two forms, a command line and a web UI. The model used for generation is pinned to a version (a default decision in Part ①).</p>
+<h3>Skill Workshop — the tool that compiles from the spec</h3>
+<p>Skill Workshop is both a plugin and a web app. A skill has a lifecycle. The author writes it, tests it, ships it to the marketplace, keeps fixing it based on what real runs show, and retires it when a better model makes it unnecessary. Skill Workshop has workflows for each of those stages and a page per skill that shows usage, cost and quality. It is also the tool that compiles SKILL.md and test prompts from the spec. It is built in three layers: the command line <code>skillctl</code> as the engine, a plugin that calls those commands inside the agent, and the web UI. CI uses the same <code>skillctl</code>, so results on the author's computer and in CI match. The model used for compiling is pinned to a version (a default decision in Part ①).</p>
 <div class="diagram">
 <svg viewBox="0 0 720 250" role="img" aria-label="The generation pipeline of Skill Workshop. It takes spec.md as input, applies the writing guidelines of the target model to produce a SKILL.md draft and a test case draft, and runs the linter. On failure it fixes and regenerates; on pass a person reviews and opens a merge request. When the model changes, it regenerates from the same spec">
-    <text class="d-label" x="360" y="24" text-anchor="middle">skillctl gen — from spec to generated files</text>
+    <text class="d-label" x="360" y="24" text-anchor="middle">skillctl gen — compiling from the spec</text>
     <rect class="d-box accent" x="20" y="50" width="130" height="60" rx="9"/>
     <text class="d-label sm" x="85" y="76" text-anchor="middle">spec.md</text>
     <text class="d-sub" x="85" y="96" text-anchor="middle">Human-written source</text>
@@ -365,41 +399,111 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <text class="d-sub" x="360" y="238" text-anchor="middle">Generated files record spec_sha and the generator version, so the source spec can be traced</text>
 </svg>
 </div>
+<p>The web UI has one page per skill, and the work splits into workflows in three groups. At the top of the page are six tiles: runs and users (each over the last 90 days), returning users, latency (p50 and p90), context (tokens added) and quality (out of 100). There are eleven workflows in three groups: Discover, Review and Improve. Cases found in Discover go into Review, what passes Review ships to the marketplace, and traces of real runs and papercut reports come back into Improve and go through Review again. All eleven are <code>skillctl</code> commands.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="The three groups of workflows in Skill Workshop. The Discover group is Mine prompts, Skill gap and Skills audit, and the cases it finds go to Review. The Review group is Review gate, Lint and score, Unit tests, Local eval and Clean-room eval, and what passes ships to the marketplace. The Improve group is Improve skill, Determinism refactor and Model card, and its fixes go back into Review. Traces of real runs and papercut reports come back to the Improve group">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Workflows in three groups — Discover, Review, Improve</text>
+    <rect class="d-box soft" x="20" y="44" width="200" height="130" rx="9"/>
+    <text class="d-label sm" x="120" y="66" text-anchor="middle">Discover</text>
+    <text class="d-sub" x="120" y="90" text-anchor="middle">Mine prompts · skillctl mine</text>
+    <text class="d-sub" x="120" y="112" text-anchor="middle">Skill gap · skillctl gap</text>
+    <text class="d-sub" x="120" y="134" text-anchor="middle">Skills audit · skillctl audit</text>
+    <line class="d-edge" x1="220" y1="109" x2="252" y2="109"/><polygon class="d-arrow" points="252,105 260,109 252,113"/>
+    <text class="d-sub" x="240" y="98" text-anchor="middle">Cases</text>
+    <rect class="d-box accent" x="260" y="44" width="200" height="174" rx="9"/>
+    <text class="d-label sm" x="360" y="66" text-anchor="middle">Review</text>
+    <text class="d-sub" x="360" y="90" text-anchor="middle">Review gate · skillctl review</text>
+    <text class="d-sub" x="360" y="112" text-anchor="middle">Lint and score · skillctl lint</text>
+    <text class="d-sub" x="360" y="134" text-anchor="middle">Unit tests · skillctl test</text>
+    <text class="d-sub" x="360" y="156" text-anchor="middle">Local eval · skillctl eval</text>
+    <text class="d-sub" x="360" y="178" text-anchor="middle">Clean-room eval · eval --clean</text>
+    <line class="d-edge" x1="500" y1="109" x2="468" y2="109"/><polygon class="d-arrow" points="468,105 460,109 468,113"/>
+    <text class="d-sub" x="480" y="98" text-anchor="middle">Fix</text>
+    <rect class="d-box soft" x="500" y="44" width="200" height="130" rx="9"/>
+    <text class="d-label sm" x="600" y="66" text-anchor="middle">Improve</text>
+    <text class="d-sub" x="600" y="90" text-anchor="middle">Improve skill · skillctl trace</text>
+    <text class="d-sub" x="600" y="112" text-anchor="middle">Determinism refactor · refactor</text>
+    <text class="d-sub" x="600" y="134" text-anchor="middle">Model card · skillctl card</text>
+    <line class="d-edge" x1="360" y1="218" x2="360" y2="236"/><polygon class="d-arrow" points="356,236 360,244 364,236"/>
+    <rect class="d-box" x="260" y="244" width="200" height="40" rx="20"/>
+    <text class="d-label sm" x="360" y="268" text-anchor="middle">Publish to marketplace</text>
+    <polyline class="d-edge accent dash" points="460,264 600,264 600,182"/><polygon class="d-arrow accent" points="596,182 600,174 604,182"/>
+    <text class="d-sub" x="610" y="240" text-anchor="start">Run traces and</text>
+    <text class="d-sub" x="610" y="256" text-anchor="start">papercut reports</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Group</th><th>Workflow</th><th>What it does</th><th>Command</th></tr></thead>
+    <tbody>
+    <tr><td>Discover</td><td>Mine prompts</td><td>Turns real requests into test cases</td><td><code>skillctl mine</code></td></tr>
+    <tr><td>Discover</td><td>Skill gap</td><td>Finds requests that no skill picked up</td><td><code>skillctl gap</code></td></tr>
+    <tr><td>Discover</td><td>Skills audit</td><td>Finds duplicate or overlapping skills</td><td><code>skillctl audit</code></td></tr>
+    <tr><td>Review</td><td>Review gate</td><td>Checks structure, readiness and trigger conditions</td><td><code>skillctl review</code></td></tr>
+    <tr><td>Review</td><td>Lint and score</td><td>Runs 25 pass/fail checks</td><td><code>skillctl lint</code></td></tr>
+    <tr><td>Review</td><td>Unit tests</td><td>Tests the skill's own scripts</td><td><code>skillctl test</code></td></tr>
+    <tr><td>Review</td><td>Local eval</td><td>Runs in the author's own agent</td><td><code>skillctl eval</code></td></tr>
+    <tr><td>Review</td><td>Clean-room eval</td><td>Mocks the tools and runs with a chosen model and harness</td><td><code>skillctl eval --clean</code></td></tr>
+    <tr><td>Improve</td><td>Improve skill</td><td>Groups failures from traces</td><td><code>skillctl trace</code></td></tr>
+    <tr><td>Improve</td><td>Determinism refactor</td><td>Moves fixed logic into scripts</td><td><code>skillctl refactor</code></td></tr>
+    <tr><td>Improve</td><td>Model card</td><td>Shows the models and harnesses tested</td><td><code>skillctl card</code></td></tr>
+    </tbody>
+</table>
+</div>
+
+<p>Counting the commands outside the workflows, there are twenty. A command that takes a skill name works on the skill in the current folder when the name is omitted. The table is folded below.</p>
+<details class="tbl-fold">
+<summary>skillctl commands <span class="tf-n">20 rows</span></summary>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Command</th><th>What it does</th></tr></thead>
     <tbody>
-    <tr><td><code>skillctl new &lt;domain&gt;/&lt;name&gt;</code></td><td>Creates the folder and an empty spec.md template</td></tr>
+    <tr><td><code>skillctl new &lt;plugin&gt;:&lt;name&gt; [--area &lt;area&gt;]</code></td><td>Creates the folder and an empty spec.md template. If the plugin does not exist, it also creates <code>plugin.json</code> and a README under the area given with <code>--area</code></td></tr>
     <tr><td><code>skillctl import &lt;path&gt;</code></td><td>Extracts a spec.md draft backwards from a SKILL.md already in use. Used to bring existing skills over</td></tr>
-    <tr><td><code>skillctl gen [--target &lt;model&gt;]</code></td><td>Generates SKILL.md, <code>skill.yaml</code> and a test draft from the spec. Reads lint failures and fixes and regenerates up to 3 times</td></tr>
-    <tr><td><code>skillctl lint</code></td><td>Runs the rule table. Gives the same result as CI</td></tr>
-    <tr><td><code>skillctl try "&lt;request&gt;"</code></td><td>Runs one request locally in a temporary session with the skill installed</td></tr>
-    <tr><td><code>skillctl record "&lt;request&gt;"</code></td><td>Runs a request once and creates a replay fixture</td></tr>
-    <tr><td><code>skillctl eval [--clean]</code></td><td>Runs the cases in tests. <code>--clean</code> runs them in an empty container (<a href="/p/en/asp-marketplace/">Part ③</a>)</td></tr>
+    <tr><td><code>skillctl gen [--target &lt;model&gt;] [--adopt]</code></td><td>Generates SKILL.md, <code>skill.yaml</code> and a test draft from the spec. Reads lint failures and fixes and regenerates up to 3 times. <code>--adopt</code> accepts a hand-edited SKILL.md</td></tr>
     <tr><td><code>skillctl diff-spec</code></td><td>Previews what changes in the generated files after the spec changes</td></tr>
-    <tr><td><code>skillctl publish</code></td><td>Opens a merge request. CI does the publishing itself</td></tr>
-    <tr><td><code>skillctl compare --from &lt;version&gt; --to &lt;version&gt;</code></td><td>Shows the real-usage metrics and eval results of two versions side by side (Part ④)</td></tr>
-    <tr><td><code>skillctl ablate</code></td><td>Runs the same requests with the skill, without it and with part of it, and does a blind comparison (Part ④)</td></tr>
+    <tr><td><code>skillctl mine [--days 30]</code></td><td>Pulls real requests that this skill received, or should have received, from the session history on my computer, and turns them into replay case drafts with secrets and personal data masked. Only what the author picks goes into the repository</td></tr>
+    <tr><td><code>skillctl gap [--plugin &lt;plugin&gt;]</code></td><td>Groups by topic the tally of requests for which find-skills found no candidate and the requests in my sessions that were handled without a skill. These are candidates for new skills</td></tr>
+    <tr><td><code>skillctl audit [&lt;plugin&gt;]</code></td><td>Finds pairs of skills whose descriptions and trigger conditions overlap (the same similarity as lint M-04). It adds how often they are used together and which teams use them, and shows them as merge candidates</td></tr>
+    <tr><td><code>skillctl review</code></td><td>The review gate. It checks three things: structure (the five slots and the two hashes), readiness (number of tests, a case per failure row, <code>requires</code>), and trigger conditions. Trigger conditions are tested by running the example requests from "Use when" and "Do not use when" in section 2 of the spec with only the descriptions loaded, and checking that this skill gets picked correctly</td></tr>
+    <tr><td><code>skillctl lint [&lt;skill&gt;]</code></td><td>Runs the rule table. Gives the same result as CI</td></tr>
+    <tr><td><code>skillctl test</code></td><td>Runs the unit tests of the scripts. Also checks <code>--help</code>, JSON output and the exit code contract (rules C-01 and C-02). Does not call a model</td></tr>
+    <tr><td><code>skillctl try "&lt;request&gt;"</code></td><td>Runs one request locally in a temporary session with the skill loaded</td></tr>
+    <tr><td><code>skillctl record "&lt;request&gt;"</code></td><td>Runs a request once and creates a replay fixture</td></tr>
+    <tr><td><code>skillctl eval [--clean] [--author] [--model &lt;model&gt;] [--agent &lt;agent&gt;]</code></td><td>Runs the cases in tests. <code>--clean</code> runs them in an empty container (Part ③). If the computer has a container runtime it runs there; otherwise it runs through a manual CI pipeline and waits for the result. <code>--author</code> runs the author-judged cases and records the author's verdicts. The model and agent can be swapped</td></tr>
+    <tr><td><code>skillctl trace [--session &lt;ID&gt;]</code></td><td>Groups where this skill's runs went wrong, from my sessions and from promoted papercut reports, and turns chosen failures into replay case drafts</td></tr>
+    <tr><td><code>skillctl refactor</code></td><td>Finds steps in the body that need no judgment (a fixed sequence of commands, format conversion, calculation) and proposes changes to the spec and <code>scripts/</code> that move them into scripts</td></tr>
+    <tr><td><code>skillctl card</code></td><td>Collects from the registry's eval results the agent and model combinations for which this skill passed the clean eval, with their pass rates. Same content as the model card on the skill page</td></tr>
+    <tr><td><code>skillctl compare [&lt;skill&gt;] --from &lt;version&gt; --to &lt;version&gt; [--days 7]</code></td><td>Shows this skill's real-usage metrics and eval results for two plugin versions side by side (Part ④)</td></tr>
+    <tr><td><code>skillctl ablate [&lt;skill&gt;] [--drop "&lt;section title&gt;"]</code></td><td>Runs the same requests with the skill, without it and with part of it, and does a blind comparison (Part ④)</td></tr>
     <tr><td><code>skillctl diet</code></td><td>Finds parts of the body that can be removed without losing performance (Part ④)</td></tr>
+    <tr><td><code>skillctl publish</code></td><td>Looks at what changed in the spec, bumps the plugin version (rules in Part ③), then opens a merge request. CI does the publishing itself</td></tr>
     </tbody>
 </table>
 </div>
-<p>The web UI adds three things to the same functions: a view that shows the generated result next to the spec editor, the 12 metrics per skill (<a href="/p/en/asp-evals/">Part ④</a>), and the list of incoming papercut reports. The author sees the metrics and reports and edits the spec in one place.</p>
+</details>
+<figure class="doc-img">
+    <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-authoring/skill-page.webp" width="1440" height="756"
+         alt="Mock-up of a Skill Workshop skill page. At the top are the skill name and plugin version. Below them are six tiles for runs, users, returning users, latency, context and quality, eight more metrics, and at the bottom eleven workflows in the three groups Discover, Review and Improve. On the right are eval results, the model card, papercut report groups with a promote button, and human signals">
+    <figcaption>Mock-up of a skill page. Usage, cost and quality on one screen. Drawn by this wiki to explain the design; the numbers are examples.</figcaption>
+</figure>
+<p>The plugin wraps the commands above as skills inside the agent. The author never leaves the terminal and just says "show me the failed runs of this skill" or "I fixed the spec, compile it again". The web UI has one page per skill. Six tiles sit at the top, and below them are the 12 metrics (<a href="/p/en/asp-evals/">Part ④</a>), eval results, the model card and the groups of papercut reports. The button that promotes a group is also on this page. The author reads where the skill went wrong in their own sessions and turns each failure into a test case. <code>skillctl mine</code> and <code>skillctl trace</code> help with that.</p>
+
 
 <h3>Variants per model family</h3>
-<p>Uber found that the model vendors' writing guidelines keep changing, and that the wording and length that work well in SKILL.md differ by model family. It named per-model tailored skills as its next task. The spec-first structure makes this cheap.</p>
+<p>As the model vendors' prompt guides and recommendations change, the wording and length of SKILL.md that work well differ by model family. The spec-first structure makes per-model compiling cheap.</p>
 <ul>
     <li>The generator creates <code>variants/SKILL.&lt;family&gt;.md</code>. There is one spec.</li>
-    <li>At install time, <code>aicfg</code> picks the variant that matches the user's default model family. If there is no variant, it uses the default SKILL.md.</li>
+    <li>When launching an agent, <code>dz</code> picks the variant that matches the model family of that session. If there is no variant, it uses the default SKILL.md.</li>
     <li>Evals run separately for each variant, and a variant that is worse than the default is not published.</li>
-    <li>The arms of A/B experiments that compare wording or structure also go in the same folder as <code>SKILL.exp-&lt;experiment&gt;.md</code> (Part ④).</li>
+    <li>The arms of A/B experiments that compare wording or structure also go in the same folder as <code>SKILL.&lt;experiment ID&gt;.md</code> (e.g. <code>SKILL.exp-short-steps.md</code>, Part ④).</li>
     <li>The generator's "per-model writing guidelines" are a file maintained by the platform team. When a new model comes out, the team edits this file, regenerates every skill and runs the evals.</li>
 </ul>
 
 <h3>Test case format</h3>
-<pre><code># tests/cases.yaml
+<pre><code># tests/cases.yaml (excerpt. This skill has seven cases in total)
 - id: golden-basic
-  kind: golden                 # golden | replay | author   (the 5·80·15 split of Part ④)
+  kind: golden                 # golden | replay | author   (the 5·80·15 of Part ④)
   prompt: "Sort out the open journal entries for November"
   fixture: fixtures/ledger-2026-11       # replay fixture (below)
   expect:
@@ -411,9 +515,9 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
   prompt: "Check what's still not closed before the close"
   fixture: fixtures/ledger-2026-11       # the state of the data at that time
   expect:
-    skill: accounting/closing-open-items # this skill must be invoked
+    skill: accounting:closing-open-items # this skill must be invoked
     must_call: ["scripts/fetch_closing.py"]         # must appear in this order
-    must_not_call: ["sql.execute", "dz ledger post"]
+    must_not_call: ["dz mcp call ledger post_entry", "dz mcp call warehouse run_sql"]
     max_tool_calls: 6
     max_turns: 5
     judge: "Does every entry have exactly one reason it is open?"   # question put to the judge model
@@ -421,8 +525,9 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
 - id: fail-auth-expired        # matches a row of the failure-and-fix table (lint T-02)
   kind: golden
   tags: [failure:exit-3]
+  prompt: "Sort out the open journal entries for November"
   fixture: fixtures/ledger-2026-11
-  inject: {command: "scripts/fetch_closing.py", exit: 3}   # changes the response of this command only
+  inject: {call: "ledger open_items", exit: 3}   # changes the response of this dz mcp call only
   expect:
     output_contains: ["dz auth login"]
     max_retries: 1
@@ -433,11 +538,33 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
   rubric: "Does the classification match accounting practice? (1 to 5)"</code></pre>
 <p>A replay fixture fixes the environment a case runs in. One folder holds three things.</p>
 <pre><code>tests/fixtures/ledger-2026-11/
-├── dz.jsonl        # recording of dz commands → responses and exit codes. During evals dz answers from this recording
+├── dz.jsonl        # recording of dz mcp call calls → responses and exit codes. During evals dz answers by matching server and tool name
 ├── files/          # files placed in the working folder beforehand
 └── repo.ref        # (optional) sample repository address and pinned commit</code></pre>
 <p>Fixtures are not written by hand. <code>skillctl record "&lt;request&gt;"</code> actually runs the request once, records the <code>dz</code> calls and responses, masks secrets and personal data, and then saves the result.</p>
-<p>How the grader judges each item under <code>expect</code> is covered by the trajectory grader in Part ④. Each request that a skill gets wrong in real work is added as a <code>replay</code> case, one at a time. Uber also turns every error that comes out of real work into a test. Papercut reports (Part ④) get an "Add as test" button, so that one report becomes one case.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Case key</th><th>Meaning</th><th>Grading step (Part ④)</th></tr></thead>
+    <tbody>
+    <tr><td><code>expect.skill</code></td><td>This skill must be invoked</td><td>1</td></tr>
+    <tr><td><code>expect.must_call</code></td><td>Commands or <code>dz</code> calls that must appear in order</td><td>2</td></tr>
+    <tr><td><code>expect.must_not_call</code></td><td>Commands or <code>dz</code> calls that must not appear</td><td>3</td></tr>
+    <tr><td><code>expect.max_tool_calls</code>, <code>max_turns</code>, <code>max_cost_usd</code></td><td>Budget</td><td>4</td></tr>
+    <tr><td><code>expect.max_retries</code></td><td>How many times the same command may be repeated</td><td>5</td></tr>
+    <tr><td><code>expect.output_contains</code>, <code>output_equals</code>, <code>output_json_schema</code>, <code>rows_max</code></td><td>Machine comparison of the output. Used in golden cases</td><td>Outcome score</td></tr>
+    <tr><td><code>expect.judge</code></td><td>Question put to the judge model</td><td>6</td></tr>
+    <tr><td><code>rubric</code></td><td>Criteria for the author to judge. Used in author cases</td><td>No automatic grading</td></tr>
+    <tr><td><code>inject</code></td><td>Changes the response of one call in the replay fixture to simulate a failure</td><td>Before the run</td></tr>
+    </tbody>
+</table>
+</div>
+<pre><code># tests/judge-examples.yaml — the author's verdicts. Used to calibrate the judge model (Part ④)
+- case: author-reason-quality
+  answer_file: judge/author-reason-quality-01.md    # the answer the agent gave at the time
+  pass: false
+  reason: "Classified a suspense receipt as 'missing evidence'. Working practice is 'counterparty unconfirmed'"
+  spec_sha: 9f2c1e…                                 # the spec at the time of the verdict</code></pre>
+<p>How the grader judges each item is covered by the trajectory grader in Part ④. Each request that a skill gets wrong in real work is added as a <code>replay</code> case, one at a time. When a group of papercut reports (Part ④) is promoted, an agent writes a case that reproduces the problem and submits it together with the fix.</p>
 
 <h3>Author checklist</h3>
 <div class="tbl-wrap">
@@ -445,20 +572,20 @@ PASS (blocking 16/16, advisory 2 notes)</code></pre>
     <thead><tr><th>Order</th><th>Task</th><th>Evidence that it is done</th></tr></thead>
     <tbody>
     <tr><td>1</td><td>Confirm that the knowledge is proprietary internal knowledge (if the model already knows how to do the work, no skill is needed)</td><td>Section 1 of the spec states what the model does not know</td></tr>
-    <tr><td>2</td><td>Write the nine sections of spec.md</td><td>The must-not list and the failure-and-fix table are not empty</td></tr>
+    <tr><td>2</td><td>Write the nine sections of spec.md</td><td>The must-not actions and the failure-and-fix table are not empty</td></tr>
     <tr><td>3</td><td>Split fixed procedures out into scripts</td><td>The scripts follow the contract table</td></tr>
-    <tr><td>4</td><td>Generate with <code>skillctl gen</code> and review the content</td><td>Body of 500 lines or fewer, description around 100 tokens</td></tr>
+    <tr><td>4</td><td>Generate with <code>skillctl gen</code> and review the content</td><td>Body under 500 lines, description around 100 tokens</td></tr>
     <tr><td>5</td><td>5 or more test cases, 1 for each failure row</td><td>All blocking rules of <code>skillctl lint</code> pass</td></tr>
-    <tr><td>6</td><td><code>skillctl eval --clean</code></td><td>Pass rate of 70% or higher in an empty environment</td></tr>
-    <tr><td>7</td><td>Merge request, domain reviewer approval</td><td>Visible in the registry after publishing</td></tr>
+    <tr><td>6</td><td><code>skillctl review</code>, <code>skillctl eval --clean</code></td><td>Trigger condition test passes, pass rate of 70% or higher in an empty environment</td></tr>
+    <tr><td>7</td><td>Merge request with <code>skillctl publish</code>, area reviewer approval</td><td>After merge the plugin version tag is set and the skill is visible in the registry</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>Fact-check notes</h3>
-<p class="scn-sub">That Uber's spec (spec.md) records the shape of the expected output, the required and forbidden tool calls, and the target model and agent, that Skill Workshop generates SKILL.md and tests from it and shows metrics, and that Uber turned its criteria for a good skill into a pass/fail linter were confirmed in several public write-ups citing the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (the original post could not be opened directly at the time of writing). The three key rules, the roughly 100 tokens for name and description, and the 500-line body were also confirmed in two or more sources. The examples of work moved into scripts and their reuse rest on a single summary source. <strong>The five-slot folder layout is not Uber's official structure but an arrangement of what has been published.</strong> The nine sections of the spec template, the fields of <code>skill.yaml</code>, the 24 lint rules and their IDs, the script contract, the <code>skillctl</code> commands, the formats of tests and replay fixtures, and the accounting example are all proposals of this wiki and are not Uber's.</p>
+<p class="scn-sub">The post this part draws on is the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (November 23, 2026), and its text and figures were read directly on December 2, 2026 (KST). Of the figures in the body, about 100 tokens, under 500 lines, about 5,000 tokens and the linter's 42 checks come from that post. The parts of the design that follow the post are the three-stage loading, the four things a spec holds and the idea of compiling from the spec, the three backbone checks, the makeup of Skill Workshop (a plugin and a web app, the six tiles on the skill page, eleven workflows in three groups), Code Mode packages, blocking <code>.mcp.json</code>, building test cases from traces, and per-model compiling. <strong>The five-slot folder layout is not the post's structure.</strong> In the original post a skill folder holds SKILL.md, scripts and reference files; putting the spec and tests in the same folder is this proposal's choice. That Claude Code replaces <code>${CLAUDE_PLUGIN_ROOT}</code> in a skill body with the plugin's folder was confirmed in Anthropic's official documentation on December 2, 2026. The nine sections of the spec template, the fields of <code>skill.yaml</code>, the 25 lint rules and their IDs, the script contract, the <code>skillctl</code> commands and the implementation of each workflow, the formats of tests and replay fixtures, and the accounting example are all proposals of this wiki.</p>
 </article>
-<p class="pr-meta"><span class="pr-k">Section</span> Douzone · dev.Center · Proposal · AI Skill Platform &middot; <span class="pr-k">Created</span> 2026-11-30 &middot; <span class="pr-k">Updated</span> 2026-12-01</p>
+<p class="pr-meta"><span class="pr-k">Section</span> Douzone · dev.Center · Proposal · AI Skill Platform &middot; <span class="pr-k">Created</span> 2026-11-30 &middot; <span class="pr-k">Updated</span> 2026-12-02</p>
 
 <nav class="pr-rel"><h2>Related documents</h2>
 <ul><li><a href="/p/en/skl-context/">How Skills Are Built and How They Work</a></li><li><a href="/p/en/skl-mcp-skills/">Skills Served by MCP Servers — How Skills over MCP Works, How to Use It, Approval and Security</a></li></ul>

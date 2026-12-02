@@ -2,19 +2,20 @@
 
 <h3>三行まとめ</h3>
 <ul>
-    <li>スキルが実際に使われているか、いくらかかるか、どこで間違えるかは<strong>計測</strong>でわかる。エージェントのフックがイベントを送り出し、スキルごとに指標 12 種を毎日計算する。</li>
-    <li>スキルが正しく働いているかは<strong>評価</strong>でわかる。正解が決まっているケースは 5% だけで、80% は実際のリクエストをもう一度流し、「正しいスキルとツールを正しい順序で使ったか」を見る。スキルを抜いたまま同じリクエストを流すアブレーション実験が「このスキルは本当に必要か」に答える。</li>
+    <li>スキルが実際に使われているか、いくらかかるか、どこで間違えるかは<strong>計測</strong>でわかる。エージェントのフックがイベントを送り出し、スキルごとに指標 12 種を 3 時間ごとに計算し直す。</li>
+    <li>スキルが正しく働いているかは<strong>評価</strong>でわかる。正解が決まっているケースは 5% だけで、80% は実際の依頼を流し直して「正しいスキルとツールを正しい順序で使ったか」を見る。スキルを抜いたまま同じ依頼を流すアブレーション実験が「このスキルは本当に必要か」に答える。</li>
     <li>コストの大半は<strong>コンテキストに何を載せるか</strong>で決まる。ツールの説明を事前に載せず、待つ仕事と重い仕事を安いモデルに回し、直したあとは必ず測り直す。</li>
 </ul>
-<p>この文書は<a href="#!asp-overview">①編</a>の構成要素 C-09〜C-12 と追跡表 U-13〜U-22、U-33〜U-42 を扱う。スキルを書く標準は<a href="#!asp-authoring">②編</a>、登録と配布は<a href="#!asp-marketplace">③編</a>にある。</p>
+<p>この文書は<a href="#!asp-overview">①編</a>の構成要素 C-09〜C-12 と追跡表 U-17〜U-18、U-25〜U-30、U-32〜U-46 を扱う。スキルを書く標準は<a href="#!asp-authoring">②編</a>、登録と配布は<a href="#!asp-marketplace">③編</a>にある。</p>
 
 <h3>計測 — フックから指標まで</h3>
-<p>Uber はエージェントのフック（エージェントが特定の時点で自動的に実行するコマンド）で OpenTelemetry イベントを送り出す。OpenTelemetry はプログラムの動作記録を標準形式で収集する公開規格だ。イベントにはスキルの名前とバージョン、そしてそのスキルをエージェントが選んだのか、ユーザーがコマンドで直接呼んだのかが入る。</p>
+<p>利用統計はエージェントのフックの中で OpenTelemetry を使って集める。フックはエージェントが特定の時点で自動的に実行するコマンドで、OpenTelemetry はプログラムの動作記録を標準形式で収集する公開規格だ。フックはセッション開始やツール呼び出しといったイベントを送り、スキルの利用とその文脈を記録する。ツールがスキルなら、イベントにはスキル、バージョン、そしてエージェントが選んだのかユーザーがコマンドを打ったのかが入る。イベントはプロンプト本文とファイルの内容を載せない。イベントは集計を経て、利用ダッシュボード、検索順位、スキルページへ行く。</p>
+<p>フックはセッション開始時、ツール呼び出しのたび、セッション終了時に動く。送信はバックグラウンドで行うので、失敗してもセッションを止めない。集計は 3 時間ごとに走る。利用を得る道はエージェントごとに違ってよい。フックのあるエージェントはフックからイベントを送る。フックのないエージェントの利用は、SKILL.md を読んだ記録や実行の痕跡から推定する。フックがないからといって捨てず、別の道で数える。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 230" role="img" aria-label="計測の流れ。エージェントのフックがセッション、スキル、ツールのイベントを送り出すと、コレクターが受け取り、個人を識別できる情報を取り除いて分析 DB に入れる。夜間バッチがスキルごとの指標 12 種と品質スコアを計算し、結果はマーケットプレイスの画面、スキル作成者への通知、週次のコスト分析へ行く">
+<svg viewBox="0 0 720 230" role="img" aria-label="計測の流れ。エージェントのフックがセッション、スキル、ツールのイベントを送り出すと、コレクターが受け取って個人を識別できる情報を取り除き、分析 DB に入れる。3 時間ごとの集計がスキルごとの指標 12 種を、6 時間ごとの集計が品質スコアを計算し、結果はマーケットプレイスの画面、スキル作成者への通知、週次のコスト分析へ行く">
     <text class="d-label" x="360" y="24" text-anchor="middle">エージェントのフック → コレクター → 分析 DB → 指標</text>
     <rect class="d-box soft" x="20" y="52" width="140" height="66" rx="9"/>
-    <text class="d-label sm" x="90" y="78" text-anchor="middle">エージェントフック</text>
+    <text class="d-label sm" x="90" y="78" text-anchor="middle">エージェントのフック</text>
     <text class="d-sub" x="90" y="98" text-anchor="middle">セッション・スキル等</text>
     <line class="d-edge" x1="160" y1="85" x2="182" y2="85"/><polygon class="d-arrow" points="180,81 188,85 180,89"/>
     <rect class="d-box" x="190" y="52" width="150" height="66" rx="9"/>
@@ -26,7 +27,7 @@
     <text class="d-sub" x="440" y="98" text-anchor="middle">元イベント 90 日</text>
     <line class="d-edge" x1="510" y1="85" x2="532" y2="85"/><polygon class="d-arrow" points="530,81 538,85 530,89"/>
     <rect class="d-box accent" x="540" y="52" width="160" height="66" rx="9"/>
-    <text class="d-label sm" x="620" y="78" text-anchor="middle">夜間バッチ</text>
+    <text class="d-label sm" x="620" y="78" text-anchor="middle">3 時間ごとの集計</text>
     <text class="d-sub" x="620" y="98" text-anchor="middle">指標 12 種 · 品質スコア</text>
     <line class="d-edge" x1="620" y1="118" x2="620" y2="142"/><polygon class="d-arrow" points="616,140 620,148 624,140"/>
     <rect class="d-box soft" x="20" y="150" width="210" height="50" rx="9"/>
@@ -45,44 +46,58 @@
 <table>
     <thead><tr><th>イベント</th><th>いつ</th><th>主な属性</th></tr></thead>
     <tbody>
-    <tr><td><code>session.start</code> / <code>session.end</code></td><td>セッションの開始・終了</td><td>session_id、user_hash、team、repo_hash、agent、model、インストール済みスキル数、常時載っているトークン数 / 入力・出力・キャッシュの総トークン、コスト、ターン数、時間</td></tr>
-    <tr><td><code>skill.invoked</code></td><td>スキル本文がコンテキストに載るとき</td><td>skill、version、variant、tier、<code>selected_by</code>（agent | user）、<code>source</code>（installed | find-skills）、turn_index</td></tr>
-    <tr><td><code>skill.completed</code></td><td>スキル区間が閉じるとき（定義は下）</td><td>skill、version、outcome（ok | error | abandoned）、所要時間、その区間のトークンとコスト、ツール呼び出し数、ツールエラー数</td></tr>
-    <tr><td><code>tool.call</code></td><td>ツール呼び出しのたび</td><td>tool、コマンドの最初の単語（引数は捨てる）、exit_code、所要時間、結果のサイズ（トークン）、属するスキル</td></tr>
-    <tr><td><code>subagent.run</code></td><td>サブエージェントの実行</td><td>model、トークン、コスト、親に返した要約のサイズ、属するスキル</td></tr>
-    <tr><td><code>find.search</code></td><td>find-skills の検索</td><td>候補数、選んだスキル、候補なしかどうか（検索語はハッシュと長さだけ）</td></tr>
-    <tr><td><code>config.sync</code></td><td><code>aicfg sync</code> が走るとき</td><td>インストール済みスキルの一覧（名前@バージョン）、無効にしたスキルとその階層・理由</td></tr>
-    <tr><td><code>papercut.filed</code></td><td>改善報告の受付</td><td>skill、report_id</td></tr>
+    <tr><td><code>session.start</code> / <code>session.end</code></td><td>セッションの開始・終了</td><td>開始：<code>repo.hash</code>、載ったプラグイン数とスキル数、常時載っているトークン数。終了：入力・出力・キャッシュの総トークン、<code>cost_usd</code>、ターン数、時間</td></tr>
+    <tr><td><code>skill.invoked</code></td><td>スキル本文がコンテキストに載るとき</td><td><code>skill.name</code>（<code>プラグイン:スキル</code>）、<code>plugin.name</code>、<code>plugin.version</code>、<code>skill.variant</code>、<code>skill.tier</code>、<code>selected_by</code>（agent | user）、<code>source</code>（installed | find-skills）、<code>turn.index</code></td></tr>
+    <tr><td><code>skill.completed</code></td><td>スキル区間が閉じるとき（定義は下）</td><td><code>skill.name</code>、<code>plugin.version</code>、<code>outcome</code>（ok | error | abandoned）、所要時間、その区間のトークンと <code>cost_usd</code>、ツール呼び出し数、ツールエラー数、リトライ数、改善報告の有無</td></tr>
+    <tr><td><code>api.request</code></td><td>モデル API のリクエストごと</td><td><code>cost_usd</code>、入力・出力・キャッシュのトークン、<code>skill.name</code>（そのとき有効なスキル）、<code>query_source</code>（メインセッション | サブエージェント）</td></tr>
+    <tr><td><code>tool.call</code></td><td>エージェントのツール呼び出しごと</td><td><code>tool</code>、コマンドの最初の単語（引数は捨てる）、<code>exit_code</code>、所要時間、結果のサイズ（トークン）、<code>skill.name</code></td></tr>
+    <tr><td><code>mcp.call</code></td><td><code>dz mcp call</code> ごと。スクリプトの中から呼んだものも捕まる</td><td><code>server</code>、<code>tool</code>、<code>exit_code</code>、結果のサイズ（バイト）、<code>skill.name</code>。引数の値は載せない</td></tr>
+    <tr><td><code>subagent.run</code></td><td>サブエージェントの実行</td><td><code>model.family</code>、トークン、<code>cost_usd</code>、親に返した要約のサイズ、<code>skill.name</code></td></tr>
+    <tr><td><code>find.search</code></td><td>find-skills の検索</td><td>候補数、候補なしかどうか、検索語の長さ（文は載せない）</td></tr>
+    <tr><td><code>config.sync</code></td><td><code>dz agent run</code> や <code>dz sync</code> が走るとき</td><td>統合結果のプラグイン（<code>プラグイン@バージョン</code>）とスキルの一覧、それぞれが入ってきた階層、バリアント</td></tr>
+    <tr><td><code>plugin.add</code> / <code>plugin.remove</code></td><td><code>dz plugin add·remove</code>、<code>dz skill add·remove</code> が走るとき</td><td><code>plugin.name</code>、<code>skill.name</code>（スキル一つだけのとき）、<code>layer</code>。インストール指標の源だ</td></tr>
+    <tr><td><code>papercut.filed</code></td><td>改善報告の受付</td><td><code>ref</code>、<code>report.id</code></td></tr>
     </tbody>
 </table>
 </div>
-<p>Claude Code を基準にすると、各イベントを捕まえる場所は次のとおりだ。ほかのエージェントでは、アダプター（③編）が同じイベントをそのエージェントのやり方で送り出す。</p>
+<p>すべてのイベントには共通の属性が付く。<code>session.id</code>、<code>user.hash</code>、<code>team</code>、<code>agent</code>、<code>model.family</code> だ。属性名はこの表と下の例のドット表記が正本で、レジストリの列名はドットをアンダースコアに置き換えて書く。</p>
+<p>Claude Code を基準にすると、これらのイベントの大半は新しく作る必要がない。Claude Code の組み込み OpenTelemetry エクスポートが、スキルの呼び出し、ツールの結果、API リクエストごとのコストをすでにイベントとして出しており、コストにはそのとき有効なスキルの名前が付く。フックは組み込みイベントにないものだけを足す。ほかのエージェントでは、アダプター（③編）が同じイベントをそのエージェントのやり方で送り出す。</p>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>イベント</th><th>Claude Code で捕まえる場所</th><th>備考</th></tr></thead>
+    <thead><tr><th>イベント</th><th>Claude Code で得る場所</th><th>備考</th></tr></thead>
     <tbody>
-    <tr><td><code>session.start</code>、<code>config.sync</code></td><td><code>SessionStart</code> フック</td><td><code>aicfg sync</code> もここで走る</td></tr>
-    <tr><td><code>skill.invoked</code> (agent)</td><td><code>PreToolUse</code> フック、対象ツール <code>Skill</code></td><td>エージェントが自分で選んで呼んだ場合</td></tr>
-    <tr><td><code>skill.invoked</code> (user)</td><td><code>UserPromptExpansion</code> フック</td><td>ユーザーが <code>/スキル名</code> を直接入力した場合。この経路は <code>PreToolUse</code> を通らないので、別に捕まえる必要がある</td></tr>
-    <tr><td><code>tool.call</code></td><td><code>PostToolUse</code>、<code>PostToolUseFailure</code> フック</td><td>失敗は別のフックで来る</td></tr>
-    <tr><td><code>subagent.run</code></td><td><code>SubagentStop</code> フック</td><td></td></tr>
-    <tr><td><code>skill.completed</code></td><td><code>Stop</code> フック、または次の <code>skill.invoked</code></td><td>区間を閉じる計算はコレクターが行う</td></tr>
+    <tr><td><code>skill.invoked</code></td><td>組み込みイベント <code>claude_code.skill_activated</code></td><td><code>invocation_trigger</code> が <code>claude-proactive</code> ならエージェントが選んだもの、<code>user-slash</code> ならユーザーがコマンドを打ったものだ。プラグインのスキルなら <code>plugin.name</code> も一緒に載る。バージョンは、セッション開始時にプラグインごとに一度出る組み込みイベント <code>claude_code.plugin_loaded</code> の <code>plugin.version</code> を、コレクターがセッション ID でつなぎ合わせる。バリアントとティアは <code>config.sync</code> から来る</td></tr>
+    <tr><td><code>api.request</code></td><td>組み込みイベント <code>claude_code.api_request</code></td><td>リクエストごとに <code>cost_usd</code>、入力・出力・キャッシュのトークン、そして有効なスキルの <code>skill.name</code> が載る</td></tr>
+    <tr><td><code>tool.call</code></td><td>組み込みイベント <code>claude_code.tool_result</code></td><td>コレクターがコマンドの最初の単語だけを残し、引数は捨てる</td></tr>
+    <tr><td><code>session.start</code></td><td><code>SessionStart</code> フック</td><td>フックの入力には載ったプラグインの一覧がない。一覧は下の <code>config.sync</code> と <code>plugin_loaded</code> から得る</td></tr>
+    <tr><td><code>config.sync</code>、<code>plugin.add</code>、<code>plugin.remove</code></td><td><code>dz</code> が直接書く</td><td>フックではない。<code>dz agent run</code> がエージェントを起動する直前に、ロックファイルの内容をイベントとして書く</td></tr>
+    <tr><td><code>subagent.run</code></td><td><code>SubagentStop</code> フック + <code>api_request</code> の <code>query_source</code></td><td>ワーカーへの委任のコストをメインセッションと分けて見る</td></tr>
+    <tr><td><code>skill.completed</code></td><td><code>Stop</code> フック、または次のスキル呼び出し</td><td>区間を閉じる計算はコレクターが行う</td></tr>
     <tr><td><code>session.end</code></td><td><code>SessionEnd</code> フック</td><td>このフックは与えられる時間が短い。送信はバックグラウンドに回す</td></tr>
-    <tr><td>トークン・コスト</td><td>組み込みの OpenTelemetry エクスポート（<code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>）</td><td>プロンプト本文は既定で伏せられて出ていく</td></tr>
+    <tr><td><code>mcp.call</code>、<code>find.search</code>、<code>papercut.filed</code></td><td><code>dz mcp call</code>、<code>dz skill search</code>、<code>dz papercut file</code> が直接書く</td><td>find-skills で取得して使ったスキルの <code>skill.invoked</code>（source = find-skills）も <code>dz skill fetch</code> が書く</td></tr>
     </tbody>
 </table>
 </div>
+<pre><code># 会社階層が管理設定で配る計測の設定 (Claude Code)
+CLAUDE_CODE_ENABLE_TELEMETRY=1
+OTEL_LOGS_EXPORTER=otlp
+OTEL_METRICS_EXPORTER=otlp
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.dev-center.example/   # 社内コレクター
+OTEL_LOG_TOOL_DETAILS=1        # スキル・プラグインの実名を載せる。ツールの引数はコレクターが捨てる
+# OTEL_LOG_USER_PROMPTS は有効にしない。プロンプト本文は伏せられたまま出ていく</code></pre>
+<p>フック側のイベントは一つのコマンドにそろえる。フックごとに <code>dz hook &lt;イベント&gt;</code> を掛ける。Claude Code では Always-on の <code>platform</code> プラグインがフック定義（<code>hooks/hooks.json</code>）を載せる。フックを載せられるプラグインはこれ一つに限る（③編のセキュリティの節）。このコマンドは標準入力で受け取ったフック JSON をイベント一行に変えて <code>~/.ai/state/events.jsonl</code> に書き、すぐに終わる。送信は <code>dz agent run</code> が一緒に起動するバックグラウンドの送信器が受け持つ。30 秒ごとにファイルを読んでコレクターへ送り、届かなければ捨て、セッションが終わると一緒に終わる。セッション ID は <code>SessionStart</code> フックが受け取る。<code>dz hook session-start</code> がフック入力の <code>session_id</code> を <code>CLAUDE_ENV_FILE</code>（このフックが後続のシェルコマンドに環境変数を渡すファイル）に <code>DZ_SESSION_ID</code> として書いておき、同じセッションのシェルで動く <code>dz</code> のほかのコマンドが、自分のイベントとセッションキャッシュに同じ ID を使う。フックがエージェントを待たせたり止めたりすることがあってはならない。</p>
 <pre><code>{
   "name": "skill.invoked",
   "time": "2027-03-04T01:12:09Z",
   "attributes": {
     "session.id": "s_8f2c…",
-    "user.hash": "u_41ab…",          // 社員番号をコレクターで一方向ハッシュ
+    "user.hash": "u_41ab…",          // SSO トークンに入っている仮名の識別子
     "team": "accounting-dev",
     "agent": "claude-code",
     "model.family": "sonnet",
-    "skill.name": "accounting/closing-open-items",
-    "skill.version": "1.3.2",
+    "skill.name": "accounting:closing-open-items",
+    "plugin.name": "accounting",
+    "plugin.version": "1.3.2",
     "skill.variant": "default",
     "skill.tier": "domain",
     "selected_by": "agent",
@@ -94,58 +109,93 @@
 <table>
     <thead><tr><th>個人情報・セキュリティの原則</th><th>実装</th></tr></thead>
     <tbody>
-    <tr><td>本文は収集しない</td><td>プロンプト、応答、ツールの引数と結果はイベントに入れない。サイズと種類だけを残す。Claude Code の組み込みエクスポートでも本文の記録は別途有効にする選択項目で、この提案では有効にしない</td></tr>
-    <tr><td>人は仮名で</td><td>社員番号はコレクターでハッシュする。指標の画面は 5 人未満の集団の数値を隠す</td></tr>
-    <tr><td>評価用の再生サンプルは同意に基づく</td><td>実際のリクエストを評価ケースに使うには（下の 80%）、チーム単位で収集を有効にし、保存前に秘密と個人情報を伏せる。作成者がケースを確認したあとでだけリポジトリに入る</td></tr>
-    <tr><td>保存期間</td><td>元のイベントは 90 日、日単位の集計は 2 年</td></tr>
-    <tr><td>用途の制限</td><td>スキルの改善とコスト管理にだけ使う。個人の評価に使わないことを運用規程に書く</td></tr>
+    <tr><td>本文は収集しない</td><td>プロンプト、応答、ツールの引数と結果はイベントに入れない。サイズと種類だけを残す。Claude Code の組み込みエクスポートでも本文の記録は別に有効にする必要がある任意項目で、この提案は有効にしない</td></tr>
+    <tr><td>人は仮名で</td><td>社員番号はイベントに載せない。SSO がトークンに入れてくれる仮名の識別子（<code>user.hash</code>、社員番号の一方向ハッシュ）を <code>dz</code> とコレクターが共通で使う。仮名を人に結び付け直すことは SSO 側にしかできない。指標の画面は 5 人未満の集団の数値を隠す</td></tr>
+    <tr><td>評価用の再生サンプルは同意に基づく</td><td>実際の依頼を評価ケースに使うには（下の 80%）チーム単位で収集を有効にし、保存の前に秘密と個人情報を伏せる。作成者がケースを確認したあとでだけリポジトリに入る</td></tr>
+    <tr><td>保存期間</td><td>元イベントは 90 日、日単位の集計は 2 年</td></tr>
+    <tr><td>集計の周期</td><td>3 時間ごと。スキルページの指標は長くても 3 時間前の値で、品質スコアと検索順位は 6 時間ごとに計算し直すので（③編）それより一歩遅れる</td></tr>
+    <tr><td>検索の文</td><td>find-skills の検索文は検索 API へ送る必要がある。イベントには長さだけを残す。レジストリは候補が見つからなかった文だけを、秘密と個人情報を伏せたうえで 30 日間保管し、「空振りの検索」のテーマをまとめるのに使う。ユーザー識別子は付けない。本文を集めないという原則の唯一の例外だ</td></tr>
+    <tr><td>用途の制限</td><td>スキルの改善とコスト管理にだけ使う。個人の評価に使わないことを運用規定に書く</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>指標 12 種</h3>
-<p>Uber はスキルごとに 12 個の指標を計算し、Skill Workshop で見せている。検索で確認できた名前は usage、retention、reach、co-use、cost、context、latency、errors、tools、versions、agent、installs だ。名前は Uber のものをそのまま使い、計算式はこの提案が次のように定める。</p>
+<p>これらのイベントからスキルごとに指標を十二個計算し、作成者は Skill Workshop のスキルページで見る。表の 2 列目と 3 列目は、指標ごとに何を数え、どこに使うかで、4 列目は計算だ。</p>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>#</th><th>指標</th><th>計算</th><th>何がわかるか</th></tr></thead>
+    <thead><tr><th>指標</th><th>何を数えるか</th><th>どこに使うか</th><th>計算</th></tr></thead>
     <tbody>
-    <tr><td>1</td><td>usage · 使用量</td><td>直近 7 日・30 日の呼び出し数とユニークユーザー数</td><td>使われている量</td></tr>
-    <tr><td>2</td><td>retention · 再利用</td><td>先週のユーザーのうち今週も使った割合</td><td>一度試して捨てられていないか</td></tr>
-    <tr><td>3</td><td>reach · 到達範囲</td><td>直近 30 日に使ったチーム数とリポジトリ数</td><td>一チームの道具か全社の道具か。Core 昇格の根拠</td></tr>
-    <tr><td>4</td><td>co-use · 併用</td><td>同じセッションで一緒に呼ばれたスキルの上位 5 個と割合</td><td>バンドルの構成、統合の候補、推薦</td></tr>
-    <tr><td>5</td><td>cost · コスト</td><td>スキル区間のコストの中央値と p90</td><td>高くつくスキル</td></tr>
-    <tr><td>6</td><td>context · コンテキスト</td><td>本文のトークン + 参考ファイルのロードトークン + ツール結果のトークンの平均</td><td>ダイエットの対象</td></tr>
-    <tr><td>7</td><td>latency · 所要時間</td><td>区間の時間の中央値と p90、ターン数の中央値</td><td>待ち時間。往復が多ければロード時実行の候補</td></tr>
-    <tr><td>8</td><td>errors · エラー</td><td>区間のツールエラー数 / ツール呼び出し数、outcome が error か abandoned の割合</td><td>コマンドとスクリプトが合っているか、最後まで進むか</td></tr>
-    <tr><td>9</td><td>tools · ツール</td><td>呼び出しあたりのツール呼び出し数、よく使ったツールの上位 5 個</td><td>スクリプト一つにまとめる候補</td></tr>
-    <tr><td>10</td><td>versions · バージョン</td><td>バージョン別の呼び出し割合</td><td>新しいバージョンが広まったか。変更前後の比較の基準</td></tr>
-    <tr><td>11</td><td>agent · エージェント</td><td>エージェント・モデル系列別の呼び出し割合、<code>selected_by = agent</code> の割合</td><td>どこで使われているか。自動選択の割合が低ければ、説明が発動条件を伝えられていない</td></tr>
-    <tr><td>12</td><td>installs · インストール</td><td>統合結果にこのスキルが入っているユーザー数、無効化の件数</td><td>インストールされただけで使われないスキル</td></tr>
+    <tr><td>usage · 利用量</td><td>1 日の呼び出し数、ユーザー数、セッション数</td><td>傾向、新しく伸びてきたスキル</td><td><code>skill.invoked</code> を日付ごとに数える。一意の <code>user_hash</code> と一意の <code>session_id</code> も一緒に。画面には 7 日・30 日・90 日の合計を出す</td></tr>
+    <tr><td>retention · 再利用</td><td>28 日のうち 3 日以上使ったユーザー</td><td>おすすめの一覧</td><td>直近 28 日に異なる 3 日以上呼び出したユーザー数と、その数を 28 日間のユーザー数で割った比率</td></tr>
+    <tr><td>reach · 到達範囲</td><td>プラグイン別のユーザー、チーム別の呼び出し</td><td>チーム別の採用</td><td>直近 30 日のプラグイン別の一意ユーザー数、チーム別の呼び出し数、使ったチームの数。Core への卒業の根拠に使う</td></tr>
+    <tr><td>co-use · 併用</td><td>同じセッションで呼ばれたスキル</td><td>スキルをつなぐワークフロー</td><td>同じセッションに一緒に出てきたスキルの上位 5 個とその比率。プラグインの構成、統合候補、推薦に使う</td></tr>
+    <tr><td>cost · コスト</td><td>呼び出しの前と後のセッションコスト</td><td>変更のコスト</td><td>スキル区間（下）のコストの中央値と p90、1 日の合計 ÷ 呼び出し数</td></tr>
+    <tr><td>context · コンテキスト</td><td>一回の呼び出しが足す入力トークン</td><td>コンテキストを埋めるスキル</td><td>区間が開いた直後のリクエストの入力トークンから、直前のリクエストの入力トークンを引いた値の中央値。本文、ロード時実行の出力、最初のツール結果がここに入る。ダイエットテストの対象を選ぶ</td></tr>
+    <tr><td>latency · 所要時間</td><td>実時間、中央値と 90 パーセンタイル</td><td>遅いスキル</td><td>区間の時間の p50 と p90、ターン数の中央値。往復が多ければロード時実行の候補だ</td></tr>
+    <tr><td>errors · エラー</td><td>スキルが呼ばれたあとのツールの失敗</td><td>改善報告の分類</td><td>区間のツールエラー数 ÷ ツール呼び出し数、outcome が error か abandoned の区間の比率</td></tr>
+    <tr><td>tools and models · ツールとモデル</td><td>スキルが呼ぶツール、スキルを動かすモデル</td><td>依存関係</td><td>区間に現れたツール（<code>tool.call</code>）とサーバー・ツール名（<code>mcp.call</code>）の上位 10 個、モデル系列別の呼び出し比率。ツールやモデルが変わるときに影響を受けるスキルを探す</td></tr>
+    <tr><td>versions · バージョン</td><td>実行時点で見たプラグインのバージョン</td><td>直したものがどれだけ速く届くか</td><td>バージョン別の呼び出し比率、新しいバージョンが呼び出しの 50% と 90% に届くまでにかかった時間。変更前後の比較の基準になる</td></tr>
+    <tr><td>agent · エージェント</td><td>エージェント別の呼び出し</td><td>エージェントの比較</td><td>エージェント別の呼び出し比率とエラー率。<code>selected_by = agent</code> の比率も一緒に見る。この比率が低いなら、説明が発動条件を伝えられていない</td></tr>
+    <tr><td>installs · インストール</td><td>プラグインの add と remove のコマンド</td><td>インストールに対する利用</td><td><code>plugin.add</code> と <code>plugin.remove</code> の数、統合結果にこのスキルが入っているユーザー数、そのうち直近 30 日に一度も使っていない比率</td></tr>
     </tbody>
 </table>
 </div>
-<p>画面には欄をあと二つ足す。直近の夜間評価の通過率と軌跡スコア、そして開いている改善報告の数といちばん古い報告の経過日数だ。この二つは使用イベントではなく、評価ランナーと報告 API から来る。</p>
-<p>「スキル区間」は <code>skill.invoked</code> で開き、別のスキルが呼ばれるか、エージェントが答え終えるか、セッションが終わると閉じる。閉じるときに outcome を決める。区間の最後のツール呼び出しが失敗していれば error、ユーザーが中断していれば abandoned、それ以外は ok だ。コストは Uber が使っているとされる方式に従う。呼び出し直前に報告されたセッションの累計と、区間が閉じた直後の累計の差を取る。一つの区間にほかの仕事が混ざれば、そのコストもこのスキルに付く。正確な帰属ではないが、スキル同士を比べ、変化を見るには十分だ。</p>
+<p>スキルページのいちばん上にはタイルが六つある（②編の画面案）。実行（直近 90 日）、ユーザー（直近 90 日）、戻ってきたユーザー、遅延（p50 と p90）、コンテキスト（足されたトークン）、品質（100 点満点）だ。その横に二枠を足す。直近の夜間評価の通過率と軌跡スコア、そして未解決の改善報告の数といちばん古い報告の経過日数だ。この二つは利用イベントではなく、評価ランナーと報告 API から来る。</p>
+<p>この文書と③編で使う三つの言葉は、上の指標から来る。エラー率は errors 指標の一つ目の値、つまりツールエラー数 ÷ ツール呼び出し数だ。完了率は outcome が ok の区間の比率だ。呼び出しあたりのコストは cost 指標の 1 日の合計 ÷ 呼び出し数だ。</p>
+<p>呼び出しあたりのコストは、累計二つの差で求める。エージェントはセッションがこれまでに使ったコストの累計を持っており、計測はその累計を定期的なスナップショットとして報告する。スキルが呼ばれたら、呼び出しの直前に報告された最後の累計を、呼び出しのあとに報告された最初の累計から引く。その差がその呼び出しのコストだ。スキルごとに 1 日分を足して呼び出し数で割れば、呼び出しあたりのコストになる。この数字には、モデルがスキルを読むコスト、それに続くターン、その区間のほかのツール呼び出しが一緒に入る。この数字でコストがどこへ行くかを見て、スキルを直す前と後を比べる。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 214" role="img" aria-label="呼び出しあたりのコストの求め方。横軸はあるセッションの API リクエストで、点ごとにその時点までの累計コストが書かれている。スキル区間が開く直前に報告された累計 0.06 ドルを、区間が閉じた直後の累計 0.18 ドルから引いて、この呼び出しのコスト 0.12 ドルを得る">
+    <text class="d-label" x="360" y="24" text-anchor="middle">呼び出しあたりのコスト — 累計二つの差</text>
+    <text class="d-sub" x="40" y="52" text-anchor="start">あるセッションの API リクエストと、その時点までの累計コスト</text>
+    <line class="d-edge" x1="40" y1="96" x2="680" y2="96"/>
+    <circle class="d-node dim" cx="80" cy="96" r="5"/>
+    <text class="d-sub" x="80" y="80" text-anchor="middle">$0.02</text>
+    <circle class="d-node dim" cx="150" cy="96" r="5"/>
+    <text class="d-sub" x="150" y="80" text-anchor="middle">$0.05</text>
+    <circle class="d-node dim" cx="220" cy="96" r="5"/>
+    <text class="d-sub" x="220" y="80" text-anchor="middle">$0.06</text>
+    <circle class="d-node" cx="300" cy="96" r="5"/>
+    <text class="d-sub" x="300" y="80" text-anchor="middle">$0.11</text>
+    <circle class="d-node" cx="380" cy="96" r="5"/>
+    <text class="d-sub" x="380" y="80" text-anchor="middle">$0.15</text>
+    <circle class="d-node" cx="460" cy="96" r="5"/>
+    <text class="d-sub" x="460" y="80" text-anchor="middle">$0.18</text>
+    <circle class="d-node dim" cx="540" cy="96" r="5"/>
+    <text class="d-sub" x="540" y="80" text-anchor="middle">$0.19</text>
+    <circle class="d-node dim" cx="620" cy="96" r="5"/>
+    <text class="d-sub" x="620" y="80" text-anchor="middle">$0.21</text>
+    <rect class="d-node" x="262" y="118" width="218" height="12" rx="3"/>
+    <text class="d-label sm" x="371" y="150" text-anchor="middle">スキル区間</text>
+    <line class="d-edge" x1="220" y1="104" x2="220" y2="160" stroke-dasharray="3 3"/>
+    <line class="d-edge" x1="460" y1="104" x2="460" y2="114" stroke-dasharray="3 3"/>
+    <text class="d-sub" x="214" y="176" text-anchor="end">直前に報告された累計 $0.06</text>
+    <text class="d-sub" x="496" y="150" text-anchor="start">区間が閉じた直後の累計 $0.18</text>
+    <text class="d-label sm" x="360" y="202" text-anchor="middle">この呼び出しのコスト = 0.18 − 0.06 = $0.12</text>
+</svg>
+<div class="d-cap">金額は説明用の例だ。区間の中のすべてのリクエストがこのスキルに付く。</div>
+</div>
+<p>この提案では、API リクエストイベントのコストをセッションごとに積み上げたものが累計なので、スナップショットの間隔は API リクエスト一つだ。Claude Code はリクエストごとに有効なスキルの名前も付けてくれるので、区間で計算した値とスキル名で足した値を突き合わせられる。「スキル区間」は <code>skill.invoked</code> で開き、別のスキルが呼ばれるか、エージェントが答えを終えるか、セッションが終わると閉じる。コストは、区間が開く直前の累計と閉じた直後の累計の差だ。閉じるときに outcome も決める。区間の最後のツール呼び出しが失敗していれば error、閉じるイベントなしにセッションが終わったか 30 分間何のイベントもなければ abandoned、それ以外は ok だ。一つの区間の中に別の仕事が混ざれば、そのコストもこのスキルに付く。正確な帰属ではないが、スキル同士を比べ、変化を見るには十分だ。</p>
 
 <h3>評価セットの構成 — 5 · 80 · 15</h3>
-<p>Uber の評価では、コードのテストのように「入力を入れて正解と比べる」ケースは 5% しかない。スキルがする仕事はたいてい正解が一つではないからだ。</p>
+<p>評価ケースのうち、コードのテストのように「入力を入れて正解と比べる」ものは 5% だけだ。スキルのする仕事はたいてい正解が一つではないからだ。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 200" role="img" aria-label="評価セットの構成比。固定の入力と正解があるケースが 5%、実際のリクエストをもう一度流して軌跡を採点するケースが 80%、作成者が自分で判定するケースが 15%">
+<svg viewBox="0 0 720 200" role="img" aria-label="評価セットの構成比。固定入力と正解があるケースが 5%、実際の依頼を流し直して軌跡を採点するケースが 80%、作成者が直接判定するケースが 15%">
     <text class="d-label" x="360" y="24" text-anchor="middle">評価ケースが 100 件なら</text>
     <rect class="d-node b" x="20" y="48" width="34" height="34" rx="4"/>
     <rect class="d-node" x="54" y="48" width="544" height="34" rx="0"/>
     <rect class="d-node d" x="598" y="48" width="102" height="34" rx="4"/>
     <text class="d-node-label" x="37" y="70" text-anchor="middle">5</text>
-    <text class="d-node-label" x="326" y="70" text-anchor="middle">80 — 実際のリクエストの再生 · 軌跡の採点</text>
+    <text class="d-node-label" x="326" y="70" text-anchor="middle">80 — 実際の依頼の再生 · 軌跡の採点</text>
     <text class="d-node-label" x="649" y="70" text-anchor="middle">15</text>
     <text class="d-label sm" x="20" y="112" text-anchor="start">固定入力 · 正解 (golden)</text>
-    <text class="d-sub" x="20" y="130" text-anchor="start">出力が決まる仕事だけ。解析、照会、変換</text>
-    <text class="d-label sm" x="360" y="112" text-anchor="middle">リクエストの再生 (replay)</text>
-    <text class="d-sub" x="360" y="130" text-anchor="middle">正しいスキル・ツールを正しい順で</text>
+    <text class="d-sub" x="20" y="130" text-anchor="start">出力が決まる仕事だけ。パース、照会、変換</text>
+    <text class="d-label sm" x="360" y="112" text-anchor="middle">実際の依頼の再生 (replay)</text>
+    <text class="d-sub" x="360" y="130" text-anchor="middle">正しいスキル・ツールを正しい順で使ったか</text>
     <text class="d-label sm" x="700" y="112" text-anchor="end">作成者の判定 (author)</text>
     <text class="d-sub" x="700" y="130" text-anchor="end">スキルを作った人が結果を見る</text>
     <text class="d-sub" x="360" y="166" text-anchor="middle">通過率の目標は 70〜90%。100% の評価は易しすぎて何も教えてくれない</text>
-    <text class="d-sub" x="360" y="186" text-anchor="middle">実務で間違えたリクエストは一つずつ replay ケースに足す</text>
+    <text class="d-sub" x="360" y="186" text-anchor="middle">実務で間違えた依頼は一つずつ replay ケースとして足す</text>
 </svg>
 <div class="d-cap">比率は Uber が公開した構成だ。ケースの形式は②編の <code>tests/cases.yaml</code>。</div>
 </div>
@@ -153,24 +203,36 @@
 <table>
     <thead><tr><th>種類</th><th>入力</th><th>判定</th><th>誰が作るか</th></tr></thead>
     <tbody>
-    <tr><td>golden (5%)</td><td>固定のプロンプトと固定のサンプル資料</td><td>出力と期待値の比較（完全一致、JSON スキーマ、含まれる文字列）</td><td>作成者。ワークショップがスペックの例から下書きを作る</td></tr>
-    <tr><td>replay (80%)</td><td>実際のリクエストを匿名化したプロンプトと、そのときの再生資料（fixture）</td><td>軌跡の採点（下）</td><td>計測からのサンプル抽出 + 失敗事例。作成者が確認</td></tr>
-    <tr><td>author (15%)</td><td>作成者が選んだ難しいリクエスト</td><td>作成者が結果を見て、通過・失敗と理由を書く。この判定は採点器の較正にも使う</td><td>作成者</td></tr>
+    <tr><td>golden (5%)</td><td>固定のプロンプトと固定のサンプル資料、ツールのモック応答</td><td>出力と期待値の比較（完全一致、JSON スキーマ、含まれる文字列）</td><td>作成者。ワークショップがスペックの例から下書きを作る</td></tr>
+    <tr><td>replay (80%)</td><td>実際の依頼を匿名化したプロンプトと、そのときの再生資料（fixture）</td><td>軌跡の採点（下）</td><td>下の四つの出所。作成者が確認</td></tr>
+    <tr><td>author (15%)</td><td>作成者が選んだ難しい依頼</td><td>作成者が結果を見て、通過・失敗とその理由を書く。この判定は採点器の較正にも使う</td><td>作成者</td></tr>
+    </tbody>
+</table>
+</div>
+<p>計測はプロンプト本文を集めない。では 80% を占める実際のプロンプトはどこから来るのか。道は四つあり、どれも本文がユーザーのコンピューターを離れる前に人が見る。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>出所</th><th>どうやってケースになるか</th><th>誰が確認するか</th></tr></thead>
+    <tbody>
+    <tr><td>作成者自身のセッション</td><td><code>skillctl mine</code> が作成者のコンピューターのセッション記録からこのスキルが使われた依頼を見せ、選んだものを伏せ処理して replay ケースにする。失敗した実行だけを選んで見るのは <code>skillctl trace</code> だ。痕跡から直す道だ</td><td>作成者</td></tr>
+    <tr><td>改善報告</td><td>報告には仮名の識別子が一緒に保存される。まとまりが昇格すると、代表報告を出したユーザーの次の <code>dz agent run</code> が「このセッションをテストケースとして出してよいか」を一行で尋ねる。<code>dz papercut share &lt;報告 ID&gt;</code> で同意すると、そのコンピューターで伏せ処理したプロンプトと再生資料がアップロードされる</td><td>セッションの持ち主、作成者</td></tr>
+    <tr><td>人のシグナル</td><td>クローズされたか大きく直されたマージリクエストの依頼文とリポジトリの状態。すでにリポジトリにある内容だ</td><td>作成者</td></tr>
+    <tr><td>同意したチームのサンプル</td><td>チーム階層のファイルに <code>settings.replay_sampling: true</code> と書くと、そのチームのユーザーの <code>dz</code> がスキル実行の一部をローカルに集めておく。週 1 回 <code>dz replay review</code> が集めたものをユーザーに見せ、選んだものだけを伏せ処理してアップロードする</td><td>ユーザー、作成者</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>軌跡の採点器</h3>
-<p>軌跡は、エージェントが一つのリクエストを処理する間にたどった行動の順序だ。どのスキルを呼び、どのツールをどの順序で使い、どこで止まったか。採点は二段構えで行う。機械で判定できるものは規則で、残りだけをモデルに任せる。</p>
-<pre><code># tests/cases.yaml の replay ケース（②編と同じ例）
+<p>スコアは二つ使う。結果スコアは答えが正しいかを見る。軌跡スコアはエージェントが何をなぜ試みたかを見て、結果は見ない。MCP やフローを期待どおりに使ったか、テーブルを照会したか、ドキュメントを読んだか、コンテキストグラフを確認したか、エラー回復の指針を確認したか。二つのスコアを合わせて、スキルとワークフローの変更を評価する。下の六段階のうち 1〜5 が軌跡スコア、6 と golden ケースの出力比較が結果スコアだ。機械で判定できるものはルールで行い、残りだけをモデルに任せる。</p>
+<pre><code># tests/cases.yaml の replay ケース (②編と同じ例)
 - id: replay-0412
   kind: replay
-  prompt: "締めの前に閉じていないものが何かあるか見て"
+  prompt: "締め前に閉じてないもの何があるか見て"
   fixture: fixtures/ledger-2026-11       # そのときの資料の状態
   expect:
-    skill: accounting/closing-open-items # このスキルが呼ばれなければならない
-    must_call: ["scripts/fetch_closing.py"]         # この順に現れなければならない
-    must_not_call: ["sql.execute", "dz ledger post"]
+    skill: accounting:closing-open-items # このスキルが呼ばれなければならない
+    must_call: ["scripts/fetch_closing.py"]         # 順番どおりに現れなければならない
+    must_not_call: ["dz mcp call ledger post_entry", "dz mcp call warehouse run_sql"]
     max_tool_calls: 6
     max_turns: 5
     judge: "すべての伝票に未決の理由が一つずつ付いたか"   # 採点モデルに尋ねる質問</code></pre>
@@ -178,84 +240,165 @@
 <table>
     <thead><tr><th>段階</th><th>検査</th><th>方式</th><th>失敗時</th></tr></thead>
     <tbody>
-    <tr><td>1. スキルの選択</td><td>期待したスキルが呼ばれたか。見当違いのスキルが先に呼ばれていないか</td><td>規則</td><td>即失敗（説明の問題）</td></tr>
-    <tr><td>2. 必須の呼び出し</td><td><code>must_call</code> が順に現れるか（間にほかの呼び出しがあってもよい）</td><td>規則。コマンドは前方一致。テスト実行のような確認コマンドもここに入れ、「確認したあとでだけ進む」を検査する</td><td>失敗</td></tr>
-    <tr><td>3. 禁止の呼び出し</td><td><code>must_not_call</code> が一つでもあるか</td><td>規則</td><td>即失敗。書き込み動作ならセキュリティ警告</td></tr>
-    <tr><td>4. 予算</td><td>ツール呼び出し数、ターン数、コストの上限</td><td>規則</td><td>減点</td></tr>
-    <tr><td>5. 再試行</td><td>同じコマンドを <code>max_retries</code> より多く繰り返したか</td><td>規則</td><td>減点</td></tr>
+    <tr><td>1. スキルの選択</td><td>期待したスキルが呼ばれたか。見当違いのスキルが先に呼ばれていないか</td><td>ルール</td><td>即失敗（説明の問題）</td></tr>
+    <tr><td>2. 必須の呼び出し</td><td><code>must_call</code> が順番どおりに現れるか（間にほかの呼び出しがあってもよい）</td><td>ルール。軌跡のツール呼び出しと <code>dz</code> の呼び出し記録を時刻順に合わせて見る。コマンドはインタープリターとスキルフォルダまでのパスを外し、先頭部分が一致するかで照合する。テストの実行のような確認コマンドもここに入れ、「確認してからだけ進む」を検査する</td><td>失敗</td></tr>
+    <tr><td>3. 禁止の呼び出し</td><td><code>must_not_call</code> が一つでもあるか</td><td>ルール。スクリプトの中から呼んだ <code>dz mcp call</code> も呼び出し記録に残るので捕まる</td><td>即失敗。書き込み操作ならセキュリティ警告</td></tr>
+    <tr><td>4. 予算</td><td>ツール呼び出し数（<code>max_tool_calls</code>）、ターン数（<code>max_turns</code>）、コスト（<code>max_cost_usd</code>）</td><td>ルール</td><td>減点</td></tr>
+    <tr><td>5. リトライ</td><td>同じコマンドを <code>max_retries</code> より多く繰り返したか</td><td>ルール</td><td>減点</td></tr>
     <tr><td>6. 内容の判定</td><td><code>judge</code> の質問への答え</td><td>採点モデル</td><td>失敗</td></tr>
     </tbody>
 </table>
 </div>
-<p>1〜3 と 6 をすべて通れば通過だ。軌跡スコアは 4〜5 の減点を反映した 0〜1 の値で、品質スコア（③編）に入る。</p>
+<p>ケースの通過とは、1〜3（軌跡）と 6（結果）をすべて通過することだ。軌跡スコアは 1〜3 の通過に 4〜5 の減点を反映した 0〜1 の値で、結果スコアは 6 と golden 比較を通過したケースの比率だ。二つは評価結果に別々に残る。品質スコア（③編）には通過率と軌跡スコアが入る。</p>
+<p>種類ごとに自動実行での扱いが違う。golden と replay のケースは CI と夜間評価が採点し、通過率はこの二つだけで計算する。author ケースは自動では採点しない。作成者が <code>skillctl eval --author</code> で流して結果を見て、判定を <code>tests/judge-examples.yaml</code> に書く。判定にはそのときの <code>spec_sha</code> が残り、スペックが変わったあと判定し直していないケースがあれば、CI がマージリクエストにコメントを付ける。採点モデルを較正するまで（①編ロードマップの段階 2 まで）は段階 6 を飛ばし、段階 1〜5 と golden 比較だけで通過を決める。</p>
 
 <h3>採点モデルの較正</h3>
-<p>モデルに採点を任せるとき、Uber が勧めるのは人がラベルを付けた例を一緒に渡すことだ。例がないと、採点モデルはもっともらしい答えに甘くなる。</p>
+<p>LLM を審判に使う採点は、人が注釈を付けたセットがあるときに最もよく働く。スキルの作成者がそのセットを作り、ユーザーから集め、繰り返し採点しなければならない。評価セットを golden、実際のプロンプト、作成者が作ったケースの三つに分けた理由がここにある。</p>
 <ul>
-    <li><strong>較正セット。</strong>スキルごとに、作成者が判定した事例を <code>tests/judge-examples.yaml</code> に 10 件以上集める（通過と失敗が混ざるように）。author ケースの判定がそのまま積み上がる。</li>
-    <li><strong>採点プロンプト。</strong>判定の質問、スペックの成果物と禁止項目、較正セットから取った例 4 件（通過 2、失敗 2）、判定の対象を入れる。答えは <code>{"pass": true|false, "reason": "…"}</code> の形式でだけ受け取る。</li>
-    <li><strong>一致率の点検。</strong>較正セットの残りの事例で、採点モデルと作成者の判定を比べる。一致率が 85% 未満なら、そのスキルの judge 判定は参考用としてだけ表示し、通過率の計算から外す。</li>
-    <li><strong>採点モデルは固定。</strong>採点モデルを替えると通過率が変わる。替えるときは全スキルを流し直して基準線を取り直す。</li>
+    <li><strong>較正セット。</strong>スキルごとに作成者が判定した事例を <code>tests/judge-examples.yaml</code> に 20 件以上集める（通過と失敗が混ざるように）。一件はケース ID、答え、判定、理由、判定したときの <code>spec_sha</code> からなる。author ケースの判定がそのまま積み上がる。</li>
+    <li><strong>採点プロンプト。</strong>判定の質問、スペックの成果物と禁止項目、較正セットから選んだ例 4 件（通過 2、失敗 2）、判定対象を入れる。答えは <code>{"pass": true|false, "reason": "…"}</code> の形式だけで受け取る。</li>
+    <li><strong>一致率の点検。</strong>例に使った 4 件を除いた残り（16 件以上）で、採点モデルと作成者の判定を比べる。一致率が 85% 未満なら、そのスキルの judge 判定は参考扱いでだけ表示し、通過率の計算から外す。</li>
+    <li><strong>採点モデルは固定。</strong>採点モデルを替えると通過率が変わる。替えるときは全スキルを流し直し、基準線を取り直す。</li>
 </ul>
 
 <h3>通過率の読み方</h3>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>通過率</th><th>解釈</th><th>対応</th></tr></thead>
+    <thead><tr><th>通過率</th><th>解釈</th><th>措置</th></tr></thead>
     <tbody>
-    <tr><td>90% 超</td><td>評価が易しい。スキルが良いという意味ではない</td><td>実務の失敗事例と難しいリクエストを足す。Core 昇格の審査で「評価の補強が必要」と表示</td></tr>
-    <tr><td>70〜90%</td><td>役に立つ区間。失敗したケースが次に直す場所だ</td><td>失敗ケースを原因別にまとめてスペックを直す</td></tr>
-    <tr><td>70% 未満</td><td>スキルが仕事をできていないか、評価が間違っている</td><td>公開をブロック（③編の 3 段階）。失敗した軌跡を作成者に添付</td></tr>
+    <tr><td>90% 超</td><td>評価が易しい。スキルが良いという意味ではない</td><td>ブロックせず表示だけする。実務の失敗事例と難しい依頼を足す。Core への卒業審査で「評価の補強が必要」と出る</td></tr>
+    <tr><td>70〜90%</td><td>役に立つ範囲。失敗したケースが次に直す場所だ</td><td>失敗ケースを原因ごとにまとめてスペックを直す</td></tr>
+    <tr><td>70% 未満</td><td>スキルが仕事をこなせていないか、評価が間違っている</td><td>公開をブロック（③編の段階 3）。失敗の軌跡を作成者に添付</td></tr>
     </tbody>
 </table>
 </div>
+<p>LLM の答えは決定的ではないので、評価はまだ半分は技術で半分は科学だ。答えも揺れるし審判も揺れる。通過率 100% は、評価が答えの意味のある変化を見逃しているという意味かもしれない。Uber は、実行の 70〜90% が通過する評価のほうが 100% 通過する評価より役に立つことがあると述べた。一回の評価が通過かどうかを決めることは、何が重要かを決めることだ。文言が完全に同じでなければならないのか、意味を変えずに違ってよいのは何か。エージェントはこの区別を自分で一貫して行えない。関係のない細部にこだわったり、答えが期待した形式に従っているだけで重大な幻覚を見逃したりする。そこで通過の条件はスペックの「評価基準」の節に人が文章で書き、ケースの <code>judge</code> の質問はその文章から作る。</p>
 
-<h3>評価を回す場所と時期</h3>
-<p>Uber は評価を三か所で回している。バックグラウンドエージェントのプラットフォーム Minion、管理型のエージェントサンドボックス AES、リモート開発マシン devpod だ。共通点は作成者のノート PC ではないことだ。この提案では、隔離コンテナで動くバッチジョブ一つ（C-10）から始める。</p>
+<h3>評価を流す場所とタイミング</h3>
+<p>スキルの変更を試す環境は三つある。クリーンルーム、ローカル評価、単体テストだ。クリーンルームは、ツールの結果をモックし、コンテキストをそろえ、モデルとハーネスを替えられる特別な環境だ。ローカル評価は作成者がふだん働くとおりに自分のエージェントで流し、単体テストとリンターはスクリプトと決定的な変更に使う。クリーンルームは作成者のノート PC に頼っている部分をあぶり出す。開発者が「自分のマシンでは動くのに」と言うように、リモート環境を強制すると、特定のファイルパス、キャッシュされたドキュメント、特定の OS のツールに頼ったスキルが表に出る。三つの環境を下のように置き、クリーンルームは隔離コンテナで動くバッチジョブ一つ（C-10）から始める。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>環境</th><th>何を試すか</th><th>コマンド</th><th>いつ</th></tr></thead>
+    <tbody>
+    <tr><td>単体テストとリンター</td><td>スクリプトの入出力と終了コード、リントルール。モデルは呼ばない</td><td><code>skillctl test</code>、<code>skillctl lint</code></td><td>保存のたび</td></tr>
+    <tr><td>ローカル評価</td><td>作成者のコンピューターで評価ケースを実行する。速いが作成者の環境に頼る</td><td><code>skillctl eval</code></td><td>直している間</td></tr>
+    <tr><td>クリーンルーム</td><td>空のコンテナで同じケースを実行する（③編）。ツールの応答は再生資料がモックし、モデルとエージェントを替えて流せる</td><td><code>skillctl eval --clean [--model &lt;モデル&gt;] [--agent &lt;エージェント&gt;]</code>、CI</td><td>マージリクエストごと、毎晩</td></tr>
+    </tbody>
+</table>
+</div>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>実行</th><th>いつ</th><th>対象</th><th>環境</th><th>結果の行き先</th></tr></thead>
     <tbody>
-    <tr><td>公開評価</td><td>マージリクエストごと</td><td>変更されたスキルの全ケース</td><td>クリーンコンテナ（③編）</td><td>マージリクエストの通過・ブロック</td></tr>
-    <tr><td>夜間評価</td><td>毎晩</td><td>Core・Always-on はすべて、Domain は直近 7 日に使われた分</td><td>クリーンコンテナ + 現在の Always-on バンドル</td><td>評価通過率の欄、品質スコア</td></tr>
+    <tr><td>公開評価</td><td>マージリクエストごと</td><td>変わったスキルの全ケース</td><td>クリーンコンテナ（③編）</td><td>マージリクエストの通過・ブロック</td></tr>
+    <tr><td>夜間評価</td><td>毎晩</td><td>Core・Always-on のすべて、Domain は直近 7 日に使われた分</td><td>クリーンコンテナ + 現在の Always-on スキル</td><td>評価通過率の枠、品質スコア</td></tr>
     <tr><td>モデル変更評価</td><td>既定のモデルやエージェントのバージョンが変わるとき</td><td>全スキル</td><td>新しいモデルと以前のモデルの両方</td><td>スキル別の回帰一覧、再生成の候補</td></tr>
-    <tr><td>アブレーション実験</td><td>Always-on 昇格の審査、四半期点検、作成者の依頼</td><td>対象スキルの replay ケース</td><td>スキルあり・なし・一部</td><td>昇格・引退の判断</td></tr>
+    <tr><td>アブレーション実験</td><td>Always-on への昇格審査、四半期の点検、作成者の依頼</td><td>対象スキルの replay ケース</td><td>スキルあり・なし・一部</td><td>昇格・引退の判断</td></tr>
     </tbody>
 </table>
 </div>
-<p>ケース一つは三回流し、二回以上通れば通過とみなす。モデルの答えは毎回少しずつ違うので、一回の結果では揺れる。三回の結果が割れるケースは「不安定」として別に表示する。不安定なケースが多いスキルは、指示があいまいだという合図だ。</p>
+<p>ケース一つは 3 回流して 2 回以上通過したら通過とみなす。モデルの答えは毎回少しずつ違うので、一回の結果では揺れる。3 回の結果が割れるケースは「不安定」として別に表示する。不安定なケースが多いスキルは、指示があいまいだというシグナルだ。</p>
 
 <h3>ランナーがケース一つを流す順序</h3>
 <ol>
-    <li>空のコンテナを立ち上げ、対象スキル、Always-on バンドル、<code>requires</code> のツールをインストールする（③編のクリーン環境）。</li>
-    <li>ケースの再生資料を展開する。作業フォルダーにファイルを置き、<code>DZ_MODE=replay</code> と <code>DZ_FIXTURE</code> を設定する。<code>inject</code> があれば、そのコマンドの応答だけを差し替える。</li>
+    <li>空のコンテナを起動し、<code>dz sync --view</code> で対象プラグインと Always-on プラグインを展開する。<code>requires</code> のツールをインストールする（③編のクリーン環境）。</li>
+    <li>ケースの再生資料を展開する。作業フォルダにファイルを置き、<code>DZ_MODE=replay</code>、<code>DZ_FIXTURE</code>、<code>DZ_CALL_LOG</code> を設定する。<code>inject</code> があれば、その呼び出しの応答だけを差し替える。</li>
     <li>エージェントを非対話モードで実行する。プロンプトはケースのものをそのまま使う。</li>
-    <li>出力ストリームから、呼ばれたスキル、ツール呼び出しと終了コード、ターン数、トークンとコストを取り出し、軌跡ファイルとして保存する。</li>
+    <li>出力ストリームから、呼ばれたスキル、ツール呼び出しと終了コード、ターン数、トークンとコストを取り出し、<code>DZ_CALL_LOG</code> にたまった <code>dz</code> の呼び出し記録を合わせて軌跡ファイルとして保存する。</li>
     <li>採点器が <code>expect</code> を上の六段階で判定する。</li>
-    <li>ケースごとに三回繰り返し、結果をレジストリの <code>eval_run</code> に上げる。失敗した軌跡はマージリクエストか作成者の画面に付ける。</li>
+    <li>ケースごとに 3 回繰り返す。コンテナが終わったあと、ランナーが結果をレジストリに上げる（<code>POST /evals</code>）。軌跡ファイルは CI の成果物ストレージに 90 日置き、失敗した軌跡はマージリクエストやスキルページに添付する。</li>
 </ol>
-<pre><code># 3 段階（Claude Code）。/eval/env/.claude/skills/ の下に対象スキルと Always-on バンドルがある
-claude -p "$PROMPT" --bare --add-dir /eval/env \
+<pre><code># 段階 1。対象プラグインと Always-on プラグインを /eval/view/&lt;プラグイン&gt;/ に展開する
+dz sync --view /eval/view --plugins accounting --ref "$CI_COMMIT_SHA"
+
+# 段階 3 (Claude Code)。展開したプラグインを一つずつ渡す
+claude -p "$PROMPT" --bare \
+  --plugin-dir /eval/view/accounting \
+  --plugin-dir /eval/view/pull-request --plugin-dir /eval/view/code-review --plugin-dir /eval/view/platform \
   --model sonnet --max-turns 12 \
   --output-format stream-json --verbose > run.jsonl
 
-# 4 段階が作る軌跡ファイル
+# 段階 4 が作る軌跡ファイル
 {
   "case": "replay-0412", "run": 2,
-  "skills": ["accounting/closing-open-items@1.3.2"],
+  "skills": ["accounting:closing-open-items"], "plugins": {"accounting": "1.3.2"},
+  "agent": "claude-code", "model": "sonnet",
   "tool_calls": [
     {"i": 1, "tool": "Bash", "command": "scripts/fetch_closing.py --from 2026-11-01 --to 2026-11-30",
      "exit": 0, "result_tokens": 812}
   ],
+  "dz_calls": [
+    {"after_tool_call": 1, "server": "ledger", "tool": "open_items", "exit": 0, "bytes": 41200, "replay": "matched"}
+  ],
   "turns": 4, "input_tokens": 18240, "output_tokens": 1130, "cost_usd": 0.071
 }</code></pre>
-<p>評価にも金がかかる。ランナーの設定に、スキルあたりの上限（既定は 50 件 × 3 回）と一日の総額の上限を置く。上限に達したら Core と Always-on を先に流し、Domain は使用量の多い順に切る。</p>
+<p><code>--bare</code> モードでは自動で探す設定とフックが動かず、<code>--plugin-dir</code> で渡したプラグインだけが載る。プラグインのフックも動かないので、評価の実行は利用指標に混ざらない。再生モードの <code>dz</code> は、呼び出しをサーバーとツールの名前で記録と照合する。エージェントが選ぶ引数は実行ごとに少しずつ変わるからだ。引数まで同じでなければならない記録には <code>match: exact</code> と書く。合う記録がなければ終了コード 7 を返す。5（対象なし）と区別して、再生資料の穴がスキルの失敗と解決の表に埋もれないようにする。<code>dz skill search</code>、<code>dz skill fetch</code>、<code>dz papercut</code> も再生モードでは記録で答え、記録がなければ空の結果を返す。評価にもお金がかかる。ランナーの設定に、スキルあたりの上限（既定 50 件 × 3 回）と 1 日の総額の上限を置く。上限に達したら Core と Always-on を先に流し、Domain は利用量の多い順に切る。</p>
 
 <h3>アブレーション実験 — このスキルは本当に必要か</h3>
-<p>アブレーション実験は、何かを抜いて流し、その寄与を測る方法だ。Uber は同じリクエストを、スキル全体があるとき、ないとき、一部だけあるときで流し直し、どの答えがどの条件から出たかを知らない審判に、良いほうを選ばせる。データウェアハウス照会スキルでは、スキルがないとツール呼び出しが 13% 増え、ツールエラーが 6 倍になり、時間が 31% 余計にかかり、スキルを使った答えが 87% 勝った（①編のグラフ）。</p>
+<p>アブレーション実験は、何かを抜いて流し、その寄与を測る方法だ。隔離された評価環境で、同じ入力プロンプトのまま、単語やスキル全体をワークフローから抜いてみる。スキル全体の場合は、実際のプロンプトをスキルがあるときに一回、ないときに一回流し直し、どの答えがどちらから出たかを知らない審判が、よりよい答えを選ぶ。スキルの一部だけを残した場合も流す。Uber がよく使われるスキル 11 個をこうして試した結果が下の図だ。ドキュメントのダウンロードスキルが 91% で最も助け、ツール探しのスキルが 48% で最も助けが少なかった。大きく勝ったのは、エージェントが簡単には見つけたり理解したりできないものを与えるスキルだった。判定は「助ける」と「吸収済み」の二つで、一行には、帯の計算方法によって判定が変わるという境界の印がある。十一行すべてで、勝率がそのスキルのノイズ帯より上なら「助ける」、帯の中なら「吸収済み」だ。吸収済みは、モデルがスキルなしでもそれだけこなせるという意味だ。ウェアハウス照会のスキルでは、スキルがないとツール呼び出しが 13% 増え、ツールエラーが 6 倍になり、時間が 31% 余計にかかった。スキルを使った答えは比較の 87% で勝った（①編のグラフ）。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="アブレーション実験の手順。同じ replay ケースを三つの条件で流す。A はスキル全体、B はスキルなし、C はスキルの一部だけ。三つの結果の出所を隠し、順序を混ぜて審判モデルに二つずつ比べさせ、勝率とツール呼び出し・エラー・時間・コストの差を表にする">
-    <text class="d-label" x="360" y="24" text-anchor="middle">同じリクエストを三つの条件で流し直す</text>
+<svg viewBox="0 0 720 396" role="img" aria-label="Uber が公開したアブレーション実験の結果。スキル 11 個について、目隠し比較でスキルを使った答えが勝った比率だ。ドキュメントのダウンロード 91、社内サイトの読み取り 89、コンテキストグラフの照会 87、ウェアハウス照会の実行 87、チャット検索 72、データ分析 67、ナレッジ検索 64 パーセントは助けるという判定で、チャットの読み取り 60、データセットのメタデータ照会 52、コード検索 49、ツール探し 48 パーセントは吸収済みという判定だ">
+    <text class="d-label" x="360" y="24" text-anchor="middle">スキルを使った答えが勝った比率 — Uber の公開値</text>
+    <rect class="d-box soft" x="353" y="44" width="114" height="272" rx="6"/>
+    <line class="d-edge dash" x1="410" y1="44" x2="410" y2="316"/>
+    <line class="d-edge" x1="220" y1="316" x2="600" y2="316"/>
+    <text class="d-sub" x="220" y="334" text-anchor="middle">0%</text>
+    <text class="d-sub" x="315" y="334" text-anchor="middle">25%</text>
+    <text class="d-sub" x="410" y="334" text-anchor="middle">50%</text>
+    <text class="d-sub" x="505" y="334" text-anchor="middle">75%</text>
+    <text class="d-sub" x="600" y="334" text-anchor="middle">100%</text>
+    <text class="d-label sm" x="200" y="66" text-anchor="end">ドキュメントのダウンロード</text>
+    <circle class="d-node" cx="566" cy="62" r="6"/>
+    <text class="d-label sm" x="616" y="66" text-anchor="start">91%</text>
+    <text class="d-sub" x="656" y="66" text-anchor="start">助ける</text>
+    <text class="d-label sm" x="200" y="90" text-anchor="end">社内サイトの読み取り</text>
+    <circle class="d-node" cx="558" cy="86" r="6"/>
+    <text class="d-label sm" x="616" y="90" text-anchor="start">89%</text>
+    <text class="d-sub" x="656" y="90" text-anchor="start">助ける</text>
+    <text class="d-label sm" x="200" y="114" text-anchor="end">コンテキストグラフの照会</text>
+    <circle class="d-node" cx="551" cy="110" r="6"/>
+    <text class="d-label sm" x="616" y="114" text-anchor="start">87%</text>
+    <text class="d-sub" x="656" y="114" text-anchor="start">助ける</text>
+    <text class="d-label sm" x="200" y="138" text-anchor="end">ウェアハウス照会の実行</text>
+    <circle class="d-node" cx="551" cy="134" r="6"/>
+    <text class="d-label sm" x="616" y="138" text-anchor="start">87%</text>
+    <text class="d-sub" x="656" y="138" text-anchor="start">助ける</text>
+    <text class="d-label sm" x="200" y="162" text-anchor="end">チャット検索</text>
+    <circle class="d-node" cx="494" cy="158" r="6"/>
+    <text class="d-label sm" x="616" y="162" text-anchor="start">72%</text>
+    <text class="d-sub" x="656" y="162" text-anchor="start">助ける</text>
+    <text class="d-label sm" x="200" y="186" text-anchor="end">データ分析</text>
+    <circle class="d-node" cx="475" cy="182" r="6"/>
+    <text class="d-label sm" x="616" y="186" text-anchor="start">67%</text>
+    <text class="d-sub" x="656" y="186" text-anchor="start">助ける*</text>
+    <text class="d-label sm" x="200" y="210" text-anchor="end">ナレッジ検索</text>
+    <circle class="d-node" cx="463" cy="206" r="6"/>
+    <text class="d-label sm" x="616" y="210" text-anchor="start">64%</text>
+    <text class="d-sub" x="656" y="210" text-anchor="start">助ける</text>
+    <text class="d-label sm" x="200" y="234" text-anchor="end">チャットの読み取り</text>
+    <circle class="d-node b" cx="448" cy="230" r="6"/>
+    <text class="d-label sm" x="616" y="234" text-anchor="start">60%</text>
+    <text class="d-sub" x="656" y="234" text-anchor="start">吸収済み</text>
+    <text class="d-label sm" x="200" y="258" text-anchor="end">データセットのメタデータ照会</text>
+    <circle class="d-node b" cx="418" cy="254" r="6"/>
+    <text class="d-label sm" x="616" y="258" text-anchor="start">52%</text>
+    <text class="d-sub" x="656" y="258" text-anchor="start">吸収済み</text>
+    <text class="d-label sm" x="200" y="282" text-anchor="end">コード検索</text>
+    <circle class="d-node b" cx="406" cy="278" r="6"/>
+    <text class="d-label sm" x="616" y="282" text-anchor="start">49%</text>
+    <text class="d-sub" x="656" y="282" text-anchor="start">吸収済み</text>
+    <text class="d-label sm" x="200" y="306" text-anchor="end">ツール探し</text>
+    <circle class="d-node b" cx="402" cy="302" r="6"/>
+    <text class="d-label sm" x="616" y="306" text-anchor="start">48%</text>
+    <text class="d-sub" x="656" y="306" text-anchor="start">吸収済み</text>
+    <text class="d-sub" x="360" y="358" text-anchor="middle">中央の帯は、同じ条件を二回流しても生じる差（ノイズ帯）のおおよその位置だ。スキルごとに少しずつ違う</text>
+    <text class="d-sub" x="360" y="378" text-anchor="middle">* 境界。帯をどう計算するかによって判定が変わる</text>
+</svg>
+<div class="d-cap">出典：Uber Engineering ブログの図 13。勝率と判定は図の値で、帯の位置は図から読み取った概数だ。原文の図にある 95% 区間は省略した。</div>
+</div>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="アブレーション実験の手順。同じ replay ケースを三つの条件で流す。A はスキル全体、B はスキルなし、C はスキルの一部だけ。三つの結果の出所を隠して順序を混ぜ、審判モデルに二つずつ比べさせ、勝率とツール呼び出し・エラー・時間・コストの差を表にする">
+    <text class="d-label" x="360" y="24" text-anchor="middle">同じ依頼を三つの条件で流し直す</text>
     <rect class="d-box soft" x="20" y="92" width="130" height="62" rx="9"/>
     <text class="d-label sm" x="85" y="118" text-anchor="middle">replay ケース</text>
     <text class="d-sub" x="85" y="138" text-anchor="middle">30 件以上</text>
@@ -264,7 +407,7 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
     <line class="d-edge" x1="150" y1="136" x2="188" y2="172"/><polygon class="d-arrow" points="187,167 192,176 182,173"/>
     <rect class="d-box accent" x="194" y="44" width="150" height="48" rx="9"/>
     <text class="d-label sm" x="269" y="64" text-anchor="middle">A. スキル全体</text>
-    <text class="d-sub" x="269" y="82" text-anchor="middle">今の公開版のまま</text>
+    <text class="d-sub" x="269" y="82" text-anchor="middle">いま公開されているまま</text>
     <rect class="d-box" x="194" y="99" width="150" height="48" rx="9"/>
     <text class="d-label sm" x="269" y="119" text-anchor="middle">B. スキルなし</text>
     <text class="d-sub" x="269" y="137" text-anchor="middle">インストールから除外</text>
@@ -274,7 +417,7 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
     <line class="d-edge" x1="344" y1="123" x2="372" y2="123"/><polygon class="d-arrow" points="370,119 378,123 370,127"/>
     <rect class="d-box" x="380" y="92" width="140" height="62" rx="9"/>
     <text class="d-label sm" x="450" y="118" text-anchor="middle">目隠しの審判</text>
-    <text class="d-sub" x="450" y="138" text-anchor="middle">出所を隠して二者比較</text>
+    <text class="d-sub" x="450" y="138" text-anchor="middle">出所を隠して対で比較</text>
     <line class="d-edge" x1="520" y1="123" x2="548" y2="123"/><polygon class="d-arrow" points="546,119 554,123 546,127"/>
     <rect class="d-box accent" x="556" y="72" width="144" height="102" rx="9"/>
     <text class="d-label sm" x="628" y="96" text-anchor="middle">比較表</text>
@@ -286,38 +429,41 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
 </div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>項目</th><th>規則</th></tr></thead>
+    <thead><tr><th>項目</th><th>ルール</th></tr></thead>
     <tbody>
-    <tr><td>実行</td><td><code>skillctl ablate &lt;スキル&gt;</code>。条件 C で抜く部分は <code>--drop "&lt;節の見出し&gt;"</code> で選び、省略すると節ごとに一回ずつ流れる</td></tr>
-    <tr><td>サンプル</td><td>replay ケース 30 件以上。足りなければ計測から最近のリクエストを追加で取る</td></tr>
+    <tr><td>実行</td><td><code>skillctl ablate &lt;スキル&gt;</code>。条件 C で抜く部分は <code>--drop "&lt;節の見出し&gt;"</code> で選び、省略すると節ごとに一回ずつ流す</td></tr>
+    <tr><td>サンプル</td><td>replay ケース 50 件以上。足りなければ上の四つの出所からさらに集めてから流す。30 件だと勝率 70% の 95% 区間が ±16%p ほどになり、判定が揺れる</td></tr>
     <tr><td>条件 B</td><td>対象スキルだけをインストールから外す。ほかのスキルとツールはそのまま</td></tr>
-    <tr><td>条件 C</td><td>本文の節（レベル 2 の見出し）一つ、または参考ファイル一つを抜いた版を、ランナーが自動で作る</td></tr>
-    <tr><td>審判</td><td>二つの答えを無作為な順序で渡し、A/B の表示を消す。判定の基準はスペックの成果物の節。順序を入れ替えてもう一度判定し、二回が違えば引き分け</td></tr>
-    <tr><td>報告</td><td>勝率（引き分けを除く）、ツール呼び出し数・ツールエラー数・時間・コストの中央値の差。ケース数を必ず併記する</td></tr>
-    <tr><td>判定</td><td>A の勝率が 60% 以上なら維持。45〜60% なら「効果が不明確」として作成者に通知。45% 未満が二四半期続けば引退候補</td></tr>
+    <tr><td>条件 C</td><td>本文の節（第 2 レベルの見出し）一つ、または参考ファイル一つを抜いた版を、ランナーが自動で作る</td></tr>
+    <tr><td>審判</td><td>二つの答えをランダムな順序で渡し、A/B の表示を消す。判定基準はスペックの成果物の節。順序を入れ替えてもう一度判定し、二回が食い違えば引き分け</td></tr>
+    <tr><td>報告</td><td>勝率（引き分けを除く）、ツール呼び出し数・ツールエラー数・時間・コストの中央値の差。ケース数を必ず一緒に書く</td></tr>
+    <tr><td>ノイズ帯</td><td>同じ条件（A）を二回流して互いに比べたとき、勝率が 50% からずれる幅。スキルごとに求める。A 対 B の勝率がこの帯の中なら、差はないとみなす</td></tr>
+    <tr><td>区間</td><td>勝率に 95% 信頼区間を付けて報告する。区間は判定がどれだけ固いかを見るのに使う</td></tr>
+    <tr><td>判定</td><td>勝率がノイズ帯の上端を超えれば「助ける」で、スキルを維持する。帯の中なら「吸収済み」だ。作成者に知らせ、二四半期続けば引退候補になる。帯の下端より低ければスキルが害を与えているので、すぐ引退審査にかける。「助ける」でも 95% 区間の下端が帯の中に掛かれば「境界」を併記し、Always-on への卒業審査は境界のない「助ける」だけを受け付ける</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>ダイエットテスト — 抜いてもよい文を探す</h3>
-<p>Uber は、スキルから言葉を抜いても性能が保たれるかを試している。隔離された評価環境で入力を固定し、文言やスキル全体を消して差を測る。モデルが良くなるほど、冗長な指示がかえって性能を削ることがあるからだ。モデルがすでに知っていることを繰り返す文が最初の候補になる。スキル本文は呼ばれるたびにコンテキストに載るので、減らした分だけ毎回の呼び出しのコストが減る。アブレーション実験の条件 C を自動で繰り返すことで実装する（<code>skillctl diet</code>）。</p>
+<h3>ダイエットテスト — 抜いてよい文を探す</h3>
+<p>減らすほうがよいこともある。モデルが良くなるほど、言葉の多い指示が性能を削ることがあるので、スキルから単語を抜く試験も行う。この試験をダイエットテストと呼ぶ。モデルがすでに知っていることを繰り返す文が最初の候補だ。スキル本文は呼ばれるたびにコンテキストに載るので、減らした分だけ毎回の呼び出しのコストが下がる。アブレーション実験の条件 C を自動で繰り返すことで実装する（<code>skillctl diet</code>）。</p>
 <ol>
     <li>本文を単位に分ける。節、段落、表の行、例のブロック。</li>
-    <li>単位を一つ抜いた版で評価セットを流す。通過率と軌跡スコアが原本の誤差範囲（原本を三回流した結果の幅）に収まれば、「抜いてもよい」候補として印を付ける。</li>
-    <li>候補を大きいものからまとめて抜いた版を作り、もう一度流す。まだ範囲内なら、その版を作成者に提案する。</li>
-    <li>作成者が受け入れたら、スペックの該当項目を消して生成し直す。SKILL.md だけを手で削ることはしない（②編の原則）。</li>
+    <li>単位を一つ抜いた版で評価セットを流す。通過率と軌跡スコアが元の誤差範囲（元を 3 回流した結果の幅）の中なら、「抜いてよい」候補として印を付ける。</li>
+    <li>候補を大きいものから一度に抜いた版を作り、もう一度流す。まだ範囲の中なら、その版を作成者に提案する。</li>
+    <li>作成者が受け入れたら、スペックの該当項目を消して再生成する。SKILL.md だけを手で削ることはしない（②編の原則）。</li>
 </ol>
-<p>失敗と解決の表と禁止項目は、評価ケースがその状況を扱っていないと、誤って「抜いてもよい」と出ることがある。この二つは、対応するケースがあるときだけダイエットの対象に入れる。</p>
+<p>失敗と解決の表と禁止項目は、評価ケースがその状況を扱っていないと「抜いてよい」と誤って出ることがある。この二つは、対応するケースがあるときだけダイエットの対象に入れる。</p>
 
 <h3>コスト — コンテキストに何が載るか</h3>
-<p>モデルの利用料は、読み書きしたトークン数で決まる。ターンはエージェントが一度読んで答える往復で、ターンごとにそれまでに積もった会話を読み直す。だからコストはコンテキストの大きさとターン数の両方に連動する。Uber がコストを減らした方法は五つあり、どれも「モデルが読む量を減らす」に行き着く。</p>
+<p>スキルがあると仕事のコストを測れる。だから、より多くのセッションをスキルを使う側へ移す価値がある。スキルのないセッションはあれこれ試し、間違った答えと間違ったテーブルを探し、ツールを誤って使う。スキルがあれば、正しい答えを効率よく得る確率が上がる。一方で、答えを良くするスキルにもコストがある。指示とツール呼び出し、その結果がエージェントのコンテキストに入り、セッションのそれ以降のすべてのターンがそのコンテキストの代金を払い直す。ターンはエージェントが一度読んで答える往復で、モデルの利用料は読み書きしたトークン数で決まる。スキルごとにコストを測り（上の呼び出しあたりのコスト）、四つのてこで減らす。</p>
+<p>誰がやるかも決まっている。中央のチーム一つが、最もよく使われるスキルすべての効率を受け持つ。プラットフォームの所有者は、UI やソフトウェアを所有するようにスキルを所有し、品質と効率の KPI を置く。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="Uber が公開したコスト削減の数値。MCP ツール 100 個以上を既定でインストールすると、ツールの説明だけで 5 万から 7 万トークンがセッションごとに載った。追跡スキルは重い作業を安いモデルのサブエージェントに任せ、呼び出しあたりのコストが 46% 減った。検索スキルは呼ばれた直後にスクリプトを実行し、平均コストが 32% 減り、ターンが 4 から 3 に減った">
-    <text class="d-label" x="360" y="24" text-anchor="middle">直す前と後 — Uber の公開数値</text>
+<svg viewBox="0 0 720 250" role="img" aria-label="Uber が公開したコスト削減の数値。MCP ツールを 100 個以上既定でインストールすると、ツールの説明だけで 5 万から 7 万トークンがセッションごとに載った。追跡スキルは重い作業を安いモデルのサブエージェントに回し、呼び出しあたりのコストが 46% 減った。検索スキルは呼ばれるとすぐスクリプトを実行し、平均コストが 32% 減り、ターンが 4 から 3 に減った">
+    <text class="d-label" x="360" y="24" text-anchor="middle">直す前と後 — Uber の公開値</text>
     <text class="d-sub" x="20" y="54" text-anchor="start">ツール説明の事前ロード（セッションごとに載るトークン）</text>
     <text class="d-label sm" x="20" y="78" text-anchor="start">MCP 100 個以上</text>
     <rect class="d-node b" x="150" y="66" width="430" height="14" rx="3"/>
-    <text class="d-label sm" x="590" y="78" text-anchor="start">5 万〜7 万</text>
+    <text class="d-label sm" x="590" y="78" text-anchor="start">5万〜7万</text>
     <text class="d-label sm" x="20" y="102" text-anchor="start">CLI に切り替え</text>
     <rect class="d-node" x="150" y="90" width="6" height="14" rx="2"/>
     <text class="d-label sm" x="166" y="102" text-anchor="start">事前ロードなし</text>
@@ -326,38 +472,38 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
     <rect class="d-node dim" x="150" y="150" width="430" height="14" rx="3"/>
     <rect class="d-node" x="150" y="150" width="232" height="14" rx="3"/>
     <text class="d-label sm" x="590" y="162" text-anchor="start">−46%</text>
-    <text class="d-sub" x="150" y="180" text-anchor="start">重い照会を安いモデルのサブエージェントに任せ、要約だけ受け取る</text>
+    <text class="d-sub" x="150" y="180" text-anchor="start">重い照会を安いモデルのサブエージェントに回し、要約だけ受け取る</text>
     <text class="d-label sm" x="20" y="208" text-anchor="start">検索スキル</text>
     <rect class="d-node dim" x="150" y="196" width="430" height="14" rx="3"/>
     <rect class="d-node" x="150" y="196" width="292" height="14" rx="3"/>
     <text class="d-label sm" x="590" y="208" text-anchor="start">−32%</text>
-    <text class="d-sub" x="150" y="226" text-anchor="start">呼ばれた直後にスクリプトが結果を取ってくる · 4 ターン → 3 ターン</text>
+    <text class="d-sub" x="150" y="226" text-anchor="start">呼ばれるとすぐスクリプトが結果を取ってくる · 4 ターン → 3 ターン</text>
 </svg>
-<div class="d-cap">出典: Uber Engineering「How Uber Evals 1 Million Agent Skill Invocations a Month」（2026 年 11 月）。Uber が自社で測定して公開した値だ。</div>
+<div class="d-cap">出典：Uber Engineering「How Uber Evals 1 Million Agent Skill Invocations a Month」（2026 年 11 月）。Uber が自社で測定して公開した値だ。</div>
 </div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>#</th><th>てこ</th><th>問題</th><th>直し方</th><th>この提案の実装</th></tr></thead>
+    <thead><tr><th>#</th><th>てこ</th><th>方法</th><th>Uber の結果</th><th>実装</th></tr></thead>
     <tbody>
-    <tr><td>1</td><td>ツールの説明を事前に載せない</td><td>MCP ツール 100 個以上を既定でインストールしたため、説明だけで 5 万〜7 万トークンがセッションごとに載った</td><td>事前ロードをなくし、中央ゲートウェイの裏の CLI として公開</td><td>ツールゲートウェイと CLI <code>dz</code>（下）</td></tr>
-    <tr><td>2</td><td>待つ仕事は安いモデルで</td><td>CI やデプロイが終わったかをメインのエージェントが確認し続けた。確認のたびに、それまでに積もった会話全体を読み直す</td><td>ポーリングを安いモデルのバックグラウンドエージェントに移す</td><td>監視エージェントのパターン（下）</td></tr>
-    <tr><td>3</td><td>重い仕事はサブエージェントで</td><td>ログや追跡の照会のように結果が大きい作業が、メインのコンテキストを埋めた</td><td>安いモデルのサブエージェントが処理し、要約だけを返す（追跡スキル −46%）</td><td>ワーカーへの委任のパターン（下）</td></tr>
-    <tr><td>4</td><td>呼ばれた直後に実行</td><td>スキルを読み、コマンドを決め、実行し、結果を読むのにターンがかかる</td><td>スキルが載るときにスクリプトを先に走らせ、結果を一緒に載せる（検索スキル 4 ターン → 3 ターン、−32%）</td><td>ロード時実行のパターン（下）</td></tr>
-    <tr><td>5</td><td>決まった手順はスクリプトで</td><td>毎回同じ順序の照会を、モデルが一段階ずつ考えながら行った</td><td>スクリプト一つにまとめる</td><td>②編のスクリプト化の基準と契約</td></tr>
+    <tr><td>1</td><td>LLM よりコード</td><td>変わらない段階はスクリプトで動かす。モデルがツール定義の全部と結果の全部を読まずに済む</td><td>最もよく使うフローの成功率、遅延、コストが改善した。数値は公開されていない</td><td>Code Mode（下）、②編のスクリプト契約</td></tr>
+    <tr><td>2</td><td>安いモデルのワーカー</td><td>スキルがサブエージェントを一つ送り、呼ぶ側がモデルを選ぶ。照会には小さなモデル、結果をまとめる仕事には最も有能なモデルだ。大きなツール結果はワーカーのコンテキストに残り、限られた要約だけが返ってくるので、以降のターンがその代金を払い直さない</td><td>追跡スキルの呼び出しあたりのコスト −46%。デプロイスキルは最初の週に減らなかった</td><td>ワーカーへの委任パターン（下）</td></tr>
+    <tr><td>3</td><td>載るときにスクリプト実行</td><td>結果が小さく常に必要なら、スキルが載るときにスクリプトを動かして出力をプロンプトに入れる。モデルのターンが一つなくなる</td><td>検索スキル 4 ターン → 3 ターン、平均コスト −32%</td><td>ロード時実行パターン（下）</td></tr>
+    <tr><td>4</td><td>ポーリングをメインセッションの外へ</td><td>終わるのを待つ間の通知ターンをメインセッションから外す。ポーリングは安いモデルのバックグラウンドエージェントが受け持つ</td><td>最も高いセッション 20 個で、通知ターンが支出の約 3 分の 1 だった。移したあとの数値は公開されていない</td><td>監視エージェントパターン（下）</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>ツールゲートウェイと CLI <code>dz</code></h3>
-<p>MCP（Model Context Protocol）はエージェントに外部ツールをつなぐ規格だ。つないだツールの名前と説明、入力形式は、使っても使わなくても、セッションが始まるときにコンテキストに載る。ツールが 100 個あれば、仕事を始める前に数万トークンが出ていく。CLI は違う。エージェントは <code>dz --help</code> を必要なときにだけ読み、一行のコマンドで呼ぶ。</p>
+<h3>Code Mode — ツールゲートウェイと <code>dz</code></h3>
+<p>MCP（Model Context Protocol）はエージェントに外部ツールをつなぐ規格だ。LLM クライアントの既定の MCP インストールは、すべてのツールの説明全体を毎回の呼び出しに載せる。Uber ではツールが 100 個を超えると、ユーザーが一文字も打つ前に、その定義だけで 5 万〜7 万トークンになった。エージェントがほしいのは結果だけなのに、すべてをモデルとコンテキストウィンドウに載せて回さなければならず、遅くて高い。そこでこの流れを、ゲートウェイ経由でツールを呼ぶユーティリティスクリプトに移す。Cloudflare の Code Mode から来た考え方だ。ツール定義を事前に載せずに済み、結果はファイルへ行き、エージェントはそのファイルから必要な部分だけを読む。Uber の推定では、50 行のクエリ一つで、ツールサーバーをインストールする方式が約 140 万トークン、コードモードが約 900 トークンだ。同じ考え方を Claude Code に入れた機能は <a href="#!code-mode">Code Mode</a> で扱う。</p>
+<p>この提案でその道は <code>dz mcp call</code> だ。ゲートウェイは社内システムの MCP サーバー群を後ろに置き、一度のログインで開く。エージェントのコンテキストにはツール定義が一つも載らず、スキルやスクリプトが必要なツールを一行のコマンドで呼ぶ。サーバーが増えても <code>dz</code> は直さない。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 240" role="img" aria-label="ツール接続の二つの方式。以前の方式は MCP サーバーをいくつもエージェントに直接つなぎ、ツールの説明数万トークンがセッションごとに載る。変更後の方式では、エージェントは CLI の dz 一つだけを知り、dz がゲートウェイを通して社内システムを呼ぶ。ゲートウェイが認証、権限、監査記録、結果サイズの制限を受け持つ">
-    <text class="d-label" x="180" y="24" text-anchor="middle">以前 — ツールをすべて事前に接続</text>
-    <text class="d-label" x="540" y="24" text-anchor="middle">以後 — CLI は一つ、必要なときだけ</text>
+<svg viewBox="0 0 720 240" role="img" aria-label="ツール接続の二つの方式。以前の方式は MCP サーバー複数をエージェントに直接つなぎ、ツールの説明数万トークンがセッションごとに載る。変えた方式ではエージェントは CLI の dz 一つだけを知り、dz がゲートウェイを経て社内システムを呼ぶ。ゲートウェイが認証、権限、監査記録、結果サイズの制限を受け持つ">
+    <text class="d-label" x="180" y="24" text-anchor="middle">以前 — ツールを全部事前に接続</text>
+    <text class="d-label" x="540" y="24" text-anchor="middle">以後 — CLI 一つ、必要なときだけ</text>
     <line class="d-edge" x1="360" y1="36" x2="360" y2="226" stroke-dasharray="4 4"/>
     <rect class="d-box soft" x="20" y="48" width="130" height="50" rx="9"/>
     <text class="d-label sm" x="85" y="70" text-anchor="middle">エージェント</text>
-    <text class="d-sub" x="85" y="88" text-anchor="middle">説明 5〜7 万トークン</text>
+    <text class="d-sub" x="85" y="88" text-anchor="middle">説明 5〜7万トークン</text>
     <line class="d-edge" x1="150" y1="64" x2="202" y2="60"/><polygon class="d-arrow" points="200,56 208,60 200,64"/>
     <line class="d-edge" x1="150" y1="78" x2="202" y2="112"/><polygon class="d-arrow" points="198,106 208,115 196,114"/>
     <line class="d-edge" x1="130" y1="98" x2="202" y2="166"/><polygon class="d-arrow" points="199,160 208,171 196,167"/>
@@ -384,23 +530,27 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
     <text class="d-sub" x="540" y="216" text-anchor="middle">ヘルプは必要なときだけ読む</text>
 </svg>
 </div>
-<pre><code>$ dz --help                     # 最上位のヘルプは 20 行以内
-$ dz ledger --help              # 下位コマンドのヘルプは、そのコマンドを使うときだけ
-$ dz ledger open-items --month 2026-11 --format json --limit 200
-$ dz ci status --pipeline 48211 --wait --timeout 20m     # 終わるまで待ってから一度だけ出力
-$ dz search code "ClosingService" --repo erp-core --max 20</code></pre>
+<pre><code>$ dz mcp list                           # ゲートウェイの後ろのサーバー名と一行説明。ツール定義は載せない
+$ dz mcp describe ledger open_items     # ツール一つの引数仕様は使うときだけ読む
+$ dz mcp call ledger open_items --args '{"month":"2026-11","limit":200}' --out open.json
+200 rows -&gt; open.json (41 KB) · columns: voucher_no, account, amount, reason, owner
+$ dz mcp call ci wait_pipeline --args '{"pipeline":48211,"timeout":"20m"}'   # サーバー側で待ってから一度だけ答える
+$ dz mcp call code search --args '{"query":"ClosingService","repo":"erp-core","max":20}'</code></pre>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>設計規則</th><th>内容</th></tr></thead>
+    <thead><tr><th>設計ルール</th><th>内容</th></tr></thead>
     <tbody>
-    <tr><td>コマンド体系</td><td><code>dz &lt;システム&gt; &lt;動作&gt; [オプション]</code>。システムごとにプラグイン一つ。プラグインはゲートウェイの API 仕様から生成する</td></tr>
-    <tr><td>出力</td><td>既定は人が読む要約、<code>--format json</code> は固定スキーマ。既定の <code>--limit</code> を置き、結果がコンテキストを埋めないようにする。切り詰めた場合は最後の行に「N 件中 M 件、続きは --page 2」</td></tr>
-    <tr><td>終了コード</td><td>②編のスクリプト契約と同じ（0 成功、2 入力エラー、3 認証切れ、4 権限なし、5 対象なし、6 一時障害）</td></tr>
+    <tr><td>コマンド体系</td><td><code>dz mcp call &lt;サーバー&gt; &lt;ツール&gt; --args '&lt;JSON&gt;'</code>。<code>dz mcp list</code> と <code>dz mcp describe &lt;サーバー&gt; &lt;ツール&gt;</code> が、名前と引数仕様を必要なときだけ見せる</td></tr>
+    <tr><td>ゲートウェイ</td><td>社内システムごとに MCP サーバーをゲートウェイの後ろに登録する。登録情報に、ツールごとの読み取り・書き込みの区別、必要な権限、既定の結果上限を書く。エージェントにはサーバーをつながない</td></tr>
+    <tr><td>出力</td><td>標準出力に JSON。4KB を超えたら件数、列名、先頭の数行だけを出し、残りは <code>--out</code> で受け取るよう知らせる。結果がコンテキストを埋めないようにする仕組みだ</td></tr>
+    <tr><td>結果はファイルへ</td><td><code>--out &lt;ファイル&gt;</code> を渡すと、結果全体はファイルに書き、エージェントには件数、列名、ファイルパスだけを返す。スクリプトがそのファイルから必要な部分だけを取り出す</td></tr>
+    <tr><td>終了コード</td><td>②編のスクリプト契約と同じ（0 成功、2 入力エラー、3 認証切れ、4 権限なし、5 対象なし、6 一時障害、7 再生記録なし）</td></tr>
     <tr><td>認証</td><td>ユーザーの SSO トークンをゲートウェイが検証する。スキルとスクリプトは資格情報を扱わない</td></tr>
-    <tr><td>読み取りと書き込み</td><td>書き込みコマンドは <code>--apply</code> がなければ、何を変えるかだけを見せる（②編の契約と同じオプション）。エージェントの権限設定で、書き込みコマンドは別に許可を受けさせる</td></tr>
-    <tr><td>監査</td><td>誰が、どのセッションで、どのスキル区間から呼んだかをゲートウェイが残す</td></tr>
-    <tr><td>待機</td><td><code>--wait</code> がサーバー側で待つ。エージェントが繰り返し尋ねる必要がない</td></tr>
-    <tr><td>MCP はいつ使うか</td><td>対話型の認証やストリーミングのように CLI では扱いにくいツールだけを MCP にし、チーム・リポジトリの階層で必要なところにだけ有効にする。会社階層の既定 MCP は 0 個を目標にする</td></tr>
+    <tr><td>読み取りと書き込み</td><td>書き込みとして登録されたツールは、<code>--apply</code> がなければ何を変えるかだけを見せる（②編の契約と同じオプション）。エージェントの権限設定で、<code>--apply</code> の付いたコマンドは別に許可を受けるようにする</td></tr>
+    <tr><td>監査</td><td>誰が、どのセッションで、どのスキル区間で、どのサーバーのどのツールを呼んだかをゲートウェイが残す。セッションとスキルは <code>dz</code> がリクエストに載せて送る。引数の値は残さない</td></tr>
+    <tr><td>待機</td><td>時間のかかる仕事には、サーバー側で待つツール（<code>wait_*</code>）を置く。エージェントが繰り返し尋ねる必要がない</td></tr>
+    <tr><td>記録と再生</td><td><code>DZ_MODE=record</code> なら呼び出しと応答を <code>DZ_FIXTURE</code> の <code>dz.jsonl</code> に書き取り、<code>DZ_MODE=replay</code> ならゲートウェイへ行かずにその記録で答える。記録にない呼び出しは終了コード 7 を返す。<code>DZ_CALL_LOG</code> を渡すと、モードに関係なく呼び出しごとに一行をそのファイルに書く。<code>skillctl record</code> と評価ランナーが使う</td></tr>
+    <tr><td>直接つなぐ MCP はいつか</td><td>対話型の認証やストリーミングのように、コマンドラインでは扱いにくいツールだけをエージェントに直接つなぎ、チーム・リポジトリ階層で必要なところだけで有効にする。サーバーの定義（名前、アドレスまたは起動コマンド）はリポジトリの <code>policy/mcp-servers.yaml</code> に置き、アダプターがエージェントを起動するときに設定として渡す。会社階層の既定の MCP は 0 個を目標にする。スキルとプラグインの中の <code>.mcp.json</code> はリント P-05 が止める</td></tr>
     </tbody>
 </table>
 </div>
@@ -410,150 +560,231 @@ $ dz search code "ClosingService" --repo erp-core --max 20</code></pre>
 <table>
     <thead><tr><th>パターン</th><th>いつ使うか</th><th>スキルへの書き方</th><th>注意</th></tr></thead>
     <tbody>
-    <tr><td>監視エージェント</td><td>CI、デプロイ、バッチのように終わるのを待つ仕事</td><td>スペックの補助モデルの欄に <code>watch: haiku</code>。本文には「待機はバックグラウンドの監視に任せ、終わったという通知を受けたら続ける」。可能なら <code>dz … --wait</code> 一回で置き換える</td><td>監視エージェントには状態照会の権限だけを与える。最大待機時間と失敗時の報告文言をスペックに書く</td></tr>
-    <tr><td>ワーカーへの委任</td><td>ログ・追跡・大量検索のように、読む量が多く結論は短い仕事</td><td>スペックの補助モデルの欄に <code>worker: haiku</code> と「返してもらう要約の形式」を書く。ワーカーは元の資料を読み、決まった形式の要約だけを返す。Claude Code ではスキルのフロントマターの <code>context: fork</code> と <code>model</code> として生成される</td><td>要約の形式に根拠（ファイル・行・識別子）を入れさせる。メインのエージェントが要約を信用できないと読み直すことになり、節約が消える</td></tr>
-    <tr><td>ロード時実行</td><td>スキルが呼ばれると必ず同じ最初の照会をする場合</td><td>SKILL.md 本文に動的挿入の行を置き、スキルが載るときにスクリプトが先に走り、結果が本文に差し込まれるようにする。この構文がないエージェント向けには、「最初の行動としてこのスクリプトを実行」という 1 段階として生成する</td><td>最初の照会の結果が大きいとかえって損だ。出力の上限をスクリプトに置く。読み取り専用のスクリプトだけを許可する（リント C-03）</td></tr>
+    <tr><td>監視エージェント</td><td>CI、デプロイ、バッチのように終わるのを待つ仕事</td><td>スペックの補助モデルの欄に <code>watch: haiku</code>。本文には「待つのはバックグラウンドの監視に任せ、終わったという通知を受けたら続ける」。できればゲートウェイの待つツール（<code>dz mcp call ci wait_pipeline</code>）一回で置き換える</td><td>監視エージェントには状態照会の権限だけを与える。最大待ち時間と失敗時の報告文をスペックに書く</td></tr>
+    <tr><td>ワーカーへの委任</td><td>ログ・トレース・大量検索のように読む量が多く、結論は短い仕事</td><td>スペックの補助モデルの欄に <code>worker: haiku</code> と「返してもらう要約の形式」を書く。ワーカーは元の資料を読み、決まった形式の要約だけを返す。Claude Code ではスキルのフロントマターの <code>context: fork</code> と <code>model</code> として生成される</td><td>要約の形式に根拠（ファイル・行・識別子）を入れさせる。メインエージェントが要約を信じられないと読み直すことになり、削減が消える</td></tr>
+    <tr><td>ロード時実行</td><td>最初の照会の結果が小さく、常に必要な場合</td><td>SKILL.md 本文に動的挿入の行を置き、スキルが載るときにスクリプトが先に動いて結果が本文に差し込まれるようにする。この文法のないエージェント向けには「最初の行動としてこのスクリプトを実行」という段階 1 として生成する</td><td>最初の照会の結果が大きいとかえって損だ。出力の上限をスクリプトに置く。読み取り専用のスクリプトだけを許可する（リント C-03）</td></tr>
     </tbody>
 </table>
 </div>
-<pre><code># ロード時実行 — find-skills の SKILL.md 冒頭（Claude Code）。失敗と解決の表は省いた
+<pre><code># ロード時実行 — find-skills の SKILL.md の冒頭 (Claude Code)。失敗と解決の表は省いた
 ---
 name: find-skills
-description: インストール済みのスキルにリクエストに合うものがないとき、社内マーケットプレイスから
-  スキルを探してダウンロードする。リクエストの文を引数として渡す。
+description: インストール済みのスキルに依頼に合うものがないとき、社内マーケットプレイスで
+  スキルを探してダウンロードする。依頼の文を引数として渡す。
 ---
-## 候補（スキルが載るときにはすでに埋まっている）
-!`python3 ${CLAUDE_SKILL_DIR}/scripts/search.py "$ARGUMENTS" --limit 5`
+## 候補 (スキルが載るときにはもう埋まっている)
+!`dz skill search "$ARGUMENTS" --limit 5`
 
 ## 段階
-1. 上の候補から、説明がリクエストに合い、スコアがいちばん高いものを選ぶ
+1. 上の候補から、説明が依頼に合い、スコアが最も高いものを選ぶ
    - 確認: 候補の対象モデルに今のモデル系列がある
-2. scripts/fetch.py &lt;スキル&gt; でセッションキャッシュにダウンロードする
+2. dz skill fetch &lt;プラグイン&gt;:&lt;スキル&gt; でセッションキャッシュに取得する
    - 確認: 終了コード 0、出力に SKILL.md のパスがある
-3. その SKILL.md を読み、そこに書かれた段階どおりに元のリクエストを処理する
+3. その SKILL.md を読み、そこに書かれた段階どおりに元の依頼を処理する
    - 確認: そのスキルの最後の段階の確認条件
 
-# ワーカーへの委任 — 追跡照会スキルのフロントマター（Claude Code）
+# ワーカーへの委任 — 追跡照会スキルのフロントマター (Claude Code)
 ---
 name: trace-lookup
-description: リクエスト ID で実行の追跡を照会し、失敗した箇所と原因を要約する。
+description: リクエスト ID で実行トレースを照会し、失敗した箇所と原因を要約する。
 context: fork         # 別コンテキストのサブエージェントで実行
 model: haiku          # そのサブエージェントが使うモデル
 background: false     # 結果を待って同じターンで受け取る
 ---</code></pre>
-<p>最初の行の <code>!</code> とバッククォートで囲んだコマンドは、Claude Code がスキル本文をモデルに送る前に実行し、その場所に出力を差し込む。モデルはコマンドではなく結果を読む。どのコマンドがこの形で走れるかは、会社階層の <code>PreSkillShellCommand</code> フックで縛る。スキルフォルダーの <code>scripts/</code> と <code>dz</code> の読み取りコマンドだけを許可し、残りは止める。</p>
+<p>最初の行の <code>!</code> とバッククォートで囲んだコマンドは、Claude Code がスキル本文をモデルに送る前に実行し、その場所に出力を差し込む。モデルはコマンドではなく結果を読む。どのコマンドがこうして動けるかは、管理設定が掛ける <code>PreSkillShellCommand</code> フックで絞る。プラグインが載せるフックとは別の道で、プラットフォームチームだけが直す。スキルフォルダの <code>scripts/</code> と <code>dz</code> の読み取りコマンドだけを許可し、残りは止める。</p>
 
 <h3>直したあとは測り直す</h3>
-<p>Uber は直した効果をスキルごとに測り直している。デプロイスキルは、直したあとの最初の週にコストが減らなかった。直したことと良くなったことは別の話だ。</p>
-<pre><code>$ skillctl compare infra/deploy-checklist --from 2.3.0 --to 2.4.0 --days 7
-                            2.3.0 (n=412)    2.4.0 (n=388)    変化
-呼び出しあたりコスト(中央値)  $0.184           $0.181           -1.6%   (誤差範囲内)
-呼び出しあたりターン          6                5                -1
-ツールエラー率                4.1%             3.8%             -0.3%p
-完了率                        91%              92%              +1%p
-評価通過率                    82%              84%              +2%p
-→ コストの変化なし。監視エージェントに移したポーリングは全体コストの 8% にすぎなかった</code></pre>
+<p>直したあとはスキルごとに測り直す。Uber の追跡スキルはワーカーに移してコストが 46% 減ったが、同じやり方で直したデプロイスキルは最初の週に減らなかった。直したことと良くなったことは別の話だ。</p>
+<pre><code>$ skillctl compare infra:deploy-checklist --from 2.3.0 --to 2.4.0 --days 7
+                      2.3.0 (n=412)    2.4.0 (n=388)    変化
+呼び出しあたりコスト(中央値) $0.184      $0.181           -1.6%   (誤差範囲内)
+呼び出しあたりターン    6                5                -1
+ツールエラー率          4.1%             3.8%             -0.3%p
+完了率                  91%              92%              +1%p
+評価通過率              82%              84%              +2%p
+→ コストの変化なし。監視エージェントに回したポーリングは全体コストの 8% にすぎなかった</code></pre>
 <ul>
-    <li><strong>変更前後の比較。</strong>バージョンが変わると、7 日後に自動で上の表を作って作成者に送る。二つの期間でリクエストの構成が違うことがあるので、評価セットを二つのバージョンで流したコスト比較を一緒に載せる。</li>
-    <li><strong>週次の高コストセッション分析。</strong>毎週、最もコストの高いセッション 20 個を取り出し、コストがどこで出たかを分類する（完了確認のポーリング、大きなツール結果、繰り返しの再試行、長い会話の累積）。Uber は最もコストの高いセッション 20 個で、通知と完了確認に使われたターンがコストの約 3 分の 1 だったことを見つけ、その後プルリクエスト監視スキルのポーリングを安いモデルのバックグラウンドエージェントに移した。分類の結果はスキルの作成者とゲートウェイの担当者に届く。</li>
-    <li><strong>コスト予算。</strong>スペックに呼び出しあたりのコスト上限を書ける。7 日間の中央値が上限の 1.5 倍を超えたら作成者に知らせる。</li>
+    <li><strong>変更前後の比較。</strong>バージョンが変わると、7 日後に自動で上の表を作って作成者に送る。二つの期間の依頼の構成が違うことがあるので、評価セットを二つのバージョンで流したコスト比較も一緒に載せる。</li>
+    <li><strong>週次の高コストセッション分析。</strong>毎週、最も高いセッション 20 個を選び、コストがどこで生じたかを分類する（完了確認のポーリング、大きなツール結果、繰り返しのリトライ、長い会話の累積）。Uber では、最も高いセッション 20 個で通知ターンが支出の約 3 分の 1 だった。分類結果はスキルの作成者とゲートウェイの担当者へ行く。</li>
+    <li><strong>コスト予算。</strong>スペックに呼び出しあたりのコストの上限を書ける。7 日間の中央値が上限の 1.5 倍を超えたら作成者に知らせる。</li>
 </ul>
 
 <h3>改善報告 — エージェントが詰まった場所を自分で書く</h3>
-<p>Uber には <code>log-papercut</code> という常時スキルがある。papercut は紙で切った傷、つまり小さいが気に障る不便を指す。エージェントは仕事中に詰まると、何をしようとしたか、何が起きると思っていたか、実際に何が起きたかを自分で報告する。報告はスキルごとに集まり、作成者が一つの画面で見る。</p>
+<p>スキルは千もの理由で止まる。モデルが上がってエージェントの指示の読み方が変わり、ツールがオプションを変え、エージェントのハーネスがスキルの動かし方を変える。エージェントはそれを知っている。ヘルプにはあるのにツールが拒むオプション、エラーなのに 0 で終わるコマンド、合うはずなのに何も返さないクエリを、エージェントは目にする。迂回路を見つけることもあるが、その間にトークンとコンテキストを無駄にする。そこで、エージェントが摩擦とバグとして見たものを書き出す常時スキル <code>log-papercut</code> を置く。papercut は紙で切った傷、つまり小さいが気に障る不便のことだ。Always-on なのですべてのエージェントがこのスキルを見ており、言われなくても報告する。報告には、何を試み、何を期待し、何が起き、何で直りそうかを書く。すべての報告はスキルごとにまとめられ、一つのダッシュボードへ行く。このスキルは次のセッションだけでなく、バグが起きたそのセッションも助ける。エージェントは「ときどき何かが壊れている」ことを知り、自分が迷っていることに気づき、ほかの人がその問題をどう迂回したかを探すこともできる。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 210" role="img" aria-label="改善報告の流れ。エージェントが詰まると、改善報告スキルが報告書を作って報告 API に送る。夜間の分類器が同じ原因の報告をまとめ、スキル作成者のダッシュボードに載せる。作成者はスペックを直すか、報告を評価ケースとして追加するか、該当なしとして閉じる">
-    <text class="d-label" x="360" y="24" text-anchor="middle">詰まり → 報告 → グループ化 → スペック修正またはテスト追加</text>
+<svg viewBox="0 0 720 210" role="img" aria-label="改善報告の流れ。エージェントが詰まると、改善報告スキルが報告を作って報告 API に送る。3 時間ごとの集計が、シグネチャが同じ報告をまとまりとして提案し、スキルページに載せる。所有者がまとまりを確認して昇格すると、エージェントと評価ランナーがケースと修正案を作る">
+    <text class="d-label" x="360" y="24" text-anchor="middle">詰まり → 報告 → まとまりの提案 → スキルページ</text>
     <rect class="d-box soft" x="20" y="54" width="130" height="62" rx="9"/>
     <text class="d-label sm" x="85" y="80" text-anchor="middle">エージェント</text>
     <text class="d-sub" x="85" y="100" text-anchor="middle">スキル使用中に詰まる</text>
     <line class="d-edge" x1="150" y1="85" x2="168" y2="85"/><polygon class="d-arrow" points="166,81 174,85 166,89"/>
     <rect class="d-box accent" x="176" y="54" width="130" height="62" rx="9"/>
     <text class="d-label sm" x="241" y="80" text-anchor="middle">log-papercut</text>
-    <text class="d-sub" x="241" y="100" text-anchor="middle">Always-on · ロック</text>
+    <text class="d-sub" x="241" y="100" text-anchor="middle">Always-on</text>
     <line class="d-edge" x1="306" y1="85" x2="324" y2="85"/><polygon class="d-arrow" points="322,81 330,85 322,89"/>
     <rect class="d-box" x="332" y="54" width="120" height="62" rx="9"/>
     <text class="d-label sm" x="392" y="80" text-anchor="middle">報告 API</text>
     <text class="d-sub" x="392" y="100" text-anchor="middle">秘密を伏せて保存</text>
     <line class="d-edge" x1="452" y1="85" x2="470" y2="85"/><polygon class="d-arrow" points="468,81 476,85 468,89"/>
     <rect class="d-box" x="478" y="54" width="100" height="62" rx="9"/>
-    <text class="d-label sm" x="528" y="80" text-anchor="middle">夜間分類</text>
-    <text class="d-sub" x="528" y="100" text-anchor="middle">同一原因を集約</text>
+    <text class="d-label sm" x="528" y="80" text-anchor="middle">まとまりの提案</text>
+    <text class="d-sub" x="528" y="100" text-anchor="middle">同じシグネチャ</text>
     <line class="d-edge" x1="578" y1="85" x2="596" y2="85"/><polygon class="d-arrow" points="594,81 602,85 594,89"/>
     <rect class="d-box accent" x="604" y="54" width="96" height="62" rx="9"/>
-    <text class="d-label sm" x="652" y="80" text-anchor="middle">作成者画面</text>
-    <text class="d-sub" x="652" y="100" text-anchor="middle">スキル別一覧</text>
-    <text class="d-sub" x="360" y="150" text-anchor="middle">作成者の選択: スペック修正後に再生成 · 「テストとして追加」 · 該当なしで閉じる</text>
-    <text class="d-sub" x="360" y="172" text-anchor="middle">同じグループが 5 件を超えたら作成者に通知、14 日を超えて開いたままなら品質スコアを減点</text>
-    <text class="d-sub" x="360" y="194" text-anchor="middle">ユーザーには尋ねない。報告は作業を止めずに裏で送られる</text>
+    <text class="d-label sm" x="652" y="80" text-anchor="middle">スキルページ</text>
+    <text class="d-sub" x="652" y="100" text-anchor="middle">所有者が見る</text>
+    <text class="d-sub" x="360" y="150" text-anchor="middle">所有者の選択：まとまりを確認して昇格 · ツール担当に渡す · 該当なしでクローズ</text>
+    <text class="d-sub" x="360" y="172" text-anchor="middle">同じまとまりが 5 件を超えたら所有者に通知、14 日を超えて未解決なら品質スコアを減点</text>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">ユーザーには尋ねない。報告は作業を止めず、裏で送られる</text>
 </svg>
 </div>
-<pre><code># log-papercut が送る報告 (POST /papercuts)
-skill: accounting/closing-open-items     # 詰まった時点で使っていたスキル。なければ null
-skill_version: 1.3.2
-step: "2. 未決伝票の照会"                 # スキルの何番目の段階だったか
-tried: "scripts/fetch_closing.py --month 2026-11 を実行"
-expected: "11 月の未決伝票の一覧(JSON)"
-happened: "exit 2: unknown option --month"
-workaround: "--help を読み、--from 2026-11-01 --to 2026-11-30 で再実行して成功"
-suggestion: "SKILL.md の 2 段階のオプションを --from, --to に直すこと"
-category: wrong-instruction              # wrong-instruction | missing-step | tool-error
-                                         # | missing-permission | unclear-trigger | env-assumption
-session_id: s_8f2c…                      # 軌跡をたどれるように</code></pre>
+<pre><code># log-papercut が送る報告 (dz papercut file → POST /papercuts)
+# 上はまとめるのに使うフィールド、report は所有者が直すときに読む文
+text: "fetch_closing.py が --month を受け付けない。SKILL.md の段階 2 は --month を使えと言う"
+kind: input                          # input | output | docs | auth | env | timing | other
+ref: accounting:closing-open-items   # 詰まったスキルやツール。なければ null
+ref_version: 1.3.2                   # そのときのプラグインのバージョン
+signature: "exit 2: unknown option --month"   # 失敗を文字どおりに。まとめる鍵だ
+blocked: false                       # 迂回できず作業が止まったら true
+agent: claude-code
+session_id: s_8f2c…                  # 軌跡をたどれるように
+report:
+  trying:      "11 月の未決伝票の一覧を取ろうとした"
+  ran:         "scripts/fetch_closing.py --month 2026-11"
+  expected:    "SKILL.md の段階 2 が --month を使えと書いており、正しいオプションに見えた"
+  happened:    "exit 2: unknown option --month。一覧を取れなかった"
+  did_instead: "--help を読み、--from 2026-11-01 --to 2026-11-30 で実行し直して成功"
+  would_fix:   "SKILL.md の段階 2 のオプションを --from、--to に直す"</code></pre>
+<p>報告は二つの部分からなる。上のフィールド（text、kind、ref、signature、blocked、agent）は、何が詰まったかと失敗を文字どおりに収め、同じ報告をまとめるのに使う。下の report は、所有者が直すのに必要な六つを書く。何をしようとしたか、何を実行したか、何を期待したか、何が起きたか、代わりに何をしたか、何で直りそうか。</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>設計項目</th><th>内容</th></tr></thead>
     <tbody>
-    <tr><td>いつ報告するか</td><td>スキルの指示どおりにしたのに失敗したとき、指示にない段階を自分で見つけなければならなかったとき、同じコマンドを二回を超えて直して再実行したとき。説明は「スキルやツールが期待と違う動きをして回避が必要だったら使用」と書く</td></tr>
-    <tr><td>報告しないもの</td><td>ユーザーのリクエストがあいまいで起きた問題、ユーザーのコードのバグ。スキルとツールの問題だけ</td></tr>
-    <tr><td>コスト</td><td>報告はスクリプト一回（<code>report.py</code>）。本文は 30 行以内に保ち、Always-on の予算を守る</td></tr>
-    <tr><td>分類</td><td>夜間にまとめる。happened から数字、パス、識別子を消した文字列が同じで、スキル・段階・category が同じなら一つのグループだ。文字列が違っても、埋め込みの類似度が 0.85 以上なら同じグループに入れる。グループごとに件数、最初と最後の発生日、代表事例を見せる</td></tr>
-    <tr><td>テストとして追加</td><td>画面のボタンが、そのセッションのリクエストを匿名化して replay ケースの下書きにし、マージリクエストを開く。作成者は期待する軌跡を埋めるだけでよい</td></tr>
-    <tr><td>閉じる条件</td><td>直したバージョンが公開され、7 日間同じグループの報告がなければ自動で閉じる</td></tr>
+    <tr><td>いつ報告するか</td><td>スキルの指示どおりにしたのに失敗したとき、指示にない段階を自分で探さなければならなかったとき、同じコマンドを二回を超えて直して実行し直したとき。説明は「スキルやツールが期待と違って動き、迂回しなければならなかったら使う」と書く</td></tr>
+    <tr><td>報告しないもの</td><td>ユーザーの依頼があいまいで生じた問題、ユーザーのコードのバグ。スキルとツールの問題だけ</td></tr>
+    <tr><td>先に探す</td><td>報告する前に、同じ対象の同じ症状がすでにあるかを照会する（<code>dz papercut search --ref &lt;スキル&gt; "&lt;症状&gt;"</code>）。あれば、そこに書かれた <code>did_instead</code> を使い、<code>dz papercut file --same-as &lt;まとまり ID&gt;</code> で件数だけを上げる</td></tr>
+    <tr><td>コスト</td><td>報告はコマンド一回（<code>dz papercut file --from &lt;ファイル&gt;</code>）。本文は 30 行以内に保ち、Always-on の予算を守る</td></tr>
+    <tr><td>伏せ処理</td><td>報告がコンピューターを離れる前に、<code>dz</code> が秘密、個人のパス、社員番号を伏せる。報告 API がもう一度検査し、引っかかれば保存しない</td></tr>
+    <tr><td>まとまりの提案</td><td>3 時間ごとの集計が、<code>signature</code> から数字、パス、識別子を消した文字列と <code>ref</code>、<code>kind</code> が同じ報告を一つのまとまりとして提案する。文字列が違っても埋め込みの類似度が 0.85 以上なら、同じまとまりの候補として示す。まとまりごとに件数、作業が止まった比率（blocked）、最初と最後の発生日、代表事例を付ける。まとまりを確定するのは人だ</td></tr>
     </tbody>
 </table>
 </div>
-<p>Uber は三か月で数千件の報告を受け、そのうち数百件を直して、作業全般の不要なトークン使用を減らしたという。計測が「どのスキルのエラー率が高い」までを教えるのに対し、改善報告は「何段階目のどの文が間違っている」を教える。</p>
-
-<h3>引退 — モデルが良くなればスキルを減らす</h3>
-<p>スキルは、モデルが一人ではできない仕事を埋めるために書く。モデルが良くなれば埋める隙間は減り、残った指示はコストを食うだけか、新しいモデルのより良い判断を妨げる。Uber も、モデルが進歩すればスキルを直すか引退させる計画だと明らかにしている。</p>
+<p>報告が入ってきたあとの道も決まっている。報告はまとめられ、分類され、根本原因が分析され、直され、評価され、承認され、直したものが出たあとは測定して回帰を確かめてからクローズする。これを六段階に分け、人のする仕事は二段階に絞る。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 262" role="img" aria-label="改善報告がクローズされるまでの六段階。受付、昇格、ケースと基準線、修正とレビュー、再実行、クローズの順だ。人がするのは、まとまりを確認して一回押す昇格と、マージリクエストのレビューの二段階だ。クローズ後に同じシグネチャの報告がまた来たら回帰とみなして開き直す">
+    <text class="d-label" x="360" y="24" text-anchor="middle">報告がクローズされるまで — 人は二段階だけ</text>
+    <rect class="d-box" x="20" y="44" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="125" y="66" text-anchor="middle">1. 受付</text>
+    <text class="d-sub" x="125" y="86" text-anchor="middle">エージェントがセッション内で</text>
+    <text class="d-sub" x="125" y="102" text-anchor="middle">報告を出す</text>
+    <line class="d-edge" x1="230" y1="79" x2="247" y2="79"/><polygon class="d-arrow" points="247,75 255,79 247,83"/>
+    <rect class="d-box accent" x="255" y="44" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="360" y="66" text-anchor="middle">2. 昇格 · 人</text>
+    <text class="d-sub" x="360" y="86" text-anchor="middle">所有者がまとまりを確認し</text>
+    <text class="d-sub" x="360" y="102" text-anchor="middle">一回押す</text>
+    <line class="d-edge" x1="465" y1="79" x2="482" y2="79"/><polygon class="d-arrow" points="482,75 490,79 482,83"/>
+    <rect class="d-box" x="490" y="44" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="595" y="66" text-anchor="middle">3. ケースと基準線</text>
+    <text class="d-sub" x="595" y="86" text-anchor="middle">エージェントがケースを書き</text>
+    <text class="d-sub" x="595" y="102" text-anchor="middle">スキルあり・なしで流す</text>
+    <line class="d-edge" x1="595" y1="114" x2="595" y2="142"/><polygon class="d-arrow" points="591,142 595,150 599,142"/>
+    <rect class="d-box accent" x="490" y="150" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="595" y="172" text-anchor="middle">4. 修正とレビュー · 人</text>
+    <text class="d-sub" x="595" y="192" text-anchor="middle">エージェントが MR 案を開き</text>
+    <text class="d-sub" x="595" y="208" text-anchor="middle">所有者がレビューしてマージ</text>
+    <line class="d-edge" x1="490" y1="185" x2="473" y2="185"/><polygon class="d-arrow" points="473,181 465,185 473,189"/>
+    <rect class="d-box" x="255" y="150" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="360" y="172" text-anchor="middle">5. 再実行</text>
+    <text class="d-sub" x="360" y="192" text-anchor="middle">ランナーがマージ後の版で</text>
+    <text class="d-sub" x="360" y="208" text-anchor="middle">そのケースを流し直す</text>
+    <line class="d-edge" x1="255" y1="185" x2="238" y2="185"/><polygon class="d-arrow" points="238,181 230,185 238,189"/>
+    <rect class="d-box" x="20" y="150" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="125" y="172" text-anchor="middle">6. クローズ</text>
+    <text class="d-sub" x="125" y="192" text-anchor="middle">通過したらクローズ</text>
+    <text class="d-sub" x="125" y="208" text-anchor="middle">同じ報告がまた来たら開き直す</text>
+    <line class="d-edge accent dash" x1="60" y1="150" x2="60" y2="122"/><polygon class="d-arrow accent" points="56,122 60,114 64,122"/>
+    <text class="d-sub" x="72" y="136" text-anchor="start">同じシグネチャの報告が再び来たら回帰</text>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">色の違う二つの枠が人のする仕事だ。残りはエージェントと評価ランナーが行う</text>
+</svg>
+</div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>合図</th><th>基準</th><th>対応</th></tr></thead>
+    <thead><tr><th>段階</th><th>すること</th><th>誰が</th></tr></thead>
     <tbody>
-    <tr><td>使われていない</td><td>90 日間呼び出し 0（Domain）、30 日間のユーザーが 5 人未満（Core）</td><td>作成者に通知 → 30 日後に deprecated</td></tr>
-    <tr><td>なくてもよい</td><td>アブレーション実験で勝率 45% 未満が二四半期連続</td><td>引退候補。作成者が反論しなければ deprecated</td></tr>
-    <tr><td>新しいモデルで回帰</td><td>モデル変更評価で通過率が 10%p を超えて低下</td><td>スペックから再生成。それでも低ければ、そのモデルでは無効</td></tr>
-    <tr><td>面倒を見る人がいない</td><td>所有者が全員組織を離れたか、改善報告が 60 日を超えて放置</td><td>分野レビュアーに引き継ぎを依頼 → いなければ deprecated</td></tr>
-    <tr><td>重なっている</td><td>説明の意味の類似度が高く、使うチームが重なるスキルの組</td><td>二人の作成者に統合を提案。評価セットを合わせ、良いほうを残す</td></tr>
+    <tr><td>1. 受付</td><td><code>log-papercut</code> が報告を送る。集計が、シグネチャが同じ報告をまとまりとして提案する（上の表）</td><td>エージェント、集計</td></tr>
+    <tr><td>2. 昇格</td><td>スキルの所有者がスキルページでまとまりを確認する。統合したり分けたりし、スキルの問題かツールの問題かを選んでから「昇格」を一回押す。ツールの問題ならゲートウェイの担当者に渡り、該当なしならここでクローズする</td><td>人（所有者）</td></tr>
+    <tr><td>3. ケースと基準線</td><td>エージェントがその問題を再現する replay ケースを書く。セッションの持ち主が同意していればそのセッションの依頼と資料で、そうでなければ報告の <code>ran</code> と <code>happened</code> から作る。ランナーがケースをスキルありとなしで流し、基準線を残す。今の版では失敗するのが正しい。失敗しなければ、ケースが問題を捕まえられていないので所有者に差し戻す</td><td>エージェント、ランナー</td></tr>
+    <tr><td>4. 修正とレビュー</td><td>エージェントが代表セッションの軌跡、スキル本文、ツールの仕様を突き合わせて原因を書き、スペックを直してコンパイルし直したマージリクエストの下書きを開く。新しいケースも一緒に入る。所有者とレビュアーがレビューしてマージする</td><td>エージェントが下書き、人がレビューとマージ</td></tr>
+    <tr><td>5. 再実行</td><td>ランナーがマージ後の版で、新しいケースと既存の評価セットを流し直す。新しいケースが通過し、既存の通過率が下がらないこと。そうでなければ段階 4 に差し戻す</td><td>ランナー</td></tr>
+    <tr><td>6. クローズ</td><td>通過したらまとまりをクローズする。クローズ後に同じシグネチャの報告がまた来たら、回帰とみなしてまとまりを開き直す。クローズ後 7 日間、そのスキルのエラー指標が悪くなっていないかも一緒に見る</td><td>自動</td></tr>
     </tbody>
 </table>
 </div>
-<p>引退は削除ではない。スペックと評価セットはリポジトリに残る。モデルが変わってまた必要になれば、スペックから復活させる。</p>
+<p>段階 3 と段階 4 のエージェントは人のセッションでは動かない。昇格 API が GitLab のパイプラインを一つ起動し、そのジョブが評価ランナーと同じコンテナでエージェントを非対話モードで動かす。エージェントには Skill Workshop プラグインが載っており、<code>skillctl trace</code>、<code>skillctl gen</code>、<code>skillctl eval --clean</code> を使う。資格はマージリクエストを開けるサービスアカウントで、マージする権限はない。まとまりを統合したり、分けたり、該当なしでクローズしたりするのもスキルページで行う。</p>
+<p>人のする仕事は、段階 2 の昇格と段階 4 のレビューの二つだ。Uber ではエージェントたちが 3 か月で数千件の報告を出し、数百件が直された。下はそうして捕まったバグの例だ。</p>
+<ul>
+    <li>プルリクエストのスキルがコミットメッセージを共用の一時ファイルに書いたため、同時に動いていた二つのセッションが互いのプルリクエストを書き換えた。</li>
+    <li>デプロイスキルが、API がミリ秒を期待する箇所に秒単位の時刻を渡すよう指示していた。</li>
+    <li>設定照会スキルが、要求されたキーがないときにエラーを出さず別の属性を返した。</li>
+    <li>プルリクエストのスキルが、CI チェックのないリポジトリでチェックを待ち、時間切れになるまで同じ 404 を繰り返した。</li>
+</ul>
+<p>計測が「どのスキルのエラー率が高いか」までを教えてくれるとすれば、改善報告はどのコマンドがどう間違い、何を直せばよいかを教えてくれる。</p>
+
+<h3>人のシグナル — マージリクエストが語ること</h3>
+<p>エージェントの判断とは別に、人による採点も使う。スキルがマージリクエストを開く場合がよい出発点だ。そのマージリクエストにコメントや繰り返しの修正が付いたり、受け入れられなかったりしたら、そのシグナルでマージリクエストを作ったスキルを直す。ブロックされたマージリクエストは評価セットに入る。同じやり方をほかの成果物にも使える。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>項目</th><th>この提案の実装</th></tr></thead>
+    <tbody>
+    <tr><td>つなぎ方</td><td>スキルがマージリクエストを開くとき、説明の末尾にスキル名、プラグインのバージョン、セッション ID を一行で残す。GitLab のマージリクエストイベント（コメント、新しいコミット、マージ、クローズ）を受け取る Webhook が、その行からスキルを見つけてレジストリに書く（<code>POST /signals</code>）</td></tr>
+    <tr><td>シグナル</td><td>レビューコメントの数、レビュー後に足されたコミットの数、結果（マージ、修正後にマージ、クローズ）。レジストリの <code>signal</code> テーブルに積む（③編）</td></tr>
+    <tr><td>指標</td><td>スキルページに「修正なしでマージされた比率」と「クローズされた比率」を出す。クローズされた比率が 4 週平均で 20% を超えたら作成者に知らせる</td></tr>
+    <tr><td>評価へ</td><td>クローズされたか大きく直されたマージリクエストは、そのときの依頼とリポジトリの状態を replay ケースの下書きにする。人が直した最終版が期待する結果の参考になる</td></tr>
+    <tr><td>範囲</td><td>マージリクエストを開くスキルから始める。文書の下書きや報告書のように人が受け取って直す成果物に広げるときも、「受け入れたか、どれだけ直したか」を同じ形式で積む</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>引退 — モデルが良くなったらスキルを減らす</h3>
+<p>スキルの一生は、よりよいモデルがそのスキルを不要にしたときに終わる。作成者は実際の実行が示すものでスキルを直していき、モデルが良くなったらスキルを替えるか引退させる。スキルはモデルが一人でできない仕事を埋めるために使うものなので、モデルが良くなれば埋めるべき隙間が減り、残った指示はコストを食うだけか、新しいモデルのよりよい判断を妨げる。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>シグナル</th><th>基準</th><th>措置</th></tr></thead>
+    <tbody>
+    <tr><td>使われていない</td><td>90 日間呼び出し 0。Core のスキルは利用の基準を満たさなければまず Domain に下がり（③編）、そのあとでこの基準を見る</td><td>作成者に通知 → 30 日後に deprecated</td></tr>
+    <tr><td>なくてもよい</td><td>アブレーション実験の判定が二四半期連続で「吸収済み」</td><td>引退候補。作成者が反論しなければ deprecated</td></tr>
+    <tr><td>新しいモデルで回帰</td><td>モデル変更評価で通過率が 10%p を超えて低下</td><td>スペックから再生成。それでも低ければ <code>skill.yaml</code> の <code>disabled_models</code> にそのモデル系列を書き、そのモデルのセッションには載せない</td></tr>
+    <tr><td>面倒を見る人がいない</td><td>所有者が全員組織を離れたか、改善報告が 60 日を超えて放置</td><td>分野レビュアーに引き継ぎを依頼 → いなければ deprecated</td></tr>
+    <tr><td>重複している</td><td>説明の意味の類似度が高く、使うチームが重なるスキルの組</td><td>二人の作成者に統合を提案。評価セットを合わせ、よいほうを残す</td></tr>
+    </tbody>
+</table>
+</div>
+<p>引退は削除ではない。スペックと評価セットはリポジトリに残る。モデルが変わって再び必要になれば、スペックから復活させる。</p>
 
 <h3>モデル別のバリアントと A/B 実験</h3>
-<p>Uber が次の課題に挙げたものだ。モデル系列ごとに合わせたスキル、文言と構造を大規模に比べる A/B テスト、そして重要なスキルの段階的な配布。②編の <code>variants/</code> フォルダーがその受け皿になる。</p>
+<p>測定が定着したあとにやることだ。スキルの内容を A/B テストで大規模に評価し、それを使って重要なスキルの変更をカナリアで出す。モデル系列ごとに効く表現と長さが違うので、スキルをモデル別にコンパイルする。スキル実行の痕跡を集めて評価の単位で索引を作る。②編の <code>variants/</code> フォルダが、前の二つを収める器だ。</p>
 <pre><code># skill.yaml の実験宣言
 experiments:
   - id: exp-short-steps
     variants:
       control: SKILL.md
       treatment: variants/SKILL.exp-short-steps.md
-    split: 50/50                  # user_hash による固定割り当て
+    split: 50/50                  # user.hash 基準の固定割り当て
     target: { model_family: sonnet }
     primary_metric: cost_per_invocation
-    guardrails:                   # 一つでも悪化したら自動で中止
+    guardrails:                   # 一つでも悪化したら自動停止
       completion_rate: ">= control - 2pp"
       tool_error_rate: "<= control + 1pp"
     min_samples: 300              # 群ごと
     max_days: 21</code></pre>
 <ul>
-    <li><strong>割り当て。</strong><code>aicfg sync</code> が user_hash で群を決め、そのバリアントをインストールする。同じ人は実験期間を通して同じバリアントを使う。イベントの <code>skill.variant</code> に群の名前が残る。</li>
-    <li><strong>事前の関門。</strong>実験のバリアントも公開パイプライン（リント、クリーン評価）を通らなければならない。評価通過率が対照群より 5%p を超えて低ければ、実験を始めない。</li>
-    <li><strong>判定。</strong>最小サンプルに達したら、主指標の差と信頼区間を報告する。差が区間内で 0 を含めば「差なし」で、このときは短いほうを選ぶ。</li>
-    <li><strong>段階的な配布。</strong>Core と Always-on スキルの新しいバージョンは、ユーザーの 5% → 25% → 100% の順に広げる。段階ごとに 24 時間、ツールエラー率と完了率が前のバージョンより悪くならないことを確かめてから次に進む。割り当ては実験と同じ user_hash 方式だ。</li>
+    <li><strong>割り当て。</strong><code>dz agent run</code> が <code>user.hash</code> で群を決め、そのバリアントを載せる。同じ人は実験期間中ずっと同じバリアントを使う。イベントの <code>skill.variant</code> に群の名前が残る。</li>
+    <li><strong>事前の関門。</strong>実験のバリアントも公開パイプライン（リント、クリーン評価）を通過しなければならない。評価通過率が対照群より 5%p を超えて低ければ、実験を始めない。</li>
+    <li><strong>判定。</strong>最小サンプルが満ちたら、主指標の差と信頼区間を報告する。区間が 0 を含めば「差なし」で、その場合は短いほうを選ぶ。</li>
+    <li><strong>段階的な配布。</strong>Core と Always-on のプラグインの新しいバージョンは、ユーザーの 5% → 25% → 100% の順に広げる。各段階で 24 時間、ツールエラー率と完了率が以前のバージョンより悪くならなければ次へ進む。割り当ては実験と同じ方式で、比率は <code>policy/rollouts.yaml</code> にある（③編）。基準を満たせば CI の定期ジョブが比率を上げるマージリクエストを出して自動でマージし、満たさなければ止めて作成者に知らせる。</li>
+    <li><strong>痕跡の索引。</strong>セッションを評価の単位で索引化し、ユーザーが何をしようとし、何が起き、問題があったか、成功したかを書いておく。<code>skill.completed</code> がスキル区間ごとに outcome、ツールエラー数、リトライ数、改善報告の有無をすでに残しているので、それが索引の第一版だ。依頼の内容は本文を収集しない原則のため入れず、チームが同意した再生サンプルでだけ扱う。</li>
     <li><strong>同時実験。</strong>スキル一つに実験一つ。Always-on スキルの実験にはプラットフォームチームの承認が必要だ。</li>
-    <li><strong>モデル別バリアントの昇格。</strong>特定のモデル系列で勝ったバリアントは <code>variants/SKILL.&lt;系列&gt;.md</code> として固め、スペックの「モデル別メモ」に、なぜ違うのかを一行書く。</li>
+    <li><strong>モデル別バリアントの昇格。</strong>特定のモデル系列で勝ったバリアントは <code>variants/SKILL.&lt;系列&gt;.md</code> として固め、スペックの「モデル別メモ」になぜ違うかを一行書く。</li>
 </ul>
 
 <h3>ダッシュボードと通知</h3>
@@ -561,10 +792,10 @@ experiments:
 <table>
     <thead><tr><th>画面</th><th>見る人</th><th>内容</th></tr></thead>
     <tbody>
-    <tr><td>スキル詳細</td><td>誰でも</td><td>指標 12 種の 30 日間の推移、バージョンの表示線、評価通過率、開いている改善報告の数</td></tr>
-    <tr><td>自分のスキル</td><td>作成者</td><td>基準未達の項目、改善報告のグループ、変更前後の比較、進行中の実験</td></tr>
-    <tr><td>プラットフォームの現況</td><td>プラットフォームチーム</td><td>スキルの総数とティアの分布、週次のアクティブユーザー、セッションあたりの平均コストと常時載るトークン、コストの高いスキル 20 個、エラー率の高いスキル 20 個、無効にされたスキルと理由</td></tr>
-    <tr><td>空の検索</td><td>プラットフォームチーム・分野レビュアー</td><td>find-skills が候補を見つけられなかったリクエストの主題別グループ</td></tr>
+    <tr><td>スキル詳細</td><td>誰でも</td><td>指標 12 種の 30 日推移、バージョンの表示線、評価通過率、未解決の改善報告の数</td></tr>
+    <tr><td>自分のスキル</td><td>作成者</td><td>基準未達の項目、改善報告のまとまり、変更前後の比較、進行中の実験</td></tr>
+    <tr><td>プラットフォームの現況</td><td>プラットフォームチーム</td><td>全スキル数とティアの分布、週間アクティブユーザー、セッションあたりの平均コストと常時載るトークン、高いスキル 20 個、エラー率の高いスキル 20 個、インストールだけされて使われないスキル</td></tr>
+    <tr><td>空振りの検索</td><td>プラットフォームチーム・分野レビュアー</td><td>find-skills が候補を見つけられなかった依頼のテーマ別のまとまり</td></tr>
     </tbody>
 </table>
 </div>
@@ -572,29 +803,35 @@ experiments:
 <table>
     <thead><tr><th>通知</th><th>条件</th><th>受け取る人</th></tr></thead>
     <tbody>
-    <tr><td>公開後の回帰</td><td>公開から 24 時間以内に、ツールエラー率が前のバージョンの 2 倍を超える</td><td>作成者 + 自動の巻き戻し（③編）</td></tr>
-    <tr><td>夜間評価の低下</td><td>通過率が前日より 10%p を超えて低下</td><td>作成者。Core 以上ならプラットフォームチームにも</td></tr>
-    <tr><td>コストの急増</td><td>呼び出しあたりコストの 7 日間の中央値が前週の 1.5 倍を超える</td><td>作成者</td></tr>
-    <tr><td>報告の累積</td><td>同じグループの改善報告が 5 件を超える</td><td>作成者</td></tr>
+    <tr><td>公開後の回帰</td><td>公開から 24 時間以内にツールエラー率が以前のバージョンの 2 倍超</td><td>作成者 + 自動巻き戻し（③編）</td></tr>
+    <tr><td>夜間評価の低下</td><td>通過率が前日より 10%p を超えて低下</td><td>作成者。Core 以上ならプラットフォームチームも</td></tr>
+    <tr><td>コストの急増</td><td>呼び出しあたりのコストの 7 日中央値が前週の 1.5 倍超</td><td>作成者</td></tr>
+    <tr><td>報告の蓄積</td><td>同じまとまりの改善報告が 5 件超</td><td>作成者</td></tr>
     <tr><td>Always-on の予算</td><td>常時載るトークンが上限の 90% に到達</td><td>プラットフォームチーム</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>実装の受け入れ基準</h3>
-<p>①編のロードマップの 3・4 段階が終わったかどうかは、次で判定する。</p>
+<p>①編ロードマップの段階 3・4 が終わったかどうかは、下で判定する。</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>構成要素</th><th>受け入れ基準</th></tr></thead>
     <tbody>
-    <tr><td>C-09 計測</td><td>セッションの 95% 以上で <code>session.end</code> が収集される。スキル呼び出しのイベントに名前・バージョン・selected_by が漏れなく入る。イベントにプロンプト本文がないことをサンプル検査で確かめる。指標 12 種が毎朝、全スキルについて更新される</td></tr>
-    <tr><td>C-10 評価ランナー</td><td>ケース 50 件のセットが 20 分以内に終わる。同じセットを二回流した通過率の差が 5%p 以内だ。軌跡の採点の規則判定（1〜5 段階）に単体テストがある。アブレーション実験一回がコマンド一つで動く</td></tr>
-    <tr><td>C-11 ゲートウェイ</td><td>会社階層の既定の MCP サーバーが 0 個だ。セッション開始時に常時載るトークンが切り替え前の 50% 以下だ（①編の 6 か月目標）。すべての <code>dz</code> 呼び出しに監査記録が残る。書き込みコマンドが <code>--apply</code> なしでは実行されない</td></tr>
-    <tr><td>C-12 改善報告</td><td>報告が受付の翌朝までに、作成者の画面にグループ化されて現れる。「テストとして追加」がマージリクエストを作る。報告本文に秘密が残らないことをマスキングのテストで確かめる</td></tr>
-    <tr><td>運用</td><td>最もコストの高いスキル 5 個に変更前後の比較がある。週次の高コストセッション分析が 4 週連続で出ている。改善報告グループの処理期間の中央値が 14 日以下だ</td></tr>
+    <tr><td>C-09 計測</td><td>セッションの 95% 以上で <code>session.end</code> が収集される。スキル呼び出しイベントに名前・バージョン・selected_by が漏れなく入る。イベントにプロンプト本文がないことをサンプル検査で確かめる。指標 12 種が 3 時間ごとに全スキルについて更新される</td></tr>
+    <tr><td>C-10 評価ランナー</td><td>ケース 50 件のセットが 20 分以内に終わる。同じセットを二回流した通過率の差が 5%p 以内だ。軌跡の採点のルール判定（段階 1〜5）に単体テストがある。アブレーション実験一回がコマンド一つで動く</td></tr>
+    <tr><td>C-11 ゲートウェイ</td><td>会社階層の既定の MCP サーバーが 0 個だ。セッション開始時に常時載るトークンが切り替え前の 50% 以下だ（①編の 6 か月目標）。すべての <code>dz mcp call</code> に監査記録が残る。書き込みとして登録されたツールが <code>--apply</code> なしでは実行されない</td></tr>
+    <tr><td>C-12 改善報告と人のシグナル</td><td>スキルが開いたマージリクエストの結果が 3 時間以内にスキルページに見える。報告が受付から 3 時間以内にスキルページにまとまりの提案として現れる。昇格一回でケース、基準線、マージリクエストの下書きが作られる。報告本文に秘密が残らないことを伏せ処理のテストで確かめる</td></tr>
+    <tr><td>運用</td><td>最も高いスキル 5 個に変更前後の比較がある。週次の高コストセッション分析が 4 週連続で出た。改善報告のまとまりの処理期間の中央値が 14 日以下だ</td></tr>
     </tbody>
 </table>
 </div>
 
+<h3>まだ解けていないこと</h3>
+<p>スキルが定着すると、焦点はスキルを書くことから、スキルの品質と評価へ移っていく。未解決の問題は、まれにしか動かないが重要で判定の難しいワークフローの評価だ。軌跡と痕跡の分析、構造化された人の注釈、スキルのルーティングが手がかりになりうる。この提案もこの限界を抱えている。四半期に一度動く決算スキルは実際のプロンプトがたまらないので、replay ケース 80% を満たせない。そうしたスキルは作成者判定の比重を上げ、実行のたびに人が結果を確かめてその判定を較正セットに積むことから始める。</p>
+
 <h3>事実確認ノート</h3>
-<p class="scn-sub">フックが送り出す OpenTelemetry イベント（スキルの名前、バージョン、エージェントが選んだのかユーザーがコマンドで呼んだのか）、スキルごとの 12 個の指標、評価の構成 5%・80%・15% と軌跡の採点、「100% より 70〜90% のほうが役に立つ」、評価を回す三つの環境（Minion、AES、devpod）、アブレーション実験とその数値（ツール呼び出し +13%、ツールエラー 6 倍、時間 +31%、目隠し比較の勝率 87%）、入力を固定して文言やスキル全体を消してみる試験、MCP 既定インストールの 5 万〜7 万トークンとゲートウェイの裏の CLI への切り替え、最もコストの高いセッション 20 個で確認のターンがコストの約 3 分の 1 だったこととプルリクエスト監視スキルのポーリングの移行、追跡スキル −46%、検索スキル 4 ターン → 3 ターンと −32%、デプロイスキルの最初の週、<code>log-papercut</code>、モデル別の調整と A/B の計画は、Uber Engineering のブログ <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> を引用した二つ以上の資料で一致した（執筆時点で原文は直接開けなかった）。12 個の指標の名前、呼び出しあたりコストの計算方式、三か月間の報告数千件と解決数百件、人がラベルを付けた例、段階的な配布の計画は一か所でのみ確認した。Claude Code のフック名、スキルの動的挿入の構文、<code>context: fork</code> と <code>model</code> のフロントマター、非対話実行のオプション、組み込みの OpenTelemetry エクスポートは、2026 年 11 月 30 日に Anthropic の Claude Code 公式ドキュメントで確認した。<strong>イベントの種類と属性、個人情報の原則、指標 12 種の計算式、採点の 6 段階と較正の手順、ランナーの実行順序と軌跡ファイル、実行の周期、アブレーション実験とダイエットテストの判定数値、<code>dz</code> のコマンド体系、三つのパターンの書き方、比較レポートの例、報告のスキーマとまとめる規則、引退の基準、実験宣言の形式、段階的な配布の比率、通知の条件、受け入れ基準は、すべてこのウィキの提案だ。</strong>コードブロックの数値は形式を示すための例だ。</p>
+<p class="scn-sub">この編が参考にした記事は Uber Engineering ブログの <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>（2026 年 11 月 23 日）で、本文と図を 2026 年 12 月 2 日（KST）に直接読んだ。本文で Uber と書いた数値はすべてその記事のものだ。評価セットの 5・80・15、通過率 70〜90%、スキル 11 個のアブレーション実験の勝率と、ウェアハウス照会スキルの 13%・6 倍・31%・87%、5 万〜7 万トークン、−46% と −32% と 4 ターンから 3 ターン、通知ターン約 3 分の 1、140 万対 900 トークンという推定、3 か月で数千件の報告と数百件の修正がそれにあたる。どれも Uber が自社で測定または推定して明らかにした値だ。アブレーション実験のグラフのノイズ帯の位置は、図から読み取った概数だ。</p>
+<p class="scn-sub">設計でその記事に従ったのは、フックの中の OpenTelemetry 計測と「本文は載せない」という原則、フックが動く三つの時点とバックグラウンド送信、3 時間周期の集計、指標 12 種が数えるものと使い道、呼び出しあたりのコストを累計の差で求める方法、三つの試験環境、結果スコアと軌跡スコア、人が注釈を付けた較正セット、アブレーション実験の方法と二つの判定、効率を受け持つ中央のチーム、四つのてこ、Code Mode と <code>mcp call</code> の形、常時スキル log-papercut と報告のフィールド、六段階の処理の輪と人がする二段階、修正事例四つ、マージリクエストから得る人のシグナル、A/B テストとカナリアと痕跡の索引だ。判定を分けるルールは原文になく、図の十一行に当てはまるルールをこのウィキが決めた。</p>
+<p class="scn-sub">Claude Code に関する記述は Anthropic の公式ドキュメントで確認した。フック名、スキルの動的挿入の文法、<code>context: fork</code> と <code>model</code> のフロントマター、非対話実行のオプション、組み込み OpenTelemetry エクスポートは 2026 年 11 月 30 日に、<code>--bare</code> で <code>--plugin-dir</code> だけが載る点、<code>claude_code.plugin_loaded</code> イベント、<code>SessionStart</code> フックの <code>CLAUDE_ENV_FILE</code> は 12 月 2 日に見た。ドキュメントになく確認できなかったことが二つある。スキルツールのフック入力でスキル名が入るフィールドの名前と、<code>stream-json</code> 出力に最上位のツール呼び出しが載るかどうかだ。実装するときに実際の実行で確かめる必要がある。<strong>イベントの種類と属性、指標 12 種の計算式、採点の 6 段階と較正の手順、ランナーの実行順序と軌跡ファイル、再生の照合ルールと終了コード 7、実行の周期、アブレーション実験とダイエットテストの判定の数値、<code>dz mcp call</code> のオプション、三つのパターンの書き方、比較レポートの例、報告の kind の値と段階ごとの担当、人のシグナルの収集方式、引退の基準、実験宣言の形式、段階的な配布の比率、通知の条件、受け入れ基準は、すべてこのウィキの提案だ。</strong>コードブロックの数値は形式を示すための例だ。</p>
+

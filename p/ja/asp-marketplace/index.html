@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AIスキルプラットフォーム提案 ③ — マーケットプレイス：登録・配布・探索・設定</title>
-<meta name="description" content="スキルを登録し、探し、インストールする道の設計。三つのティアと昇格基準、同僚 1 人の承認とクリーン環境の評価を通る公開パイプライン、レジストリのデータモデルと API、六つの階層の設定の統合、find-skills と品質スコアを扱う。">
+<meta name="description" content="スキルを登録し、探し、載せる道の設計。三つのティアと卒業の基準、分野とプラグインの構成とプラグイン単位のバージョン、同僚 1 人の承認とクリーン評価を通る公開パイプライン、Git の写しから六つの階層を統合する統合 CLI、find-skills と品質スコアを扱う。">
 <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dewytear.github.io/p/ja/asp-marketplace/">
     <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/asp-marketplace/">
@@ -14,14 +14,14 @@
     <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="AIスキルプラットフォーム提案 ③ — マーケットプレイス：登録・配布・探索・設定">
-<meta property="og:description" content="スキルを登録し、探し、インストールする道の設計。三つのティアと昇格基準、同僚 1 人の承認とクリーン環境の評価を通る公開パイプライン、レジストリのデータモデルと API、六つの階層の設定の統合、find-skills と品質スコアを扱う。">
+<meta property="og:description" content="スキルを登録し、探し、載せる道の設計。三つのティアと卒業の基準、分野とプラグインの構成とプラグイン単位のバージョン、同僚 1 人の承認とクリーン評価を通る公開パイプライン、Git の写しから六つの階層を統合する統合 CLI、find-skills と品質スコアを扱う。">
 <meta property="og:url" content="https://dewytear.github.io/p/ja/asp-marketplace/">
 <meta property="og:image" content="https://dewytear.github.io/og-image.png">
 <meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AIスキルプラットフォーム提案 ③ — マーケットプレイス：登録・配布・探索・設定">
-<meta name="twitter:description" content="スキルを登録し、探し、インストールする道の設計。三つのティアと昇格基準、同僚 1 人の承認とクリーン環境の評価を通る公開パイプライン、レジストリのデータモデルと API、六つの階層の設定の統合、find-skills と品質スコアを扱う。">
+<meta name="twitter:description" content="スキルを登録し、探し、載せる道の設計。三つのティアと卒業の基準、分野とプラグインの構成とプラグイン単位のバージョン、同僚 1 人の承認とクリーン評価を通る公開パイプライン、Git の写しから六つの階層を統合する統合 CLI、find-skills と品質スコアを扱う。">
 <meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -32,7 +32,7 @@
  "@context": "https://schema.org",
  "@type": "Article",
  "headline": "AIスキルプラットフォーム提案 ③ — マーケットプレイス：登録・配布・探索・設定",
- "description": "スキルを登録し、探し、インストールする道の設計。三つのティアと昇格基準、同僚 1 人の承認とクリーン環境の評価を通る公開パイプライン、レジストリのデータモデルと API、六つの階層の設定の統合、find-skills と品質スコアを扱う。",
+ "description": "スキルを登録し、探し、載せる道の設計。三つのティアと卒業の基準、分野とプラグインの構成とプラグイン単位のバージョン、同僚 1 人の承認とクリーン評価を通る公開パイプライン、Git の写しから六つの階層を統合する統合 CLI、find-skills と品質スコアを扱う。",
  "inLanguage": "ja",
  "url": "https://dewytear.github.io/p/ja/asp-marketplace/",
  "mainEntityOfPage": "https://dewytear.github.io/#!asp-marketplace",
@@ -47,7 +47,7 @@
  },
  "isAccessibleForFree": true,
  "datePublished": "2026-11-30T23:26:21+09:00",
- "dateModified": "2026-12-01T00:11:50+09:00"
+ "dateModified": "2026-12-02T21:47:35+09:00"
 }
 </script>
 <style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
@@ -62,11 +62,11 @@
 
 <h3>三行まとめ</h3>
 <ul>
-    <li>スキルは一つのリポジトリに集め、<strong>三つのティア</strong>に分ける。チームが自分で上げる Domain、プラットフォームチームがすべての変更を見る Core、全員に有効になっている Always-on。上に行くほど品質基準が高い。</li>
+    <li>スキルは一つの Git リポジトリに集め、<strong>三つのティア</strong>に分ける。チームが自分で上げる Domain、プラットフォームチームがすべての変更を見る Core、全員に有効になっている Always-on だ。スキルはプラグイン（スキルのまとまり）単位で収められ、バージョンもプラグインに付く。上のティアへ卒業するほど、品質と効率に求める水準が上がる。</li>
     <li>上げる道は短くする。中央部署の承認を待たず、<strong>分野の同僚 1 人の承認と自動検査</strong>で公開する。自動検査には、何もインストールされていないクリーンな環境でスキルを動かしてみる段階が入る。</li>
-    <li>使う道も短くする。<strong>六つの階層の設定</strong>を統合して一度にインストールし、スキルを探すスキル <strong>find-skills</strong> があらかじめ計算した品質スコアで候補を選ぶ。</li>
+    <li>使う道も短くする。<strong>コマンドラインツール一つ</strong>が、コンピューターごとに置いたリポジトリの写しから六つの階層の設定を統合し、どのエージェントにも同じスキルを載せる。後ろの階層は足すだけで、外さない。スキルを探してくれるスキル <strong>find-skills</strong> は、あらかじめ計算した品質スコアとセッションの文脈で候補を選ぶ。</li>
 </ul>
-<p>この文書は <a href="/p/ja/asp-overview/">①編</a>の構成要素 C-01、C-04〜C-08 と追跡表 U-02〜U-12 を扱う。スキルを書く標準は <a href="/p/ja/asp-authoring/">②編</a>、評価と計測は <a href="/p/ja/asp-evals/">④編</a>にある。</p>
+<p>この文書は <a href="/p/ja/asp-overview/">①編</a>の構成要素 C-01、C-04〜C-08 と追跡表 U-03〜U-16、U-26、U-44、U-46 を扱う。スキルを書く標準は <a href="/p/ja/asp-authoring/">②編</a>、評価と計測は <a href="/p/ja/asp-evals/">④編</a>にある。</p>
 
 <figure class="doc-img">
     <img src="assets/douzone/dev-center/proposal/ai-skill-platform/asp-marketplace/marketplace.webp" width="1440" height="756"
@@ -75,9 +75,11 @@
 </figure>
 
 <h3>三つのティア</h3>
+<p>目的は、チームがスキルを手軽に使えるようにしつつ、既定ではよく選んだスキルを一式渡すことだ。そこでマーケットプレイスを三つのティアに分け、スキルが卒業するほど品質と効率に求める水準を上げる。卒業の審査では評価を回し、品質と有用性の点検項目を見る。Domain では、どのチームでも自分の分野を開いてレビュアーを書く。Core には広く使われるスキルが上がり、一つのチームが推薦・試験・保守を担う。Always-on は幅広く役に立つスキルで、プルリクエスト、コードレビュー、ツールへのアクセス、データ分析、チャットのような仕事を扱う。</p>
+<p>規模の感覚をつかむには、Uber が公開した数が参考になる。Always-on はプラグイン 8 個にスキル約 100 個、Core は 150 個を超えるプラグインにスキル 700 個近く、Domain は 120 を超える分野にスキル 4,600 個以上だ。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 270" role="img" aria-label="三つのティアの構造。一番下の Domain はチームが自分で上げ、分野の同僚 1 人が承認する。中央の Core は複数の分野が共用するスキルで、プラットフォームチームがすべての変更をレビューする。一番上の Always-on は全員に既定で有効になっており、約 100 個の規模だ。上に行くほどスキルの数は減り、品質基準は高くなる">
-    <text class="d-label" x="360" y="24" text-anchor="middle">三つのティア — 上に行くほど数は減り基準は上がる</text>
+<svg viewBox="0 0 720 270" role="img" aria-label="三つのティアの構造。一番下の Domain はチームが自分で上げ、分野の同僚 1 人が承認する。中央の Core は複数の分野が共用するスキルで、プラットフォームチームがすべての変更をレビューする。一番上の Always-on は全員に既定で有効になっていて、約 100 個の規模だ。上に行くほどスキルの数は減り、品質基準は高くなる">
+    <text class="d-label" x="360" y="24" text-anchor="middle">三つのティア — 上に行くほど数は減り、基準は高くなる</text>
     <rect class="d-box accent" x="230" y="44" width="260" height="56" rx="10"/>
     <text class="d-label sm" x="360" y="68" text-anchor="middle">Always-on</text>
     <text class="d-sub" x="360" y="88" text-anchor="middle">全員に既定で有効</text>
@@ -87,7 +89,7 @@
     <rect class="d-box soft" x="40" y="176" width="640" height="56" rx="10"/>
     <text class="d-label sm" x="360" y="200" text-anchor="middle">Domain</text>
     <text class="d-sub" x="360" y="220" text-anchor="middle">チームが自分で公開 · 分野の同僚 1 人の承認 + CI · 中央の承認なし</text>
-    <text class="d-sub" x="360" y="258" text-anchor="middle">Uber は Always-on に約 100 個を置き、新入社員もエージェントを初めて起動した瞬間から使う</text>
+    <text class="d-sub" x="360" y="258" text-anchor="middle">Always-on は新入社員もエージェントを初めて起動した瞬間から使う（Uber は約 100 個）</text>
 </svg>
 </div>
 <div class="tbl-wrap">
@@ -95,68 +97,110 @@
     <thead><tr><th>基準</th><th>Domain</th><th>Core</th><th>Always-on</th></tr></thead>
     <tbody>
     <tr><td>誰が上げるか</td><td>誰でも</td><td>Domain から昇格</td><td>Core から昇格</td></tr>
-    <tr><td>変更の承認</td><td>分野レビュアー 1 人</td><td>プラットフォームチーム 1 人 + 分野レビュアー 1 人</td><td>プラットフォームチーム 2 人</td></tr>
-    <tr><td>リント</td><td>ブロック規則を通過</td><td>ブロック + 勧告規則を通過</td><td>ブロック + 勧告規則を通過</td></tr>
-    <tr><td>評価セット</td><td>5 件以上、通過率 70% 以上</td><td>20 件以上、通過率 70〜90%、軌跡の採点を含む</td><td>50 件以上 + アブレーション実験の勝率 60% 以上</td></tr>
-    <tr><td>利用実績</td><td>なくてもよい</td><td>直近 30 日の利用者 20 人以上、チーム 3 つ以上</td><td>全社で役に立つとプラットフォームチームが判断</td></tr>
+    <tr><td>変更の承認</td><td>分野レビュアー 1 人</td><td>プラットフォームチーム 1 人 + そのプラグインのレビュアー 1 人</td><td>プラットフォームチーム 2 人</td></tr>
+    <tr><td>リント</td><td>ブロック規則を通過</td><td>勧告規則もブロックとみなす</td><td>勧告規則もブロックとみなす</td></tr>
+    <tr><td>評価セット</td><td>5 件以上、通過率 70% 以上</td><td>20 件以上、通過率 70% 以上（90% を超えたら評価の補強を表示）、軌跡の採点を含む</td><td>50 件以上 + アブレーション実験の判定が「助ける」（境界の表示なし）</td></tr>
+    <tr><td>利用実績</td><td>なくてよい</td><td>直近 30 日のユーザー 20 人以上、チーム 3 つ以上</td><td>全社で役に立つとプラットフォームチームが判断</td></tr>
     <tr><td>説明のトークン</td><td>120 以下</td><td>120 以下</td><td>100 以下（常に載るのでより厳しい）</td></tr>
-    <tr><td>エラー率の上限</td><td>なし（指標として表示するだけ）</td><td>直近 30 日で 10% 以下</td><td>直近 30 日で 5% 以下</td></tr>
+    <tr><td>エラー率の上限</td><td>なし（指標で表示するだけ）</td><td>直近 30 日で 10% 以下</td><td>直近 30 日で 5% 以下</td></tr>
     <tr><td>降格</td><td>90 日使われなければ引退候補</td><td>基準未達が 2 週間続けば Domain へ</td><td>基準未達が 1 週間続けば Core へ</td></tr>
     </tbody>
 </table>
 </div>
-<p>ティアの名前と「上に行くほど期待水準が上がる」という原則は Uber のものだ。表の数字はこのウィキが議論用に決めた値だ。Always-on の予算も決めておく。説明がスキルあたり 100 トークンなので、100 個ならセッションごとに約 1 万トークンが常に載る。この上限を超えるなら、何を外すかも一緒に決める。</p>
+<p>表の数字は、このウィキが議論用に決めた値だ。ティアはリポジトリの最上位フォルダなので、卒業はプラグインのフォルダを移すマージリクエストであり、そのリクエストに評価結果と利用実績が自動で付く。Always-on の予算も決めておく。説明がスキルあたり 100 トークンなので、100 個ならセッションごとに約 1 万トークンが常に載る。この上限を超えるには、何を外すかを一緒に決める。</p>
+<p>卒業の単位はプラグインだ。プラグイン内の active なスキルがすべて上のティアの基準を満たして、はじめてフォルダを移せる。一部だけ上げたいときは、そのスキルを上のティアにあるプラグインか新しいプラグインへ移す。このとき名前の前半が変わるので別名が残る（下の「バージョンと廃止」）。ティア別の上限は <code>policy/tiers.yaml</code> にあり、リンターがスキルのパスからティアを読んでその上限を当てはめる。降格は CI の週次の予約ジョブがマージリクエストとして出し、プラットフォームチームが承認する。</p>
+<p>始めるときの例外が一つある。利用実績は第 3 段階の計測が、アブレーション実験は第 4 段階が動いて初めて見られる。それまではプラットフォームチームが書いたスキルを Core と Always-on に直接置ける。<code>policy/tiers.yaml</code> の <code>seed</code> リストに書いておき、第 4 段階が終わった後の最初の四半期点検で、ほかのスキルと同じ基準を当てはめる。</p>
 
 <h3>リポジトリの配置</h3>
-<pre><code>skills-repo/
-├── skills/
-│   ├── common/            # 分野を問わないスキル。find-skills、log-papercut など
-│   │   └── _scripts/      # 複数のスキルが共用するスクリプト
-│   ├── accounting/
-│   ├── hr/
-│   └── infra/
-├── bundles/
-│   ├── always-on.yaml     # Always-on スキルの一覧（名前@バージョン）
-│   └── team-&lt;チーム&gt;.yaml  # チームのバンドル
+<p>全員がスキルを置く場所は一つで、その場所は Git リポジトリだ。バージョン管理が、スキルごとの所有者、レビュー、履歴をすでに与えてくれるからだ。中はティア、プラグイン、スキルの三層になっている。プラグインは一緒にインストールするスキルのまとまりだ。プラグインのフォルダには名前とバージョンを書いた <code>plugin.json</code>、<code>README.md</code>、<code>skills/</code> があり、スキルのフォルダには SKILL.md（前付けと手順）、エージェントが実行する <code>scripts/</code>、必要なときに読む <code>references/</code> がある。バージョンはスキルではなくプラグインに付く。Domain ティアではチームが「分野」を開いてレビュアーを指定し、マージリクエストはその分野に入る。</p>
+<p>スキルのフォルダには、ほかにスペックとテストがある（②編）。</p>
+<pre><code>skills-marketplace/
+├── always-on/                     # ティア = 最上位フォルダ。卒業はフォルダを移すマージリクエスト
+│   ├── pull-request/              #   プラグイン。core/ と always-on/ には分野がない
+│   ├── code-review/
+│   └── platform/                  #   find-skills、log-papercut、計測フックがここにある
+├── core/
+│   └── data-analyst/              #   プラグイン。一つのチームが保守し、プラットフォームチームが全変更を見る
+│       └── OWNERS.yaml            #   保守するチームとレビュアー。プラグインごとに置く
+├── domain/
+│   └── finance/                   # 分野。チームが開いてレビュアーを書く
+│       ├── OWNERS.yaml            #   レビュアーと承認数
+│       └── accounting/            #   プラグイン。一つの分野に複数置ける
+│           ├── plugin.json        #     名前、バージョン、説明
+│           ├── README.md          #     人が読む紹介。マーケットプレイスの画面に出る
+│           └── skills/
+│               └── closing-open-items/    # ②編のスキルフォルダ
+├── packages/                      # 複数のスキルが名前で参照するコードモードのパッケージ（②編）
+│   └── ledger-client/             #   package.json（名前、バージョン、所有者）、コード、README
+├── layers/
+│   ├── company.yaml               # 第 1 階層。全員に有効にするプラグインと会社の設定
+│   ├── personas/                  # 役割別の既定プラグイン（engineer.yaml、data-scientist.yaml …）
+│   └── teams/                     # 第 2 階層。チーム・プログラム別のプラグイン
 ├── policy/
-│   ├── REVIEWERS.yaml     # 分野ごとのレビュアー
-│   ├── lint-rules.yaml    # リント規則の宣言
-│   ├── tiers.yaml         # ティアの昇格基準
-│   └── model-guides/      # 生成器が使うモデル別の作成指針
-├── adapters/              # エージェント別のインストールアダプター
+│   ├── lint-rules.yaml            # リント規則の宣言
+│   ├── tiers.yaml                 # ティアの卒業基準
+│   ├── rollouts.yaml              # 段階的な配布中か、止められたプラグインのバージョン
+│   ├── aliases.yaml               # 移動で変わったスキル名の別名
+│   ├── mcp-servers.yaml           # エージェントに直接つなげる MCP サーバーの定義
+│   ├── tools.yaml                 # requires.tools に書けるツールとインストールコマンド
+│   └── model-guides/              # コンパイルに使うモデル別の作成指針
+├── adapters/                      # エージェント別のアダプター（展開と起動）
 └── .gitlab-ci.yml</code></pre>
-<pre><code># policy/REVIEWERS.yaml
-accounting:
-  reviewers: [kim.a, lee.b, park.c]   # 2 人以上を維持
-  min_approvals: 1
-core:
-  reviewers: [platform-team]
-  min_approvals: 1
-  also_requires: domain               # 該当分野のレビュアー 1 人を追加
-always-on:
-  reviewers: [platform-team]
-  min_approvals: 2</code></pre>
-<p>作成者は自分のマージリクエストを承認できない。分野のレビュアーが 2 人未満なら CI が警告を出し、プラットフォームチームが臨時のレビュアーになる。</p>
+<pre><code># domain/finance/accounting/plugin.json
+{
+  "name": "accounting",
+  "version": "1.3.2",
+  "description": "会計の締めと伝票照会を助けるスキルのまとまり"
+}
+
+# domain/finance/OWNERS.yaml
+area: finance
+team: 財務プラットフォームチーム
+reviewers: [kim.a, lee.b, park.c]   # この分野のレビュアー。2 人以上を保つ
+min_approvals: 1                    # Domain：同僚 1 人の承認 + CI
+# core/&lt;プラグイン&gt;/OWNERS.yaml も同じ形式だ。これに加えてプラットフォームチーム 1 人の承認が要る（パスの規則）
+# always-on/ の下はプラットフォームチーム 2 人</code></pre>
+<p>プラグインの名前はリポジトリ全体で一つだけでなければならない。スキルの名前は <code>&lt;プラグイン&gt;:&lt;スキル&gt;</code> で、上の例なら <code>accounting:closing-open-items</code> だ。Claude Code がプラグインのスキルを呼ぶ名前と同じ形だ。分野はレビューの単位で、名前には入らない。だからプラグインが別の分野やティアへ移っても、スキルの名前は変わらない。分野は Domain にだけある。Core へ卒業したプラグインは <code>core/</code> の直下へ移し、保守するチームの OWNERS.yaml をプラグインのフォルダに置く。</p>
+<p>作成者は自分のマージリクエストを承認できない。レビュアーが 2 人未満の分野には CI が警告を出し、プラットフォームチームが臨時のレビュアーになる。<code>core/</code> と <code>always-on/</code> の承認ルールは OWNERS ファイルではなくリポジトリのパスの規則でかけ、分野の側で緩められないようにする。</p>
+<pre><code># layers/company.yaml — 第 1 階層。全員に有効にするもの
+plugins: [pull-request, code-review, platform]   # always-on/ の下のプラグイン
+settings:
+  permission_mode: default
+  tool_gateway: required
+  allowed_mcp_servers: [design-review]      # 後ろの階層がエージェントに直接つなげる MCP サーバーの許可リスト
+  always_on_token_budget: 10000             # 常に載る説明の上限
+
+# layers/personas/engineer.yaml — 役割別の既定値。第 1 階層に足される
+plugins: [data-analyst@^2]
+
+# layers/teams/accounting-dev.yaml — 第 2 階層
+approvers: [kim.a, lee.b]                 # このファイルの変更を承認する人
+plugins: [accounting@^1]
+settings:
+  replay_sampling: false                  # 評価用の再生標本を集めるか（④編）</code></pre>
+<p>階層のファイルもスキルと同じリポジトリにあるので、同じマージリクエストとレビューを通る。<code>company.yaml</code> と <code>personas/</code> はプラットフォームチーム 2 人が承認し、常に載るトークンの合計が予算を超えないかを CI が検査する。<code>teams/&lt;チーム&gt;.yaml</code> はそのファイルの <code>approvers</code> が承認する。</p>
 
 <h3>公開パイプライン</h3>
+<p>マージリクエストがリリースになる最短の道は四歩だ。分野にマージリクエストを出す。CI が名前、説明、メタデータを検査する。その分野のレビュアー 1 人が承認する。マージする。マージすると、ユーザーのコンピューターとレジストリが更新される。</p>
+<p>この提案は、その道に二つの段階を加えてマージの条件にする。セキュリティ検査とクリーン評価だ。最初はスキルが少なくコストをまかなえるし、ノート PC にしかないものに頼ったスキルを最も安く捕まえられるのが公開前だからだ。Domain の敷居はケース 5 件と低くしておく。テストの草案はスペックから一緒にコンパイルされるので、作成者が別に書くものは多くない。スキルが数千個に増えてこの段階が公開を遅らせるようになったら、Domain ではクリーン評価を卒業の審査へ移す。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="公開パイプラインの五段階。マージリクエストが上がると、1 リント、2 セキュリティ検査、3 クリーン環境での評価、4 同僚の承認、5 公開の順に進む。1 から 3 は自動で、失敗するとマージリクエストに理由が付く。5 段階目はレジストリへの登録と品質スコアの初期化、索引の更新を行う">
-    <text class="d-label" x="360" y="24" text-anchor="middle">マージリクエストから公開まで — 人がやるのは承認 1 回</text>
+<svg viewBox="0 0 720 250" role="img" aria-label="公開パイプラインの五段階。マージリクエストが上がると、1 リント、2 セキュリティ検査、3 クリーン環境での評価、4 同僚の承認、5 公開の順に進む。1 から 3 は自動で、失敗するとマージリクエストに理由が付く。5 段階目はレジストリへの登録、品質スコアの初期化、索引の更新を行う">
+    <text class="d-label" x="360" y="24" text-anchor="middle">マージリクエストから公開まで — Domain は承認 1 回</text>
     <rect class="d-box soft" x="20" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="72" y="74" text-anchor="middle">MR</text>
     <text class="d-sub" x="72" y="94" text-anchor="middle">作成者</text>
     <line class="d-edge" x1="124" y1="79" x2="137" y2="79"/><polygon class="d-arrow" points="135,75 143,79 135,83"/>
     <rect class="d-box" x="145" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="197" y="74" text-anchor="middle">1. リント</text>
-    <text class="d-sub" x="197" y="94" text-anchor="middle">規則 24 個</text>
+    <text class="d-sub" x="197" y="94" text-anchor="middle">規則 25 個</text>
     <line class="d-edge" x1="249" y1="79" x2="262" y2="79"/><polygon class="d-arrow" points="260,75 268,79 260,83"/>
     <rect class="d-box" x="270" y="48" width="104" height="62" rx="9"/>
     <text class="d-label sm" x="322" y="74" text-anchor="middle">2. セキュリティ</text>
     <text class="d-sub" x="322" y="94" text-anchor="middle">秘密・権限</text>
     <line class="d-edge" x1="374" y1="79" x2="387" y2="79"/><polygon class="d-arrow" points="385,75 393,79 385,83"/>
     <rect class="d-box accent" x="395" y="48" width="104" height="62" rx="9"/>
-    <text class="d-label sm" x="447" y="74" text-anchor="middle">3. クリーン評価</text>
-    <text class="d-sub" x="447" y="94" text-anchor="middle">空のコンテナ</text>
+    <text class="d-label sm" x="447" y="74" text-anchor="middle">3. クリーン</text>
+    <text class="d-sub" x="447" y="94" text-anchor="middle">空コンテナで評価</text>
     <line class="d-edge" x1="499" y1="79" x2="512" y2="79"/><polygon class="d-arrow" points="510,75 518,79 510,83"/>
     <rect class="d-box accent" x="520" y="48" width="84" height="62" rx="9"/>
     <text class="d-label sm" x="562" y="74" text-anchor="middle">4. 承認</text>
@@ -177,100 +221,176 @@ always-on:
 </div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>段階</th><th>検査</th><th>失敗すると</th></tr></thead>
+    <thead><tr><th>段階</th><th>検査</th><th>失敗したら</th></tr></thead>
     <tbody>
-    <tr><td>1. リント</td><td><code>skillctl lint</code>。変更されたスキルフォルダだけが対象</td><td>ブロック規則の失敗はパイプラインを中断。勧告はコメント</td></tr>
-    <tr><td>2. セキュリティ</td><td>秘密情報のスキャン、スクリプト内の危険なコマンドの検出（ファイルの大量削除、任意のアドレスへの送信、権限昇格）、<code>requires.network</code> と実際の使用の照合</td><td>中断。プラットフォームチームに通知</td></tr>
-    <tr><td>3. クリーン評価</td><td>空のコンテナにスキルと <code>requires</code> のツールだけをインストールし、<code>tests/cases.yaml</code> を実行</td><td>通過率がティアの基準未満なら中断。失敗したケースの軌跡を添付</td></tr>
-    <tr><td>4. 承認</td><td><code>REVIEWERS.yaml</code> に従った承認数</td><td>待機</td></tr>
-    <tr><td>5. 公開</td><td>マージ時に実行。レジストリにバージョンを登録、品質スコアの初期値、説明の埋め込み計算と find-skills の索引更新、分野チャンネルに告知</td><td>再試行 3 回の後、プラットフォームチームを呼び出す</td></tr>
+    <tr><td>1. リントとメタデータ</td><td><code>skillctl lint</code>。変わったスキルフォルダだけが対象だ。プラグインも検査する。<code>plugin.json</code> の名前がフォルダと同じで、リポジトリで一つだけか、説明があるか、プラグインの中身が変わったのにバージョンが上がっていないか。分野のレビュアーが 2 人未満なら止めずに警告する</td><td>ブロック規則の失敗はパイプライン中断。勧告はコメント</td></tr>
+    <tr><td>2. セキュリティ</td><td>秘密のスキャン、スクリプトの危険なコマンドの検出（ファイルの大量削除、任意のアドレスへの送信、権限昇格）、<code>requires.network</code> と実際の利用の照合、フックを載せたプラグインが <code>always-on/platform</code> 以外にないか、<code>.mcp.json</code> がどこかのプラグインにないか</td><td>中断。プラットフォームチームに通知</td></tr>
+    <tr><td>3. クリーン評価</td><td>空のコンテナに対象プラグイン、Always-on のプラグイン、<code>requires</code> のツールだけを置き、変わったスキルの <code>tests/cases.yaml</code> を実行</td><td>通過率がティアの基準未満なら中断。失敗したケースの軌跡を添付</td></tr>
+    <tr><td>4. 承認</td><td>分野の <code>OWNERS.yaml</code> とティアのパスの規則に従った承認数</td><td>待機</td></tr>
+    <tr><td>5. 公開</td><td>マージ時に実行。変わったプラグインごとに <code>&lt;プラグイン&gt;@&lt;バージョン&gt;</code> のタグを付ける。レジストリにバージョンを上げ、説明の埋め込みを計算して検索索引を更新し、分野のチャンネルに告知する。ユーザーのコンピューターは、写しを次に取り直したときに新しいバージョンを見る</td><td>3 回再試行した後、プラットフォームチームを呼び出す</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>クリーン環境での検証 — 「自分のパソコンでは動いたのに」を防ぐ</h3>
-<p>Uber が評価を回していて見つけた問題だ。作成者は、自分のノートパソコンにしかないファイルパス、文書、ツールをほかの人も持っていると仮定してスキルを書いていた。何も事前にインストールされていない環境で動かして、初めて表に出た。だからクリーン評価は任意ではなく公開の条件だ。</p>
+<h3>クリーン環境での検証 — 「自分のコンピューターでは動いた」を防ぐ</h3>
+<p>作成者は、自分のノート PC にしかないファイルパス、キャッシュされた文書、ツールをほかの人も持っていると思い込んでスキルを書きがちだ。こうした依存は、何も事前にインストールされていない環境で動かしてみて初めて表に出る。だからクリーン評価は選択ではなく公開の条件だ。</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>項目</th><th>クリーンコンテナの状態</th></tr></thead>
     <tbody>
-    <tr><td>ベースイメージ</td><td>標準ランタイム（Python 3.11、Node 22、git）とエージェントだけ。社内ツールはない</td></tr>
-    <tr><td>インストールされるもの</td><td>評価対象のスキルフォルダと、<code>skill.yaml</code> の <code>requires.tools</code> に書かれたものだけ</td></tr>
-    <tr><td>ホームフォルダ</td><td>空だ。個人設定、シェルのエイリアス、キャッシュされたログインはない</td></tr>
-    <tr><td>資料</td><td>ケースの再生資料（fixture）が指定したものだけ。作業フォルダのファイルとサンプルリポジトリの固定コミット</td></tr>
-    <tr><td>ネットワーク</td><td>モデル API とレジストリだけを開く。社内システムは開かない</td></tr>
-    <tr><td>社内システムの呼び出し</td><td><code>dz</code> が再生モード（<code>DZ_MODE=replay</code>）で動き、再生資料の記録で答える。記録にない呼び出しは終了コード 5 を返し、結果に「記録漏れ」と表示される</td></tr>
-    <tr><td>認証</td><td>再生モードにはログインがない。認証切れのような失敗はケースの <code>inject</code> で再現する</td></tr>
+    <tr><td>ベースイメージ</td><td>標準ランタイム（Python 3.11、Node 22、git）、エージェント、<code>dz</code> だけ。社内ツールはない</td></tr>
+    <tr><td>インストールされるもの</td><td>評価対象のプラグイン（<code>dz sync --view</code> がマージリクエストのコミットから展開する）と、<code>skill.yaml</code> の <code>requires.tools</code> に書かれたものだけ。インストールコマンドは <code>policy/tools.yaml</code> にある</td></tr>
+    <tr><td>ホームフォルダ</td><td>空。個人設定、シェルのエイリアス、キャッシュされたログインはない</td></tr>
+    <tr><td>資料</td><td>ケースの再生資料（fixture）が指定したものだけ。作業フォルダのファイルと、標本リポジトリの固定コミット</td></tr>
+    <tr><td>ネットワーク</td><td>モデル API とスキルリポジトリだけを開く。社内システムとレジストリは開かない。評価結果はコンテナが終わった後にランナーが上げる</td></tr>
+    <tr><td>社内システムの呼び出し</td><td><code>dz</code> が再生モード（<code>DZ_MODE=replay</code>）で動き、再生資料の記録で応答する。記録にない呼び出しは終了コード 7 を返し、結果に「記録漏れ」と表示される</td></tr>
+    <tr><td>認証</td><td>再生モードにはログインがない。認証切れのような失敗は、ケースの <code>inject</code> で模擬する</td></tr>
     <tr><td>実行</td><td>エージェントを非対話モードで 1 回実行し、ツール呼び出しを含む出力ストリームを軌跡として保存する（④編）</td></tr>
-    <tr><td>ほかのスキル</td><td>Always-on バンドルだけを一緒にインストール（実際の利用環境と同じにする）</td></tr>
+    <tr><td>ほかのスキル</td><td>Always-on のプラグインだけを一緒にインストール（実際の利用環境と同じにする）</td></tr>
     </tbody>
 </table>
 </div>
-<p>ここで失敗する典型は三つある。書いていないツールを呼ぶ（リントの P-02 が先に捕まえるが、スクリプトの中で間接的に呼ぶものはここで表に出る）。個人フォルダのファイルを読む。ログインが済んでいると仮定する。三つ目は、失敗と解決の表に認証切れの行があるかどうかにつながる。</p>
+<p>ここで失敗する典型は三つだ。書いていないツールを呼ぶ（リント P-02 が先に捕まえるが、スクリプトの中で間接的に呼ぶものはここで表に出る）。個人フォルダのファイルを読む。すでにログインしていると思い込む。三つ目は、失敗と解決の表に認証切れの行があるかどうかにつながる。</p>
 
 <h3>バージョンと廃止</h3>
 <ul>
-    <li><strong>バージョン。</strong> <code>メジャー.マイナー.パッチ</code>。スペックの成果物か禁止動作が変わればメジャー、スペックのほかの部分が変わればマイナー、スペックはそのままで生成物だけを作り直せばパッチ。</li>
-    <li><strong>インストールの基準。</strong> バンドルファイルは <code>名前@^1</code> のようにメジャーバージョンを固定する。マイナーとパッチは次の <code>aicfg sync</code> で自動的に上がる。</li>
-    <li><strong>段階的な配布。</strong> Core と Always-on の新しいバージョンは、一部のユーザーに先に出る（④編）。</li>
-    <li><strong>巻き戻し。</strong> 公開後 24 時間のエラー率が前のバージョンの 2 倍を超えると、レジストリが前のバージョンを既定に戻し、作成者に知らせる。</li>
-    <li><strong>廃止。</strong> <code>status: deprecated</code> になると find-skills の結果から外れ、インストール済みの場所では代わりのスキルの案内が出る。30 日後に <code>retired</code> になり、インストールから取り除かれる。引退の基準は <a href="/p/ja/asp-evals/">④編</a>。</li>
+    <li><strong>バージョンはプラグインに付く。</strong>形式はメジャー.マイナー.パッチだ。プラグイン内のどのスキルでも、スペックの成果物か禁止動作が変わればメジャー、スキルが加わるかスペックのほかの部分が変わればマイナー、スペックはそのままで生成物・スクリプト・参考資料だけが変わればパッチを上げる。マージのときに CI が <code>&lt;プラグイン&gt;@&lt;バージョン&gt;</code> のタグを付ける。タグがそのままリリースだ。</li>
+    <li><strong>インストールの基準。</strong>階層のファイルは <code>名前@^1</code> のようにメジャーバージョンを固定する。範囲を書かなければ最も高いメジャーバージョンになる。マイナー・パッチは、エージェントを次に起動するときに自動で上がる。</li>
+    <li><strong>段階的な配布。</strong>Core と Always-on の新しいバージョンは、一部のユーザーに先に出る（カナリア配布）。<code>policy/rollouts.yaml</code> に <code>data-analyst@2.2.0: 5%</code> のように書くと、<code>dz</code> がユーザーのハッシュで自分がその割合に入るかを自分で計算する。サーバーには問い合わせない。割合を上げるのは、CI の予約ジョブが出すマージリクエストだ（基準は④編）。</li>
+    <li><strong>巻き戻し。</strong>公開後 24 時間のあいだにエラー率が前のバージョンの 2 倍を超えると、CI が <code>rollouts.yaml</code> にそのバージョンを <code>blocked</code> と書いてすぐマージし、作成者に知らせる。<code>dz</code> は止められたバージョンを飛ばして直前のバージョンを使う。巻き戻しには人の承認を待たない。</li>
+    <li><strong>名前が変わるとき。</strong>スキルが別のプラグインへ移ると、名前の前半が変わる。<code>policy/aliases.yaml</code> に旧名と新名を 1 年間残し、<code>dz</code> は別名で書かれた設定を新名に解決しつつ、直すよう案内を出す。指標と評価の履歴は新名につなげる。</li>
+    <li><strong>廃止。</strong><code>skill.yaml</code> の <code>status</code> が <code>deprecated</code> になると find-skills の結果から外れ、<code>replaced_by</code> に書いた代替スキルがあれば、<code>dz</code> が展開するときに説明の末尾へ「代替：その名前」を付ける。30 日後に <code>retired</code> になると、<code>dz</code> はそのスキルを展開しない。フォルダはリポジトリに残り、スペックとテストは保存される。引退の基準は④編。</li>
 </ul>
 
-<h3>レジストリのデータモデル</h3>
+<h3>レジストリ — カタログとスコア</h3>
+<p>スキルファイルの原本と配布は Git が担う。レジストリはその上の索引だ。何があるか（カタログ）、どれだけ良いか（評価とスコア）、どれだけ使われているか（指標）を持ち、検索に答える。レジストリは公開のたびにプラグインとスキルの一覧を更新し、6 時間ごとに指標と評価結果から品質スコアを計算し直す。レジストリが落ちていてもインストールと実行はできる。止まるのは検索と画面だけだ。</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>テーブル</th><th>主な列</th><th>用途</th></tr></thead>
     <tbody>
-    <tr><td><code>skill</code></td><td>name(PK), domain, tier, owners, status, description, created_at</td><td>スキルの現在の状態</td></tr>
-    <tr><td><code>skill_version</code></td><td>name, version, spec_sha, commit_sha, targets, requires, published_at, published_by, approved_by</td><td>バージョン履歴。誰が承認したかが残る</td></tr>
-    <tr><td><code>skill_variant</code></td><td>name, version, variant（モデル系列または実験の群）, file_path</td><td>モデル系列ごとのバリアントと実験用のバリアント</td></tr>
-    <tr><td><code>eval_run</code></td><td>name, version, suite, env(clean|ci|nightly), pass_rate, cases_total, trajectory_score, ran_at</td><td>評価結果</td></tr>
-    <tr><td><code>metric_daily</code></td><td>name, date, 指標 12 種</td><td>日単位の指標（④編）</td></tr>
-    <tr><td><code>quality_score</code></td><td>name, score, components(JSON), computed_at</td><td>品質スコアとその内訳</td></tr>
-    <tr><td><code>bundle</code></td><td>bundle_name, layer, skill_name, version_range</td><td>バンドルの構成</td></tr>
-    <tr><td><code>papercut</code></td><td>id, skill_name, skill_version, step, category, tried, expected, happened, workaround, suggestion, session_id, cluster_id, status, created_at</td><td>改善報告（④編）</td></tr>
+    <tr><td><code>plugin</code></td><td>name(PK), tier, area, description, reviewers, latest_version</td><td>プラグインと、その分野とレビュアー</td></tr>
+    <tr><td><code>plugin_version</code></td><td>plugin, version, commit_sha, published_at, published_by, approved_by</td><td>バージョンの履歴。誰が承認したかが残る</td></tr>
+    <tr><td><code>skill</code></td><td>name(PK, <code>プラグイン:スキル</code>), plugin, owners, team, status, replaced_by, description, targets, disabled_models, requires, spec_sha, created_at</td><td>スキルの現在の状態</td></tr>
+    <tr><td><code>skill_alias</code></td><td>old_name, new_name, expires_at</td><td><code>policy/aliases.yaml</code> の写し</td></tr>
+    <tr><td><code>skill_variant</code></td><td>name, plugin_version, variant（モデル系列または実験の群）, file_path</td><td>モデル系列別のバリアントと実験用のバリアント</td></tr>
+    <tr><td><code>eval_run</code></td><td>id, name, plugin_version, suite, env(clean|local|nightly), agent, model, pass_rate, cases_total, outcome_score, trajectory_score, ran_at</td><td>評価結果。試したエージェントとモデルの記録（モデルカード）はここから出る</td></tr>
+    <tr><td><code>eval_case_result</code></td><td>run_id, case_id, passed（3 回のうちの通過数）, flaky, failed_step, trajectory_uri</td><td>ケース別の結果と「不安定」の表示。軌跡ファイルの場所</td></tr>
+    <tr><td><code>ablation_run</code></td><td>name, plugin_version, cases, win_rate, ci_low, ci_high, band_low, band_high, verdict(helps | absorbed | harms), borderline, ran_at</td><td>アブレーション実験の結果。卒業と引退が読む</td></tr>
+    <tr><td><code>metric_daily</code></td><td>name, date, 指標 12 種の代表値</td><td>日単位の指標（④編）。3 時間ごとに書き直す</td></tr>
+    <tr><td><code>metric_breakdown</code></td><td>name, date, dimension(version | agent | model | team | co_use | tool), key, value</td><td>バージョン別、エージェント別、チーム別、一緒に使われたスキル、ツール別に分けた値</td></tr>
+    <tr><td><code>quality_score</code></td><td>name, score, components(JSON), computed_at</td><td>品質スコアとその構成要素</td></tr>
+    <tr><td><code>install</code></td><td>user_hash, plugin, skill, layer, plugin_version, seen_at</td><td><code>config.sync</code> イベントから来たインストール状況。インストールの指標と推薦に使う</td></tr>
+    <tr><td><code>signal</code></td><td>name, plugin_version, source(merge_request), outcome, comments, iterations, ref, created_at</td><td>人のシグナル（④編）</td></tr>
+    <tr><td><code>papercut</code></td><td>id, ref, ref_version, kind, text, signature, blocked, agent, report(JSON), session_id, user_hash, cluster_id, created_at</td><td>改善報告（④編）</td></tr>
+    <tr><td><code>papercut_cluster</code></td><td>id, ref, kind, signature_norm, count, blocked_ratio, first_seen, last_seen, status(suggested | promoted | fixing | closed | reopened | dismissed), case_id, merge_request</td><td>報告のまとまりと処理の状態</td></tr>
     </tbody>
 </table>
 </div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>API</th><th>すること</th><th>使う側</th></tr></thead>
+    <thead><tr><th>API</th><th>すること</th><th>使う場所</th></tr></thead>
     <tbody>
-    <tr><td><code>GET /skills?q=&amp;domain=&amp;tier=</code></td><td>検索。関連度と品質スコアを合わせた順位（下記）</td><td>画面、find-skills</td></tr>
-    <tr><td><code>GET /skills/{name}</code></td><td>詳細、バージョン、指標、スコアの内訳</td><td>画面</td></tr>
-    <tr><td><code>GET /skills/{name}/download?version=&amp;model=</code></td><td>スキルフォルダのアーカイブ（tar）。モデル系列に合うバリアントと <code>requires.scripts</code> の共用スクリプトを含む</td><td>aicfg、find-skills</td></tr>
-    <tr><td><code>POST /search/semantic</code></td><td>依頼文から候補 5 個。同じ順位式</td><td>find-skills</td></tr>
-    <tr><td><code>GET /recommend?user=</code></td><td>同僚は使っているのに自分は使っていないスキル</td><td>画面、find-skills</td></tr>
-    <tr><td><code>GET /bundles/{layer}/{id}</code></td><td>階層ごとのバンドル</td><td>aicfg</td></tr>
-    <tr><td><code>POST /publish</code></td><td>バージョンの登録（CI 専用トークン）</td><td>パイプライン</td></tr>
-    <tr><td><code>POST /papercuts</code></td><td>改善報告の受け付け（④編）</td><td>log-papercut</td></tr>
+    <tr><td><code>GET /skills?q=&amp;plugin=&amp;area=&amp;tier=&amp;model=</code></td><td>検索。関連度、品質スコア、文脈を合わせた順位（下記）</td><td>画面</td></tr>
+    <tr><td><code>GET /skills/{name}</code></td><td>詳細、バージョン、指標、スコアの内訳</td><td>画面、スキルページ</td></tr>
+    <tr><td><code>POST /search/semantic</code></td><td>依頼の文とセッションの文脈（モデル系列、チーム、すでに載っているプラグイン）から候補 5 個</td><td><code>dz skill search</code></td></tr>
+    <tr><td><code>GET /recommend?user=</code></td><td>同僚が使っていて自分は使っていないスキル</td><td>画面、<code>dz config status</code></td></tr>
+    <tr><td><code>GET /plugins/{name}</code></td><td>プラグインに入っているスキル、バージョンの履歴、README</td><td>画面</td></tr>
+    <tr><td><code>POST /publish</code></td><td>プラグインのバージョン登録（CI 専用トークン）</td><td>パイプライン</td></tr>
+    <tr><td><code>POST /evals</code></td><td>評価結果とケース別の結果、アブレーション実験の結果の登録（CI 専用トークン）</td><td>評価ランナー</td></tr>
+    <tr><td><code>POST /signals</code></td><td>マージリクエストの結果の登録（Webhook 専用トークン）</td><td>GitLab の Webhook</td></tr>
+    <tr><td><code>POST /papercuts</code></td><td>改善報告の受付（④編）</td><td><code>dz papercut file</code></td></tr>
+    <tr><td><code>GET /papercuts?ref=&amp;q=</code></td><td>同じ問題をほかの人がどう回避したかを照会</td><td><code>dz papercut search</code></td></tr>
+    <tr><td><code>POST /papercuts/clusters/{id}/{promote | merge | split | dismiss}</code></td><td>まとまりを昇格させてケースの作成と修正を始めるか（④編）、まとめるか、分けるか、該当なしとしてクローズする。そのスキルの所有者だけが呼べる</td><td>スキルページ</td></tr>
     </tbody>
 </table>
 </div>
-<p>検索順位は二つの値を合わせる。まず、依頼文とスキルの説明・発動条件との埋め込み類似度（0〜1）で上位 20 個を取り出す。status が active で、対象モデルが合うものだけを残す。残ったものを <code>0.6 × 類似度 + 0.4 × 品質スコア / 100</code> で並べ、五つを返す。類似度が 0.5 に届かないものしか残らなければ「候補なし」と答える。関係のないスキルがスコアの高さだけで上がってくるのを防ぐためだ。</p>
+<p>ダウンロード用の API はない。スキルファイルは常に Git から来る。書き込みの経路は三つに分かれる。バージョン、評価結果、人のシグナルは CI と Webhook の専用トークンでしか書けない。改善報告の受付とまとまりの昇格は、ユーザーの SSO トークンで行う。指標とインストール状況は、コレクターが API を通さず DB に直接書く。検索順位は、関連度、スキルの品質、セッションの文脈の三つの値を合わせる。まず依頼の文と、スキルの説明・発動条件とのあいだの埋め込みの類似度（0〜1）で上位 20 個を選ぶ。<code>status</code> が active で、対象モデルにセッションのモデル系列があるものだけを残す。残ったものを <code>0.55 × 類似度 + 0.35 × 品質スコア / 100 + 0.10 × 文脈</code> で並べ、5 個を返す。文脈は、そのスキルのプラグインがセッションにすでに載っていれば 1、同じチームが直近 30 日に使ったスキルなら 0.5、それ以外は 0 だ。類似度が 0.5 に届かないものしか残らなければ「候補なし」と答える。関係のないスキルがスコアの高さだけで上がってくるのを防ぐためだ。</p>
 
-<h3>設定の配布 — 六つの階層の統合</h3>
-<p>Uber の設定ツール aifx は、設定を六つの階層に分けて順に統合し、結果を各エージェント固有の設定形式で書き込む。会社の既定値、チーム（またはプログラム）、リポジトリ、作業フォルダ、個人、そして自分のパソコンにだけ適用されるローカル設定だ。重要な規則が一つある。<strong>下の階層は、上の階層がインストールしたスキルを黙って消すことができない。</strong></p>
+<h3>設定の配布 — コマンドラインツール一つと六つの階層</h3>
+<p>複数のエージェントを一緒にサポートすれば、人ごとに仕事に合うエージェントを選べる。その代わり、エージェントごとにスキルを定義してインストールする方法が違う。その違いをコマンドラインツール一つが引き受ける。エージェントの起動、設定の保存、スキルの管理、ツールの呼び出し、利用の計測を一つのツールが担う。人でもエージェントでも、コマンド一行でプラグインやスキルを一つ足せば、ツールがその選択を一つの設定ファイルに書いておき、次に起動するどのエージェントにも適用する。エージェントを行き来する人も同じスキルをそのまま使える。</p>
+<p>このツールが与えるものは四つだ。アイデンティティ（エージェントとツールへのログインは 1 回）、スキル（すべてのエージェントに設定一つ）、ツール（ゲートウェイ一つを通る MCP 呼び出し）、計測（すべてのエージェントの利用フック）だ。スキルマーケットプレイスは Git リポジトリで、コンピューターごとにその写しを一つずつ置く。ツールゲートウェイの奥では、社内の MCP ツールがログイン一つで使えるようになっている。</p>
+<p>この提案では、そのツールが <code>dz</code> だ。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 300" role="img" aria-label="六つの階層の設定の統合。会社の既定値、チーム、リポジトリ、作業フォルダ、個人、ローカルの順に上から下へ統合して最終的な設定を作り、エージェント別のアダプターが Claude Code とほかのエージェントの設定場所に書き込む。下の階層は追加でき、設定値を変えられるが、上の階層のスキルを黙って消すことはできない">
-    <text class="d-label" x="360" y="24" text-anchor="middle">aicfg sync — 六つの階層を上から下へ統合する</text>
+<svg viewBox="0 0 720 262" role="img" aria-label="コマンドラインツール dz 一つがすること。左の四つ、つまり社内 SSO ログイン、六つの階層を統合したスキルのインストール、ゲートウェイを通したツール呼び出し、計測の設定が dz に集まり、dz が右の Claude Code、ほかのコーディングエージェント、ホスティングエージェントに同じ設定を書き込む">
+    <text class="d-label" x="360" y="24" text-anchor="middle">dz 一つがどのエージェントにも同じものを渡す</text>
+    <rect class="d-box soft" x="20" y="44" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="68" text-anchor="middle">ログイン — 社内 SSO 1 回</text>
+    <rect class="d-box soft" x="20" y="92" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="116" text-anchor="middle">スキル — 六階層を統合・導入</text>
+    <rect class="d-box soft" x="20" y="140" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="164" text-anchor="middle">ツール — ゲートウェイ経由</text>
+    <rect class="d-box soft" x="20" y="188" width="190" height="40" rx="8"/>
+    <text class="d-label sm" x="115" y="212" text-anchor="middle">計測 — フックと送信の設定</text>
+    <line class="d-edge" x1="210" y1="64" x2="234" y2="64"/><line class="d-edge" x1="210" y1="112" x2="234" y2="112"/>
+    <line class="d-edge" x1="210" y1="160" x2="234" y2="160"/><line class="d-edge" x1="210" y1="208" x2="234" y2="208"/>
+    <line class="d-edge" x1="234" y1="64" x2="234" y2="208"/>
+    <line class="d-edge" x1="234" y1="136" x2="255" y2="136"/><polygon class="d-arrow" points="255,132 263,136 255,140"/>
+    <rect class="d-box accent" x="265" y="92" width="190" height="88" rx="10"/>
+    <text class="d-label" x="360" y="124" text-anchor="middle">dz</text>
+    <text class="d-sub" x="360" y="146" text-anchor="middle">コマンドラインツール一つ</text>
+    <text class="d-sub" x="360" y="164" text-anchor="middle">dz agent run</text>
+    <line class="d-edge" x1="455" y1="136" x2="480" y2="136"/>
+    <line class="d-edge" x1="480" y1="68" x2="480" y2="204"/>
+    <line class="d-edge" x1="480" y1="68" x2="500" y2="68"/><polygon class="d-arrow" points="500,64 508,68 500,72"/>
+    <line class="d-edge" x1="480" y1="136" x2="500" y2="136"/><polygon class="d-arrow" points="500,132 508,136 500,140"/>
+    <line class="d-edge" x1="480" y1="204" x2="500" y2="204"/><polygon class="d-arrow" points="500,200 508,204 500,208"/>
+    <rect class="d-box" x="510" y="44" width="190" height="48" rx="8"/>
+    <text class="d-label sm" x="605" y="64" text-anchor="middle">Claude Code</text>
+    <text class="d-sub" x="605" y="82" text-anchor="middle">ノート PC のエージェント</text>
+    <rect class="d-box" x="510" y="112" width="190" height="48" rx="8"/>
+    <text class="d-label sm" x="605" y="132" text-anchor="middle">ほかのコーディングエージェント</text>
+    <text class="d-sub" x="605" y="150" text-anchor="middle">アダプターを足して広げる</text>
+    <rect class="d-box" x="510" y="180" width="190" height="48" rx="8"/>
+    <text class="d-label sm" x="605" y="200" text-anchor="middle">ホスティングエージェント</text>
+    <text class="d-sub" x="605" y="218" text-anchor="middle">CI · 評価ランナー · dz sync</text>
+    <text class="d-sub" x="360" y="252" text-anchor="middle">エージェントを替えても、同じログイン、同じスキル、同じツールがついてくる</text>
+</svg>
+</div>
+<p><code>dz</code> のコマンドは 14 行だ。表は折りたたんである。下の行を押すと開く。</p>
+<details class="tbl-fold">
+<summary>dz コマンド <span class="tf-n">14 行</span></summary>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>コマンド</th><th>すること</th></tr></thead>
+    <tbody>
+    <tr><td><code>dz auth login</code></td><td>社内 SSO にログインする。このトークンをエージェント、スキルのスクリプト、ツールの呼び出しが共有する</td></tr>
+    <tr><td><code>dz agent run [エージェント] [-- オプション]</code></td><td>六つの階層を統合してプラグインを展開し、エージェントを起動する（下の七つの段階）。<code>--</code> の後ろのオプションはエージェントにそのまま渡す</td></tr>
+    <tr><td><code>dz plugin add &lt;プラグイン&gt; [--layer user|repo|dir|local]</code></td><td>プラグインを、選んだ階層の設定ファイルに足す。既定はユーザー階層で、<code>dir</code> はいまのフォルダの <code>.ai/config.yaml</code> だ</td></tr>
+    <tr><td><code>dz plugin remove &lt;プラグイン&gt; [--layer …]</code></td><td>その階層の設定ファイルから外す。外せるのは自分が足したものだけで、前の階層が入れたものはそのまま残る</td></tr>
+    <tr><td><code>dz skill add &lt;プラグイン&gt;:&lt;スキル&gt; [--layer …]</code></td><td>プラグイン全体ではなく、スキルを一つだけ足す。<code>dz skill remove</code> が対になる</td></tr>
+    <tr><td><code>dz skill search "&lt;依頼&gt;" [--limit 5]</code></td><td>レジストリから依頼に合う候補を探す。find-skills が使う</td></tr>
+    <tr><td><code>dz skill fetch &lt;プラグイン&gt;:&lt;スキル&gt;</code></td><td>インストールせずにセッションのキャッシュへ取得し、SKILL.md のパスを返す</td></tr>
+    <tr><td><code>dz sync [--view &lt;フォルダ&gt;] [--plugins …] [--ref &lt;コミット&gt;]</code></td><td>エージェントを起動せず、統合と展開だけを行う。CI、評価ランナー、バックグラウンドエージェントのようなホスティングエージェントが使う。<code>--plugins</code> と <code>--ref</code> を与えると階層を飛ばし、選んだプラグインと Always-on のプラグインだけをそのコミットから展開する</td></tr>
+    <tr><td><code>dz config explain &lt;スキル&gt;</code></td><td>そのスキルがどの階層から、どのプラグインとして入ってきたかを見せる</td></tr>
+    <tr><td><code>dz config status</code></td><td>載っているプラグインとスキルの数、常に載るトークン数、写しを最後に取得した時刻、レジストリとゲートウェイの接続状態、推薦スキル 3 個</td></tr>
+    <tr><td><code>dz mcp list | describe | call</code></td><td>ゲートウェイを通して社内ツールを呼ぶ（④編の Code Mode）</td></tr>
+    <tr><td><code>dz papercut file | search | share</code></td><td>改善報告を出し、同じ問題の回避策を探し、自分のセッションをテストケースとして出すことに同意する（④編）</td></tr>
+    <tr><td><code>dz replay review</code></td><td>チームが再生標本の収集をオンにしたとき、自分のコンピューターに集まった実行を見せ、選んだものだけを上げる（④編）</td></tr>
+    <tr><td><code>dz hook &lt;イベント&gt;</code></td><td>エージェントのフックが呼ぶ。イベントを一行書いてすぐ終わる。<code>session-start</code> はセッション ID をほかの <code>dz</code> コマンドに渡す（④編）</td></tr>
+    </tbody>
+</table>
+</div>
+</details>
+<p><code>dz</code> は設定を六つの階層で統合する。会社の既定値、チームまたはプログラム、リポジトリ、作業フォルダ、ユーザー、そしてローカルの上書きだ。ルールは一つだ。<strong>後ろの階層はプラグインを足すだけで、外さない。</strong>だからリポジトリは、そこで働くすべての人に必要なプラグインを宣言できる。役割も設定の単位だ。エンジニア、データサイエンティストといった役割別のペルソナが、既定のスキルと設定を決める。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="六つの階層の設定の統合。会社の既定値、チームまたはプログラム、リポジトリ、作業フォルダ、ユーザー、ローカルの順に足していって最終的な設定を作り、エージェント別のアダプターが Claude Code とほかのエージェントの設定の場所に書き込む。後ろの階層はプラグインを足し、設定値を変えられるが、前の階層が入れたものを外すことはできない">
+    <text class="d-label" x="360" y="24" text-anchor="middle">dz agent run — 六つの階層を順に足していく</text>
     <rect class="d-box accent" x="20" y="44" width="300" height="32" rx="7"/>
-    <text class="d-label sm" x="170" y="65" text-anchor="middle">1. 会社 — Always-on バンドル、セキュリティ</text>
+    <text class="d-label sm" x="170" y="65" text-anchor="middle">1. 会社 — Always-on、ペルソナの既定値</text>
     <rect class="d-box" x="20" y="82" width="300" height="32" rx="7"/>
-    <text class="d-label sm" x="170" y="103" text-anchor="middle">2. チーム — チームのバンドルとツール</text>
+    <text class="d-label sm" x="170" y="103" text-anchor="middle">2. チーム・プログラム — チームのプラグイン</text>
     <rect class="d-box" x="20" y="120" width="300" height="32" rx="7"/>
     <text class="d-label sm" x="170" y="141" text-anchor="middle">3. リポジトリ — .ai/config.yaml</text>
     <rect class="d-box" x="20" y="158" width="300" height="32" rx="7"/>
     <text class="d-label sm" x="170" y="179" text-anchor="middle">4. 作業フォルダ — 下位フォルダの設定</text>
     <rect class="d-box" x="20" y="196" width="300" height="32" rx="7"/>
-    <text class="d-label sm" x="170" y="217" text-anchor="middle">5. 個人 — ~/.ai/config.yaml</text>
+    <text class="d-label sm" x="170" y="217" text-anchor="middle">5. ユーザー — ~/.ai/config.yaml</text>
     <rect class="d-box soft" x="20" y="234" width="300" height="32" rx="7"/>
     <text class="d-label sm" x="170" y="255" text-anchor="middle">6. ローカル — この PC だけ、コミットしない</text>
     <line class="d-edge" x1="320" y1="155" x2="352" y2="155"/><polygon class="d-arrow" points="350,151 358,155 350,159"/>
     <rect class="d-box accent" x="360" y="120" width="150" height="70" rx="9"/>
     <text class="d-label sm" x="435" y="148" text-anchor="middle">統合結果</text>
-    <text class="d-sub" x="435" y="168" text-anchor="middle">スキル一覧 + 設定値</text>
+    <text class="d-sub" x="435" y="168" text-anchor="middle">プラグイン・スキル・設定</text>
     <line class="d-edge" x1="510" y1="140" x2="542" y2="110"/><polygon class="d-arrow" points="536,109 546,106 541,115"/>
     <line class="d-edge" x1="510" y1="170" x2="542" y2="200"/><polygon class="d-arrow" points="541,195 546,204 536,201"/>
     <rect class="d-box" x="550" y="76" width="150" height="50" rx="9"/>
@@ -279,83 +399,125 @@ always-on:
     <rect class="d-box" x="550" y="184" width="150" height="50" rx="9"/>
     <text class="d-label sm" x="625" y="206" text-anchor="middle">ほかのエージェント</text>
     <text class="d-sub" x="625" y="224" text-anchor="middle">アダプターが書き込む</text>
-    <text class="d-sub" x="360" y="290" text-anchor="middle">下の階層: 追加 ○ · 値の変更 ○ · 上の階層のスキルを黙って消す ✗</text>
+    <text class="d-sub" x="360" y="290" text-anchor="middle">後ろの階層：プラグインを足す ○ · 設定値を変える ○ · 前の階層が入れたものを外す ✗</text>
 </svg>
 </div>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>階層</th><th>ファイルのある場所</th><th>誰が直すか</th></tr></thead>
     <tbody>
-    <tr><td>1. 会社</td><td>スキルリポジトリの <code>bundles/always-on.yaml</code>。<code>aicfg</code> はレジストリの <code>GET /bundles/company</code> で受け取る</td><td>プラットフォームチーム</td></tr>
-    <tr><td>2. チーム</td><td><code>bundles/team-&lt;チーム&gt;.yaml</code>。どのチームかは SSO の所属情報で決める</td><td>チームが指定した人</td></tr>
-    <tr><td>3. リポジトリ</td><td><code>&lt;リポジトリ&gt;/.ai/config.yaml</code>（コミットする）</td><td>リポジトリの管理者</td></tr>
-    <tr><td>4. 作業フォルダ</td><td>現在のフォルダからリポジトリのルートまでさかのぼる途中にある <code>.ai/config.yaml</code></td><td>下位プロジェクトの担当</td></tr>
-    <tr><td>5. 個人</td><td><code>~/.ai/config.yaml</code></td><td>本人</td></tr>
-    <tr><td>6. ローカル</td><td><code>&lt;リポジトリ&gt;/.ai/config.local.yaml</code>（コミットしない）</td><td>本人</td></tr>
+    <tr><td>1. 会社</td><td>スキルリポジトリの <code>layers/company.yaml</code> と、ユーザーの役割に合った <code>layers/personas/&lt;役割&gt;.yaml</code>。ローカルの写しから読む。役割は SSO の職務情報で決める</td><td>プラットフォームチーム</td></tr>
+    <tr><td>2. チーム・プログラム</td><td><code>layers/teams/&lt;チーム&gt;.yaml</code>。ローカルの写しから読む。どのチームかは SSO の所属情報で決める</td><td>チームが指定した人</td></tr>
+    <tr><td>3. リポジトリ</td><td>リポジトリのルートの <code>.ai/config.yaml</code>（コミットする）</td><td>リポジトリの管理者</td></tr>
+    <tr><td>4. 作業フォルダ</td><td>ルートの下から現在のフォルダまで降りながら出会う <code>.ai/config.yaml</code>。ルートに近いものから適用する</td><td>下位プロジェクトの担当者</td></tr>
+    <tr><td>5. ユーザー</td><td><code>~/.ai/config.yaml</code>。<code>dz plugin add</code> が既定で直すファイルだ</td><td>本人</td></tr>
+    <tr><td>6. ローカル</td><td><code>&lt;リポジトリ&gt;/.ai/config.local.yaml</code>（コミットしない）。実験用だ</td><td>本人</td></tr>
     </tbody>
 </table>
 </div>
-<pre><code># 第 3 階層: &lt;リポジトリ&gt;/.ai/config.yaml
+<pre><code># 第 3 階層：&lt;リポジトリ&gt;/.ai/config.yaml
+plugins:
+  - accounting@^1                 # このリポジトリで働く全員に必要なプラグイン
 skills:
-  add:
-    - accounting/closing-open-items@^1
-    - infra/deploy-checklist@^2
-  disable:
-    - skill: common/weekly-report
-      reason: "このリポジトリは週次報告の対象ではない"   # 理由は必須
+  - infra:deploy-checklist@^2     # プラグイン全体ではなくスキル一つだけ。バージョン範囲はプラグインのもの
 settings:
   default_model_family: sonnet
-  mcp_servers: [design-review]    # このリポジトリでだけ有効にする MCP サーバー（④編）</code></pre>
+  mcp_servers: [design-review]    # このリポジトリでだけエージェントに直接つなぐ MCP サーバー（④編）
+# 外すためのキーはない。設定の形式が足すことしか表せない</code></pre>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>統合規則</th><th>内容</th></tr></thead>
+    <thead><tr><th>統合ルール</th><th>内容</th></tr></thead>
     <tbody>
-    <tr><td>R1. 順序</td><td>1 → 6 の順に適用する。同じ設定値は下の階層が勝つ</td></tr>
-    <tr><td>R2. 追加</td><td>どの階層でもスキルを追加できる。同じスキルのバージョン範囲が重なれば共通部分、重ならなければエラー</td></tr>
-    <tr><td>R3. 無効化は明示</td><td>上の階層のスキルを無効にするには、<code>disable</code> に名前と <code>reason</code> を書く。一覧から外すだけでは無効にならない</td></tr>
-    <tr><td>R4. ロック</td><td>会社の階層が <code>locked: true</code> と示したスキル（セキュリティ、改善報告、find-skills）は、どの階層も無効にできない</td></tr>
-    <tr><td>R5. 記録</td><td>無効化は計測イベントとして残る。どのスキルがどこでなぜ無効にされたかをプラットフォームチームが見られる</td></tr>
-    <tr><td>R6. 説明</td><td><code>aicfg explain &lt;スキル&gt;</code> が、そのスキルがどの階層で入り、どの階層で変わったかを示す</td></tr>
+    <tr><td>R1. 順序</td><td>1 → 6 の順に適用する。同じ設定値は後ろの階層が勝つ</td></tr>
+    <tr><td>R2. 足すだけ</td><td>どの階層でもプラグインとスキルを足せる。どの階層も、前の階層が入れたものは外せない。設定の形式に外すためのキーを置かないので、ルールが形式で守られる。プラグイン全体とその中のスキル一つが一緒に入ってきたら、プラグイン全体が載る</td></tr>
+    <tr><td>R3. バージョン</td><td>同じプラグインのバージョン範囲が重なれば共通部分、重ならなければエラーだ。一つのセッションには、一つのプラグインにつき一つのバージョンだけが載る</td></tr>
+    <tr><td>R4. 合わないスキル</td><td>使う側でオフにせず、入れた側で直す。そのスキルを入れた階層のファイルを直すマージリクエストを出すか、見当違いに発動するなら改善報告でスペックの発動条件を狭める</td></tr>
+    <tr><td>R5. セキュリティ設定</td><td>権限モードとゲートウェイの設定は会社の階層だけが決める。後ろの階層が書いた値は無視して警告を出す。後ろの階層がエージェントに直接つなげる MCP サーバーは、会社の階層の許可リストにあるものだけだ</td></tr>
+    <tr><td>R6. 説明</td><td><code>dz config explain &lt;スキル&gt;</code> が、そのスキルがどの階層から、どのプラグインとして入ってきたかを見せる</td></tr>
     </tbody>
 </table>
 </div>
-<div class="tbl-wrap">
-<table>
-    <thead><tr><th>コマンド</th><th>すること</th></tr></thead>
-    <tbody>
-    <tr><td><code>aicfg sync</code></td><td>六つの階層を統合してインストールする（下の六つの段階）</td></tr>
-    <tr><td><code>aicfg add &lt;スキル&gt; [--layer user|repo|local]</code></td><td>選んだ階層の設定ファイルにスキルを追加し、すぐに sync する。既定は個人の階層</td></tr>
-    <tr><td><code>aicfg disable &lt;スキル&gt; --reason "…"</code></td><td>上の階層のスキルを無効にする。理由がなければ拒否する</td></tr>
-    <tr><td><code>aicfg explain &lt;スキル&gt;</code></td><td>そのスキルがどの階層で入り、変わったかを示す</td></tr>
-    <tr><td><code>aicfg status</code></td><td>インストール済みのスキル数、常に載るトークン数、ロックファイルの日付、レジストリとの接続状態</td></tr>
-    </tbody>
-</table>
-</div>
-<pre><code>$ aicfg sync
-company   + 20 skills (always-on)      locked: 3
-team      + 6  skills (team-accounting)
-repo      + 2  skills, - 1 disabled (common/weekly-report: "週次報告の対象ではない")
-user      + 1  skill
-→ 28 skills installed for claude-code · 約 2,750 tokens always loaded
+<p>足すことだけを許す理由は再現性だ。リポジトリが宣言したプラグインが誰かの個人設定のせいで外れると、「自分のコンピューターでは動いた」がスキルでまた起きる。その代わり、全員に有効にするものは小さく保たなければならないので、Always-on にトークン予算と卒業基準を置く。</p>
+<pre><code>$ dz agent run claude
+company   + 3 plugins  pull-request, code-review, platform  (always-on)
+          + 1 plugin   data-analyst@2.1.0  (persona: engineer)
+team      + 1 plugin   accounting@1.3.2  (4 skills)
+repo      + 1 skill    infra:deploy-checklist  (infra@2.4.0)
+user      + 1 skill    docs:release-notes  (docs@1.0.4)
+→ 5 plugins + 2 single skills · 32 skills for claude-code · 約 3,100 tokens always loaded · starting claude…
 
-$ aicfg explain common/weekly-report
-company  added    always-on.yaml
-repo     disabled .ai/config.yaml  reason: "このリポジトリは週次報告の対象ではない"</code></pre>
-<p><code>aicfg sync</code> がすることは六つの段階だ。</p>
+$ dz config explain accounting:closing-open-items
+team     added    layers/teams/accounting-dev.yaml   plugin accounting@^1 → 1.3.2</code></pre>
+<p><code>dz agent run</code> がすることは七つの段階だ。</p>
 <ol>
-    <li>六つの階層のファイルを読む。第 1・第 2 階層はレジストリから受け取り、受け取れなければ最後のロックファイルの値を使う。</li>
-    <li>R1〜R4 で統合し、スキルの一覧（名前とバージョン範囲）と設定値を作る。バージョン範囲をレジストリのバージョンに解決し、実験と段階的な配布の割り当て（④編）に従ってバリアントを決める。</li>
-    <li>必要なスキルのアーカイブをダウンロードし、<code>~/.ai/store/&lt;名前&gt;@&lt;バージョン&gt;/</code> に展開する。すでにあれば飛ばす。</li>
-    <li>アダプターがエージェントの場所につなぐ。Claude Code なら、会社・チーム・個人の階層のスキルは <code>~/.claude/skills/</code> に、リポジトリ・作業フォルダ・ローカルの階層のスキルはそのリポジトリの <code>.claude/skills/</code> にリンクで置く。リポジトリ側のリンクはローカルの Git 除外リスト（<code>.git/info/exclude</code>）に入れ、コミットされないようにする。</li>
-    <li>アダプターが計測フックと、ロード時実行で許可するコマンドの一覧を設定に書き込む。会社の階層のロック項目は、組織が配布する管理設定として下ろし、ユーザーが無効にできないようにする。</li>
-    <li>結果を <code>~/.ai/state/lock.json</code> に書き（スキル、バージョン、ハッシュ、入ってきた階層）、<code>config.sync</code> イベントを送る。</li>
+    <li>ローカルの写しを確かめる。<code>~/.ai/marketplace/</code> がスキルリポジトリの写しだ。なければ最初に一度取得する（ファイルの中身は必要なときだけ取得する部分クローン）。最後に取得してから 1 時間を超えていればバックグラウンドで取り直し、今回の実行はいまある写しで進める。取り直すときは、前回の統合結果に入っているプラグインの新しいバージョンのファイルまで一緒に取得しておく。Git サーバーに届かなくても止まらない。展開すべきバージョンのファイルが写しになければ、前回のロックファイルのバージョンで起動し、そうしたことを知らせる。</li>
+    <li>六つの階層のファイルを読む。第 1・第 2 階層は写しの <code>layers/</code> から、残りはリポジトリとホームフォルダから読む。</li>
+    <li>R1〜R3 で統合し、プラグイン・スキルの一覧と設定値を作る。バージョン範囲を写しのタグ（<code>&lt;プラグイン&gt;@&lt;バージョン&gt;</code>）で解決し、<code>policy/rollouts.yaml</code> で段階的な配布中のバージョンを受け取るかと止められたバージョンを決め、実験の群（④編）とモデル系列に応じてバリアントを決める。</li>
+    <li>展開する。プラグインごとにタグのコミットからファイルを取り出し、<code>~/.ai/store/&lt;プラグイン&gt;@&lt;バージョン&gt;/</code> に置く。すでにあれば飛ばす。<code>spec.md</code> と <code>tests/</code> は除き、<code>requires.packages</code> のコードモードのパッケージをプラグインの <code>packages/</code> に一緒に入れる。バリアントはここでは選ばず、そのまま置く。次に今回の実行のビューフォルダ <code>~/.ai/views/&lt;文脈ハッシュ&gt;/&lt;プラグイン&gt;/</code> を作る。プラグイン全体が入ってきたなら全体を、スキル一つだけが入ってきたならそのスキルだけをコピーする。SKILL.md は選んだバリアントで置き、引退したスキルや、いまのモデル系列が <code>disabled_models</code> にあるスキルは外す。文脈ハッシュは統合結果と選んだバリアントのハッシュなので、同じ結果なら作り直さない。</li>
+    <li>アダプターがビューフォルダを、そのエージェントが読む形に仕上げる。Claude Code なら、プラグインごとに <code>.claude-plugin/plugin.json</code>（名前とバージョン）を書く。</li>
+    <li>結果を <code>~/.ai/state/locks/&lt;文脈ハッシュ&gt;.json</code> に書き（プラグイン、バージョン、コミット、スキル、入ってきた階層、バリアント）、<code>config.sync</code> イベントを書く。<code>dz sync</code> はここで止まり、ビューフォルダのパスを出力する。</li>
+    <li>アダプターがエージェントを起動し、イベント送信器も一緒に起動する。Claude Code なら、ビューフォルダのプラグインごとに <code>--plugin-dir</code> を付け、許可された MCP サーバーがあれば <code>policy/mcp-servers.yaml</code> の定義を <code>--mcp-config</code> で渡す。</li>
 </ol>
-<p>スキルを置く場所と設定形式はエージェントごとに違う。その違いはリポジトリの <code>adapters/</code> が吸収する。アダプター一つは第 4 段階と第 5 段階、つまり「統合結果をそのエージェントのスキルフォルダと設定ファイルに書き込む」と「計測フックをインストールする」を実装する。最初は Claude Code のアダプター一つで始める。<code>aicfg sync</code> はセッション開始フックで 1 日 1 回、自動的に動く。</p>
+<pre><code># 7 段階目で dz が実行するコマンド（Claude Code）
+claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
+       --plugin-dir ~/.ai/views/3fa9c1/code-review \
+       --plugin-dir ~/.ai/views/3fa9c1/platform \
+       --plugin-dir ~/.ai/views/3fa9c1/accounting  …
 
-<h3>find-skills — スキルを探すスキル</h3>
-<p>スキルが数千個になると、合うものを探すこと自体が仕事になる。全部インストールしておくと、説明だけでコンテキストが埋まる。Uber の答えはスキルを探すスキルだ。ユーザーが「プロジェクトの現在の状態を確認して」と言うと、エージェントはまず find-skills を動かして候補を探し、いちばん合うものをダウンロードしてすぐに実行する。</p>
+# ビューフォルダのプラグイン一つ
+~/.ai/views/3fa9c1/accounting/
+├── .claude-plugin/plugin.json      # {"name": "accounting", "version": "1.3.2"}
+└── skills/
+    └── closing-open-items/         # /accounting:closing-open-items で呼ばれる
+        ├── SKILL.md                # モデル系列に合ったバリアント
+        ├── scripts/
+        └── references/
+# requires.packages があれば accounting/packages/&lt;名前&gt;/ が加わる</code></pre>
+<p>Claude Code はプラグインを <code>.claude-plugin/plugin.json</code> と <code>skills/&lt;名前&gt;/SKILL.md</code> で読み、プラグインのスキルを <code>/プラグイン:スキル</code> で呼ぶ。<code>--plugin-dir</code> はフォルダのプラグインをそのセッションにだけ載せるオプションで、何度でも使える。だから <code>dz</code> はユーザーの設定ファイルを書き換えず、リポジトリを離れればそのリポジトリのプラグインはついてこない。計測フックは <code>platform</code> プラグインの <code>hooks/hooks.json</code> にある。会社の階層のセキュリティ設定と計測の環境変数は、組織が配布する管理設定で下ろし、ユーザーが変えられないようにする。<code>dz</code> を通さずに起動したエージェントには社内スキルが載らないので、インストールスクリプトが <code>claude</code> を <code>dz agent run claude</code> につなぐシェルのエイリアスを設定する。</p>
+<p>スキルを読む形と起動の方法はエージェントごとに違う。その違いはリポジトリの <code>adapters/</code> が吸収する。アダプター一つは第 5 段階と第 7 段階、つまり「ビューフォルダをそのエージェントの形に仕上げる」と「そのフォルダを載せてエージェントを起動する」を実装する。フックのないエージェントのアダプターは、計測を別の経路で補う（④編）。最初は Claude Code のアダプター一つで始める。</p>
+<p>一つのリポジトリが三つの道でスキルを供給する。<code>dz</code> がノート PC のエージェントとホスティングエージェント（CI、評価ランナー、バックグラウンドエージェント）に載せる道、レジストリがセッション内の検索と画面に答える道、そしてマージのたびにゲートウェイに同期してチャットと Web のエージェントに供給する道だ。逆方向には、利用の計測、評価結果、エージェントが出した改善報告、修正のマージリクエストがスキルの所有者に戻る。</p>
 <div class="diagram">
-<svg viewBox="0 0 720 220" role="img" aria-label="find-skills の流れ。ユーザーの依頼が入ると、エージェントはインストール済みのスキルの中に合うものがないと判断し、find-skills を実行する。find-skills は検索 API に依頼文を送って品質スコア順の候補を五つ受け取り、いちばん合う一つをセッションキャッシュにダウンロードして、その手順どおりに実行する">
+<svg viewBox="0 0 720 262" role="img" aria-label="一つのスキルリポジトリが三つの道でスキルを供給する。一つ目は dz がコンピューターごとに置いた写しからノート PC とホスティングエージェントに載せる道、二つ目は公開時に更新されるレジストリがセッション内の検索と画面に答える道、三つ目はマージのたびにゲートウェイに同期してチャットと Web のエージェントに供給する道で、後続の段階だ。逆方向に、利用の計測、評価結果、改善報告、修正のマージリクエストが所有者に戻ってくる">
+    <text class="d-label" x="360" y="24" text-anchor="middle">リポジトリ一つ、三つの道</text>
+    <rect class="d-box accent" x="20" y="76" width="170" height="92" rx="9"/>
+    <text class="d-label sm" x="105" y="104" text-anchor="middle">スキルリポジトリ</text>
+    <text class="d-sub" x="105" y="124" text-anchor="middle">Git · 版はプラグインごと</text>
+    <text class="d-sub" x="105" y="142" text-anchor="middle">MR ごとに CI で検査</text>
+    <line class="d-edge" x1="190" y1="100" x2="242" y2="67"/><polygon class="d-arrow" points="239,62 250,62 244,71"/>
+    <line class="d-edge" x1="190" y1="122" x2="242" y2="122"/><polygon class="d-arrow" points="242,118 250,122 242,126"/>
+    <line class="d-edge" x1="190" y1="144" x2="242" y2="177"/><polygon class="d-arrow" points="244,173 250,182 239,182"/>
+    <rect class="d-box" x="250" y="40" width="190" height="46" rx="9"/>
+    <text class="d-label sm" x="345" y="60" text-anchor="middle">dz agent run · dz sync</text>
+    <text class="d-sub" x="345" y="76" text-anchor="middle">コンピューターごとの写しから</text>
+    <rect class="d-box" x="250" y="99" width="190" height="46" rx="9"/>
+    <text class="d-label sm" x="345" y="119" text-anchor="middle">レジストリ</text>
+    <text class="d-sub" x="345" y="135" text-anchor="middle">公開時と 6 時間ごとに更新</text>
+    <rect class="d-box soft" x="250" y="158" width="190" height="46" rx="9"/>
+    <text class="d-label sm" x="345" y="178" text-anchor="middle">ゲートウェイ同期</text>
+    <text class="d-sub" x="345" y="194" text-anchor="middle">マージごと · 後続段階</text>
+    <line class="d-edge" x1="440" y1="63" x2="492" y2="63"/><polygon class="d-arrow" points="492,59 500,63 492,67"/>
+    <line class="d-edge" x1="440" y1="122" x2="492" y2="122"/><polygon class="d-arrow" points="492,118 500,122 492,126"/>
+    <line class="d-edge" x1="440" y1="181" x2="492" y2="181"/><polygon class="d-arrow" points="492,177 500,181 492,185"/>
+    <rect class="d-box" x="500" y="40" width="200" height="46" rx="9"/>
+    <text class="d-label sm" x="600" y="60" text-anchor="middle">ノート PC・ホスト型エージェント</text>
+    <text class="d-sub" x="600" y="76" text-anchor="middle">Claude Code、CI、評価ランナー</text>
+    <rect class="d-box" x="500" y="99" width="200" height="46" rx="9"/>
+    <text class="d-label sm" x="600" y="119" text-anchor="middle">セッション内の検索と画面</text>
+    <text class="d-sub" x="600" y="135" text-anchor="middle">find-skills、マーケットプレイス</text>
+    <rect class="d-box soft" x="500" y="158" width="200" height="46" rx="9"/>
+    <text class="d-label sm" x="600" y="178" text-anchor="middle">チャット・Web のエージェント</text>
+    <text class="d-sub" x="600" y="194" text-anchor="middle">アダプターを足すとき</text>
+    <polyline class="d-edge accent dash" points="600,204 600,224 105,224 105,176"/><polygon class="d-arrow accent" points="101,176 105,168 109,176"/>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">所有者に戻るもの：利用の計測 · 評価結果 · 改善報告 · 修正のマージリクエスト</text>
+</svg>
+</div>
+<p>図の一番下のゲートウェイ同期は、最初は作らない。ファイルシステムのないチャット・Web のエージェントをつなぐとき、公開の段階が展開したプラグインをツールゲートウェイ（C-11）に上げ、そのエージェントのアダプターがゲートウェイから読むようにする。そのとき、ゲートウェイにスキルファイルを渡す読み取り API を足す。</p>
+
+
+<h3>find-skills — スキルを探してくれるスキル</h3>
+<p>スキルが数千個になると、合うものを探すこと自体が仕事になる。全部インストールしておくと、説明だけでコンテキストが埋まる。答えはスキルを探すスキルだ。find-skills は品質の良いスキルを探して取得し、進めていた作業の中ですぐ実行する。流れは五歩だ。依頼、find-skills、検索、順位付け（スキルの品質とセッションの文脈で）、返却（取得して同じ作業の中で実行）。検索は MCP サーバーをつながず、<code>dz skill search</code> が呼ぶ検索 API で行う。ツール定義を事前に載せないためだ（④編の Code Mode）。</p>
+<div class="diagram">
+<svg viewBox="0 0 720 220" role="img" aria-label="find-skills の流れ。ユーザーの依頼が入ると、エージェントはインストール済みのスキルに合うものがないと判断して find-skills を実行する。find-skills は検索 API に依頼の文を送って品質スコア順の候補 5 個を受け取り、最も合う一つをセッションのキャッシュにダウンロードして、その手順どおりに実行する">
     <text class="d-label" x="360" y="24" text-anchor="middle">インストールされていないスキルをその場で探して使う</text>
     <rect class="d-box soft" x="20" y="54" width="120" height="60" rx="9"/>
     <text class="d-label sm" x="80" y="80" text-anchor="middle">ユーザーの依頼</text>
@@ -367,7 +529,7 @@ repo     disabled .ai/config.yaml  reason: "このリポジトリは週次報告
     <line class="d-edge" x1="283" y1="84" x2="298" y2="84"/><polygon class="d-arrow" points="296,80 304,84 296,88"/>
     <rect class="d-box" x="306" y="54" width="130" height="60" rx="9"/>
     <text class="d-label sm" x="371" y="80" text-anchor="middle">検索 API</text>
-    <text class="d-sub" x="371" y="100" text-anchor="middle">スコア順の候補 5 個</text>
+    <text class="d-sub" x="371" y="100" text-anchor="middle">品質・文脈順に 5 個</text>
     <line class="d-edge" x1="436" y1="84" x2="451" y2="84"/><polygon class="d-arrow" points="449,80 457,84 449,88"/>
     <rect class="d-box" x="459" y="54" width="110" height="60" rx="9"/>
     <text class="d-label sm" x="514" y="80" text-anchor="middle">ダウンロード</text>
@@ -376,69 +538,74 @@ repo     disabled .ai/config.yaml  reason: "このリポジトリは週次報告
     <rect class="d-box accent" x="592" y="54" width="108" height="60" rx="9"/>
     <text class="d-label sm" x="646" y="80" text-anchor="middle">実行</text>
     <text class="d-sub" x="646" y="100" text-anchor="middle">そのまま続けて</text>
-    <text class="d-sub" x="360" y="148" text-anchor="middle">検索はスクリプト 1 回だ。モデルは候補 5 個の名前・説明・スコアだけを見る</text>
-    <text class="d-sub" x="360" y="170" text-anchor="middle">同じスキルを 3 回以上この方法で使うと、個人の階層に追加するかを尋ねる</text>
+    <text class="d-sub" x="360" y="148" text-anchor="middle">検索はコマンド 1 回だ。モデルは候補 5 個の名前・説明・スコアだけを見る</text>
+    <text class="d-sub" x="360" y="170" text-anchor="middle">同じスキルをこうして 3 回以上使うと、ユーザー階層に足すかを尋ねる</text>
     <text class="d-sub" x="360" y="192" text-anchor="middle">合う候補がなければ、その事実と検索語を記録する — 作るべきスキルの一覧になる</text>
 </svg>
 </div>
-<p>ダウンロードしたスキルはインストール一覧に入れない。find-skills がキャッシュフォルダに展開した SKILL.md をエージェントが読み、その手順に従う。だからどのエージェントでも同じやり方で動き、一度使ったスキルの説明がコンテキストに載り続けることもない。ダウンロードするスクリプトが、<code>skill.invoked</code> イベントを <code>source = find-skills</code> として代わりに送る。</p>
-<p>find-skills の SKILL.md は短い。中心はスクリプト <code>search.py "&lt;依頼&gt;"</code> の 1 行で、呼ばれるとすぐにこのスクリプトが動き、結果を一緒に載せる（④編の「ロード時実行」パターン）。候補を選ぶ基準はスペックに書く。説明が依頼に合っているか、対象モデルに自分のモデルがあるか、スコアがいちばん高いか。</p>
+<p>取得したスキルはインストールの一覧に入れない。<code>dz skill fetch</code> がローカルの写しからそのスキルフォルダを取り出して <code>~/.ai/cache/sessions/&lt;セッション ID&gt;/</code> に展開し、SKILL.md のパスを返す。写しが古くてそのバージョンがなければ、その場で Git サーバーから取得する。エージェントはそのファイルを読んで手順に従う。だからどのエージェントでも同じやり方で動き、一度使ったスキルの説明がコンテキストに載り続けることもない。<code>dz skill fetch</code> が <code>skill.invoked</code> イベントを <code>source = find-skills</code> として代わりに書く。キャッシュはセッションが終わると消す。</p>
+<p>find-skills の SKILL.md は短い。要は <code>dz skill search "&lt;依頼&gt;"</code> の一行で、呼ばれるとすぐにこのコマンドが動き、結果を一緒に載せる（④編の「ロード時実行」パターン）。候補を選ぶ基準はスペックに書く。説明が依頼に合っているか、対象モデルに自分のモデルがあるか、スコアが最も高いか。</p>
 
 <h3>品質スコア</h3>
-<p>Uber は評価結果と実行回数から、すべてのスキルの品質スコアをあらかじめ計算しておく。find-skills がその都度計算せず、順位だけを読めるようにするためだ。具体的な式は公開されていないので、以下はこのウィキの提案だ。</p>
-<pre><code>quality = 100 × ( 0.35 × eval          # 直近の評価通過率（0〜1）。評価がなければ 0.3
-                + 0.20 × trajectory    # 軌跡スコアの平均（0〜1）。なければ 0.3
-                + 0.20 × retention     # 2 週連続で使った利用者の割合（0〜1）
-                + 0.15 × usage         # log10(直近 30 日の利用者数) / 3、上限 1
+<p>品質スコアは、評価結果と実行回数からスキルに付けるスコアだ。あらかじめ計算しておく。find-skills がその都度計算せず、順位を読むだけで済むようにするためだ。式と重みはこのウィキの提案だ。</p>
+<pre><code>quality = 100 × ( 0.35 × eval          # 直近の夜間評価の通過率（0〜1）
+                + 0.20 × trajectory    # 軌跡スコアの平均（0〜1）。replay ケースがなければ 0.3
+                + 0.20 × retention     # 28 日のうち 3 日以上使ったユーザーの割合（0〜1）
+                + 0.15 × usage         # log10(直近 30 日のユーザー数) / 3、上限 1
                 + 0.10 × (1 − error) ) # 直近 30 日のエラー率
         − 15 × stale                   # 対象モデルが現在の既定モデルと合わなければ 1
         − 10 × open_papercuts_ratio    # 未処理の改善報告 / 直近 30 日の呼び出し、上限 1
 # 結果は 0〜100 に切り詰める</code></pre>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>設計上の選択</th><th>理由</th></tr></thead>
+    <thead><tr><th>設計の選択</th><th>理由</th></tr></thead>
     <tbody>
-    <tr><td>評価の比重がいちばん大きい</td><td>よく使われるからといって良いスキルとは限らない。測定された正確さが先だ</td></tr>
-    <tr><td>利用者数に対数をかける</td><td>全社向けのスキルがチームのスキルを順位から押し出さないようにする</td></tr>
-    <tr><td>評価がなければ 0.3</td><td>0 にすると新しいスキルがいつまでも表示されない。低く始め、評価を付ければ上がる</td></tr>
-    <tr><td>夜間バッチで計算</td><td>検索時の遅延とコストをなくす。スコアの内訳も一緒に保存し、画面でなぜそのスコアなのかを見せる</td></tr>
-    <tr><td>重みは設定ファイル</td><td>運用しながら調整する。変えるときは上位 50 個の順位の変化を先に見る</td></tr>
+    <tr><td>評価の比重が最も大きい</td><td>よく使われるから良いスキルだとは限らない。測った正確さが先だ</td></tr>
+    <tr><td>ユーザー数に対数をかける</td><td>全社のスキルがチームのスキルを順位から押し出さないようにする</td></tr>
+    <tr><td>replay ケースがなければ軌跡は 0.3</td><td>新しいスキルにはまだ実際の依頼がない。0 にすると順位でずっと押し負ける。低く始め、実際の依頼をケースとして付ければ上がる</td></tr>
+    <tr><td>6 時間ごとに事前計算</td><td>検索時点の遅延とコストをなくす。スコアの構成要素を一緒に保存し、なぜそのスコアなのかを画面で見せる</td></tr>
+    <tr><td>重みは設定ファイル</td><td>運用しながら調整する。変えるときは、上位 50 個の順位の変化を先に見る</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>推薦 — 同僚は使っているのに自分は使っていないスキル</h3>
-<p>Uber は find-skills を社内のコンテキストグラフにつなぎ、「同僚たちは使っているのに自分は使っていないスキルを教えて」のような質問に答える。必要な資料は二つだ。誰が誰の同僚か（組織図の同じチーム、同じリポジトリの最近のコントリビューター）、そして誰がどのスキルを使っているか（計測の匿名の利用者識別子）。<code>GET /recommend</code> は、同僚の集合が直近 30 日に使ったスキルから自分が使ったスキルを除き、同僚の中での利用割合と品質スコアの積で並べて五つを返す。個人ごとの利用履歴は本人にしか見えず、推薦の理由は「チームの 60% が利用」のように集計でだけ表示する。</p>
+<h3>推薦 — 同僚は使っていて自分は使っていないスキル</h3>
+<p>誰でも「同僚が使っていて自分は使っていないスキルを教えて」と尋ねられるようにする。必要な資料は二つだ。誰が誰の同僚か（組織図の同じチーム、同じリポジトリの最近の貢献者）、そして誰がどのスキルを使っているか（計測の匿名ユーザー識別子）。<code>GET /recommend</code> は、同僚の集合が直近 30 日に使ったスキルから自分が使ったスキルを引き、同僚のうちの利用割合と品質スコアの積で並べて 5 個を返す。個人別の利用履歴は本人にしか見えず、推薦の理由は「チームの 60% が利用」のように集計でだけ表示する。</p>
+<p>ここから二つのものが育つ。ユーザーが尋ねる前に使うべきスキルを知らせる推薦と、何でも一か所に尋ねれば合うエージェントとスキル、コンテキストへ送ってくれる作業ルーターだ。<code>GET /recommend</code> が前者の出発点で、ルーターは後続の課題とする。</p>
 
 <h3>マーケットプレイスの画面</h3>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>画面</th><th>見せるもの</th></tr></thead>
     <tbody>
-    <tr><td>一覧</td><td>検索ボックス、分野・ティア・対象モデルのフィルター、品質スコア順のカード（名前、説明、スコア、直近 30 日の利用者、ティア）</td></tr>
-    <tr><td>詳細</td><td>説明、スペックの要約（発動条件、禁止動作）、スコアの内訳、指標 12 種の推移、評価の通過率、バージョン履歴と承認者、インストールコマンド</td></tr>
+    <tr><td>一覧</td><td>検索欄、分野・ティア・対象モデルのフィルター、品質スコア順のカード（名前、説明、スコア、直近 30 日のユーザー、ティア）</td></tr>
+    <tr><td>詳細（スキルページ）</td><td>②編のスキルページと同じ画面だ。タイル六つ、説明、スペックの要約（発動条件、禁止動作）、スコアの内訳、指標 12 種の推移、評価の通過率とモデルカード、バージョンの履歴と承認者、インストールコマンド。所有者には、ワークフローと改善報告のまとまり、昇格ボタンも見える</td></tr>
     <tr><td>自分のスキル</td><td>自分が所有するスキルの指標、届いた改善報告、基準未達の警告</td></tr>
-    <tr><td>自分の設定</td><td>六つの階層の統合結果、常に載るトークン数、推薦</td></tr>
-    <tr><td>空振りした検索の一覧</td><td>find-skills が候補を見つけられなかった依頼の集計。作るスキルの候補</td></tr>
+    <tr><td>自分の設定</td><td>自分の直近の <code>config.sync</code> から来た統合結果（階層を含む）、常に載るトークン数、推薦</td></tr>
+    <tr><td>空振りした検索の一覧</td><td>find-skills が候補を見つけられなかった依頼の集計。作るべきスキルの候補</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>セキュリティと権限</h3>
 <ul>
-    <li><strong>スキルはエージェントの権限で動く。</strong> スキルが社内システムに届く道は、ツールゲートウェイ（<a href="/p/ja/asp-evals/">④編</a>）一つに絞る。スクリプトが認証情報を直接扱えないようにする（②編のスクリプトの契約）。</li>
-    <li><strong>書き込み動作はスペックに書く。</strong> スペックの「禁止」欄が空か、書き込み動作のあるスキルは、Core 以上に昇格するときにプラットフォームチームが別に見る。</li>
-    <li><strong>公開トークンは CI だけが持つ。</strong> 人はレジストリに直接書き込めない。すべてのバージョンにコミットと承認者が残る。</li>
-    <li><strong>プロジェクトの設定が危険な機能を有効にできないようにする。</strong> リポジトリの階層はスキルを追加できるが、権限モードやゲートウェイの迂回は変えられない。他人のリポジトリを取得しただけで、自分のエージェントの権限が広がってはならない。</li>
+    <li><strong>スキルはエージェントの権限で動く。</strong>スキルが社内システムに届く経路は、ツールゲートウェイ（<a href="/p/ja/asp-evals/">④編</a>）一つに絞る。スクリプトが認証情報を直接扱えないようにする（②編のスクリプトの契約）。</li>
+    <li><strong>書き込み動作はスペックに書く。</strong>スペックの「禁止」欄が空か、書き込み動作のあるスキルは、Core 以上へ昇格するときにプラットフォームチームが別途見る。</li>
+    <li><strong>公開トークンは CI だけが持つ。</strong>人はバージョンと評価結果をレジストリに直接書けない。人が書くのは改善報告とまとまりの昇格だけだ。すべてのバージョンにコミットと承認者が残る。</li>
+    <li><strong>プロジェクトの設定で危険な機能をオンにできないようにする。</strong>リポジトリの階層はスキルを足せるが、権限モードやゲートウェイの迂回は変えられない。他人のリポジトリを取得したからといって、自分のエージェントの権限が広がってはならない。</li>
+    <li><strong>スキルがツールサーバーを持ち込めないようにする。</strong>スキルやプラグインの中の <code>.mcp.json</code>（ツールサーバーをインストールするファイル）はリント P-05 で止め、ツールはゲートウェイを通してだけ呼ぶ。</li>
+    <li><strong>フックを載せるプラグインは一つだけだ。</strong>Claude Code のプラグインはフックも載せられる。フックはセッションのすべてのツール呼び出しに割り込めるので、Always-on の <code>platform</code> プラグインだけに載せることを許し、ほかは公開パイプラインのセキュリティ段階が止める。管理設定がかけるフック（④編の <code>PreSkillShellCommand</code>）は、プラットフォームチームが直接下ろす別の経路だ。</li>
 </ul>
 
 <h3>事実確認ノート</h3>
-<p class="scn-sub">三つのティア（Domain · Core · Always-on）と上に行くほど期待水準が上がる点、Always-on の約 100 個と新入社員の初回実行、Domain の「分野が指定したレビュアー、同僚 1 人の承認と CI、中央での待ちなし」と Core のプラットフォームチームによるレビュー、クリーン環境で表に出た「作成者のノートパソコンが前提」という問題、find-skills と品質スコア（評価と実行回数）、六つの階層の統合と「下の階層は上の階層のスキルを黙って取り除けない」こと、一度のインストールで複数のエージェントに適用される点は、Uber Engineering ブログ <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> を引用した公開の解説複数で確認した（執筆時点で原文は直接開けなかった）。設定ツールの名前 aifx も同じ資料に出てくる。コンテキストグラフによる推薦は要約資料でのみ確認した。<strong>ティア別の基準の数値、リポジトリの配置、パイプラインの五段階と目標時間、クリーンコンテナの仕様、バージョン規則、データモデルと API、統合規則 R1〜R6、階層別のファイルの場所と同期の六つの段階、検索順位の式、品質スコアの式と重み、推薦の計算、画面構成は、すべてこのウィキの提案だ。</strong> 画面試案のスキル名と数字は説明用の例だ。</p>
+<p class="scn-sub">この編が参考にした記事は Uber Engineering ブログの <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a>（2026 年 11 月 23 日）で、本文と図を 2026 年 12 月 2 日（KST）に直接読んだ。本文の数値のうち、ティア別の規模（プラグイン 8 個と約 100 個、150 個以上のプラグインに 700 個近く、120 以上の分野に 4,600 個以上）がその記事のものだ。設計でその記事に従ったのは、Git リポジトリ一か所、三つのティアと卒業、分野のレビュアー指定と同僚 1 人の承認、Core のプラットフォームチームによるレビュー、プラグインという単位とプラグインごとのバージョン、コマンドラインツール一つとそれが与える四つのもの、六つの階層と「後ろの階層は足すだけ」、ペルソナ、コンピューターごとに置くリポジトリの写し、三つの道による供給、find-skills の流れと順位の二つの基準（品質と文脈）、同僚に基づく推薦、<code>.mcp.json</code> のブロックだ。</p>
+<p class="scn-sub">原文とあえて違えたところがある。原文の図では Domain の公開はメタデータの検査と承認 1 回で描かれ、評価がマージの条件かどうかは書かれていない。この提案はそのあいだにセキュリティ検査とクリーン評価を入れた。品質スコアをあらかじめ計算しておくことと、その式もこの提案のものだ。最初の版は原文を開けないまま書き、今回、統合ルール、バージョンの単位、配布の方式、ツールの呼び出しを原文に合わせた。</p>
+<p class="scn-sub">Claude Code に関する記述（プラグインの <code>.claude-plugin/plugin.json</code> と <code>skills/</code> の構造、<code>/プラグイン:スキル</code> という名前、プラグインがフックを載せられる点、<code>--plugin-dir</code> を何度でも使える点、<code>--mcp-config</code>）は、2026 年 12 月 2 日に Anthropic の Claude Code 公式ドキュメントで確認した。<strong>ティア別の基準の数値と開始時の例外、リポジトリのフォルダ名と OWNERS.yaml、パイプラインの五段階と目標時間、クリーンコンテナの仕様、バージョンを上げる規則と rollouts・aliases のファイル、データモデルと API、<code>dz</code> のコマンドと七つの段階、ビューフォルダ、階層別のファイルの場所、統合ルール R1〜R6、検索順位の式、品質スコアの式と重み、推薦の計算、画面構成は、すべてこのウィキの提案だ。</strong> 画面試案のスキル名と数字は説明用の例だ。</p>
 </article>
-<p class="pr-meta"><span class="pr-k">分類</span> Douzone · dev.Center · Proposal · AIスキルプラットフォーム &middot; <span class="pr-k">作成日</span> 2026-11-30 &middot; <span class="pr-k">更新日</span> 2026-12-01</p>
+<p class="pr-meta"><span class="pr-k">分類</span> Douzone · dev.Center · Proposal · AIスキルプラットフォーム &middot; <span class="pr-k">作成日</span> 2026-11-30 &middot; <span class="pr-k">更新日</span> 2026-12-02</p>
 
 <nav class="pr-rel"><h2>関連文書</h2>
-<ul><li><a href="/p/ja/asp-overview/">AIスキルプラットフォーム提案 ① — Uber の事例分析と全体設計</a></li><li><a href="/p/ja/asp-authoring/">AIスキルプラットフォーム提案 ② — スキル作成標準：スペック優先、フォルダ構成、リンター</a></li><li><a href="/p/ja/asp-evals/">AIスキルプラットフォーム提案 ④ — 評価・観測・コスト：測って直す循環</a></li></ul>
+<ul><li><a href="/p/ja/asp-overview/">AIスキルプラットフォーム提案 ① — 全体設計とロードマップ</a></li><li><a href="/p/ja/asp-authoring/">AIスキルプラットフォーム提案 ② — スキル作成標準：スペック優先、フォルダ構成、リンター</a></li><li><a href="/p/ja/asp-evals/">AIスキルプラットフォーム提案 ④ — 評価・観測・コスト：測って直す循環</a></li></ul>
 </nav>
 </body>
 </html>

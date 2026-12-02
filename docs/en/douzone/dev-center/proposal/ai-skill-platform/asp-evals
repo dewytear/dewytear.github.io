@@ -2,87 +2,102 @@
 
 <h3>Summary in three lines</h3>
 <ul>
-    <li><strong>Telemetry</strong> tells you whether a skill is actually used, what it costs and where it goes wrong. The agent's hooks emit events, and the 12 metrics are computed for every skill each day.</li>
-    <li><strong>Evals</strong> tell you whether a skill does its job correctly. Only 5% of cases have a fixed answer. 80% rerun real requests and check "did it use the right skill and tools in the right order". An ablation experiment, which runs the same request with the skill removed, answers "is this skill really needed".</li>
-    <li>Most of the cost comes from <strong>what gets loaded into the context</strong>. Do not preload tool descriptions, hand waiting and heavy work to a cheap model, and always measure again after a fix.</li>
+    <li>Whether a skill is actually used, what it costs and where it goes wrong is known from <strong>telemetry</strong>. The agent's hooks emit events, and the 12 metrics are recomputed for every skill every three hours.</li>
+    <li>Whether a skill does its job correctly is known from <strong>evals</strong>. Only 5% of cases have a fixed correct answer. 80% replay real requests and check "did it use the right skills and tools in the right order". An ablation experiment, which runs the same requests with the skill removed, answers "is this skill really needed".</li>
+    <li>Most of the cost comes from <strong>what is loaded into the context</strong>. Tool descriptions are not preloaded, waiting work and heavy work go to a cheaper model, and every fix is measured again.</li>
 </ul>
-<p>This document covers components C-09 to C-12 and traceability table items U-13 to U-22 and U-33 to U-42 from <a href="#!asp-overview">Part ①</a>. The standard for writing skills is in <a href="#!asp-authoring">Part ②</a>, and registration and distribution are in <a href="#!asp-marketplace">Part ③</a>.</p>
+<p>This document covers components C-09 to C-12 of <a href="#!asp-overview">Part ①</a> and traceability table rows U-17 to U-18, U-25 to U-30 and U-32 to U-46. The standard for writing skills is in <a href="#!asp-authoring">Part ②</a>, registration and distribution are in <a href="#!asp-marketplace">Part ③</a>.</p>
 
 <h3>Telemetry — from hooks to metrics</h3>
-<p>Uber emits OpenTelemetry events from the agent's hooks (commands the agent runs automatically at specific points). OpenTelemetry is an open standard for collecting a program's activity records in a common format. Each event carries the skill name and version, and whether the agent selected the skill or the user invoked it directly with a command.</p>
+<p>Usage statistics are collected with OpenTelemetry inside the agent's hooks. A hook is a command the agent runs automatically at a given point, and OpenTelemetry is an open standard for collecting a program's activity records in a standard format. Hooks send events such as session start or tool call, recording skill usage and its context. When the tool is a skill, the event carries the skill, its version, and whether the agent picked it or the user typed the command. Events carry no prompt text and no file contents. After aggregation, events feed the usage dashboard, the search ranking and the skill pages.</p>
+<p>Hooks run at session start, on every tool call and at session end. Sending happens in the background, so a failure does not block the session. Aggregation runs every three hours. Each agent may get its usage data a different way. An agent with hooks sends events from its hooks. For an agent without hooks, usage is inferred from records of SKILL.md being read or from execution traces. An agent without hooks is not dropped; it is counted another way.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 230" role="img" aria-label="The telemetry flow. The agent's hooks emit session, skill and tool events. The collector receives them, filters out personally identifying information and writes them to the analytics DB. A nightly batch computes the 12 metrics and the quality score per skill, and the results go to the marketplace screens, alerts to skill authors and the weekly cost analysis">
-    <text class="d-label" x="360" y="24" text-anchor="middle">Agent hooks → collector → analytics DB → metrics</text>
+<svg viewBox="0 0 720 230" role="img" aria-label="Telemetry flow. The agent's hooks emit session, skill and tool events; the collector receives them, filters out personally identifying information and writes them to the analytics DB. An aggregation every three hours computes the 12 metrics per skill and one every six hours computes the quality score; results go to the marketplace screens, alerts to skill authors and the weekly cost analysis">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Agent hook → collector → analytics DB → metrics</text>
     <rect class="d-box soft" x="20" y="52" width="140" height="66" rx="9"/>
-    <text class="d-label sm" x="90" y="78" text-anchor="middle">Agent hooks</text>
-    <text class="d-sub" x="90" y="98" text-anchor="middle">session · skill · tool</text>
+    <text class="d-label sm" x="90" y="78" text-anchor="middle">Agent hook</text>
+    <text class="d-sub" x="90" y="98" text-anchor="middle">Session·skill·tool</text>
     <line class="d-edge" x1="160" y1="85" x2="182" y2="85"/><polygon class="d-arrow" points="180,81 188,85 180,89"/>
     <rect class="d-box" x="190" y="52" width="150" height="66" rx="9"/>
     <text class="d-label sm" x="265" y="78" text-anchor="middle">Collector</text>
-    <text class="d-sub" x="265" y="98" text-anchor="middle">pseudonymize · filter</text>
+    <text class="d-sub" x="265" y="98" text-anchor="middle">Pseudonymize · filter</text>
     <line class="d-edge" x1="340" y1="85" x2="362" y2="85"/><polygon class="d-arrow" points="360,81 368,85 360,89"/>
     <rect class="d-box" x="370" y="52" width="140" height="66" rx="9"/>
     <text class="d-label sm" x="440" y="78" text-anchor="middle">Analytics DB</text>
-    <text class="d-sub" x="440" y="98" text-anchor="middle">raw events, 90 days</text>
+    <text class="d-sub" x="440" y="98" text-anchor="middle">Raw events, 90 days</text>
     <line class="d-edge" x1="510" y1="85" x2="532" y2="85"/><polygon class="d-arrow" points="530,81 538,85 530,89"/>
     <rect class="d-box accent" x="540" y="52" width="160" height="66" rx="9"/>
-    <text class="d-label sm" x="620" y="78" text-anchor="middle">Nightly batch</text>
+    <text class="d-label sm" x="620" y="78" text-anchor="middle">3-hour aggregation</text>
     <text class="d-sub" x="620" y="98" text-anchor="middle">12 metrics · quality score</text>
     <line class="d-edge" x1="620" y1="118" x2="620" y2="142"/><polygon class="d-arrow" points="616,140 620,148 624,140"/>
     <rect class="d-box soft" x="20" y="150" width="210" height="50" rx="9"/>
     <text class="d-label sm" x="125" y="172" text-anchor="middle">Marketplace screens</text>
-    <text class="d-sub" x="125" y="190" text-anchor="middle">metrics and rank on skill page</text>
+    <text class="d-sub" x="125" y="190" text-anchor="middle">Metrics and rank on skill page</text>
     <rect class="d-box soft" x="255" y="150" width="210" height="50" rx="9"/>
     <text class="d-label sm" x="360" y="172" text-anchor="middle">Author alerts</text>
-    <text class="d-sub" x="360" y="190" text-anchor="middle">below threshold · error spike</text>
+    <text class="d-sub" x="360" y="190" text-anchor="middle">Below bar · error-rate spike</text>
     <rect class="d-box soft" x="490" y="150" width="210" height="50" rx="9"/>
     <text class="d-label sm" x="595" y="172" text-anchor="middle">Weekly cost analysis</text>
     <text class="d-sub" x="595" y="190" text-anchor="middle">20 most expensive sessions</text>
-    <text class="d-sub" x="360" y="222" text-anchor="middle">Prompt bodies and tool results are not collected by default</text>
+    <text class="d-sub" x="360" y="222" text-anchor="middle">Prompt text and tool results are not collected by default</text>
 </svg>
 </div>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Event</th><th>When</th><th>Main attributes</th></tr></thead>
     <tbody>
-    <tr><td><code>session.start</code> / <code>session.end</code></td><td>Session start and end</td><td>session_id, user_hash, team, repo_hash, agent, model, number of installed skills, always-loaded token count / total input, output and cache tokens, cost, turn count, duration</td></tr>
-    <tr><td><code>skill.invoked</code></td><td>When a skill body is loaded into the context</td><td>skill, version, variant, tier, <code>selected_by</code>(agent | user), <code>source</code>(installed | find-skills), turn_index</td></tr>
-    <tr><td><code>skill.completed</code></td><td>When the skill span closes (defined below)</td><td>skill, version, outcome(ok | error | abandoned), duration, tokens and cost of the span, tool call count, tool error count</td></tr>
-    <tr><td><code>tool.call</code></td><td>On every tool call</td><td>tool, first word of the command (arguments are dropped), exit_code, duration, result size (tokens), owning skill</td></tr>
-    <tr><td><code>subagent.run</code></td><td>Subagent run</td><td>model, tokens, cost, size of the summary returned to the parent, owning skill</td></tr>
-    <tr><td><code>find.search</code></td><td>find-skills search</td><td>number of candidates, skill chosen, whether there were no candidates (only the hash and length of the query)</td></tr>
-    <tr><td><code>config.sync</code></td><td>When <code>aicfg sync</code> runs</td><td>list of installed skills (name@version), disabled skills with their layer and reason</td></tr>
-    <tr><td><code>papercut.filed</code></td><td>Papercut report filed</td><td>skill, report_id</td></tr>
+    <tr><td><code>session.start</code> / <code>session.end</code></td><td>Session start and end</td><td>Start: <code>repo.hash</code>, number of loaded plugins and skills, always-loaded token count. End: total input, output and cache tokens, <code>cost_usd</code>, number of turns, duration</td></tr>
+    <tr><td><code>skill.invoked</code></td><td>When a skill body is loaded into the context</td><td><code>skill.name</code> (<code>plugin:skill</code>), <code>plugin.name</code>, <code>plugin.version</code>, <code>skill.variant</code>, <code>skill.tier</code>, <code>selected_by</code> (agent | user), <code>source</code> (installed | find-skills), <code>turn.index</code></td></tr>
+    <tr><td><code>skill.completed</code></td><td>When a skill span closes (defined below)</td><td><code>skill.name</code>, <code>plugin.version</code>, <code>outcome</code> (ok | error | abandoned), duration, tokens and <code>cost_usd</code> of the span, tool call count, tool error count, retry count, whether a papercut report was filed</td></tr>
+    <tr><td><code>api.request</code></td><td>Every model API request</td><td><code>cost_usd</code>, input, output and cache tokens, <code>skill.name</code> (the skill active at the time), <code>query_source</code> (main session | subagent)</td></tr>
+    <tr><td><code>tool.call</code></td><td>Every tool call by the agent</td><td><code>tool</code>, first word of the command (arguments dropped), <code>exit_code</code>, duration, result size (tokens), <code>skill.name</code></td></tr>
+    <tr><td><code>mcp.call</code></td><td>Every <code>dz mcp call</code>, including calls made inside scripts</td><td><code>server</code>, <code>tool</code>, <code>exit_code</code>, result size (bytes), <code>skill.name</code>. Argument values are not included</td></tr>
+    <tr><td><code>subagent.run</code></td><td>Subagent run</td><td><code>model.family</code>, tokens, <code>cost_usd</code>, size of the summary returned to the parent, <code>skill.name</code></td></tr>
+    <tr><td><code>find.search</code></td><td>find-skills search</td><td>Number of candidates, whether there were none, length of the query (the sentence itself is not included)</td></tr>
+    <tr><td><code>config.sync</code></td><td>When <code>dz agent run</code> or <code>dz sync</code> runs</td><td>Plugins (<code>plugin@version</code>) and skill list from the merge result, the layer each came from, variant</td></tr>
+    <tr><td><code>plugin.add</code> / <code>plugin.remove</code></td><td>When <code>dz plugin add·remove</code> or <code>dz skill add·remove</code> runs</td><td><code>plugin.name</code>, <code>skill.name</code> (for a single skill), <code>layer</code>. This is the source of the install metrics</td></tr>
+    <tr><td><code>papercut.filed</code></td><td>Papercut report captured</td><td><code>ref</code>, <code>report.id</code></td></tr>
     </tbody>
 </table>
 </div>
-<p>For Claude Code, each event is captured at the places below. For other agents, the adapter (Part ③) emits the same events in that agent's own way.</p>
+<p>Every event carries common attributes: <code>session.id</code>, <code>user.hash</code>, <code>team</code>, <code>agent</code>, <code>model.family</code>. The dotted names in this table and the example below are the canonical attribute names; registry column names replace the dots with underscores.</p>
+<p>With Claude Code, most of these events need not be built. Claude Code's built-in OpenTelemetry export already emits events for skill invocations, tool results and the cost of every API request, and the cost carries the name of the skill active at the time. Hooks add only what the built-in events lack. For other agents, the adapter (Part ③) emits the same events in that agent's own way.</p>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>Event</th><th>Where Claude Code captures it</th><th>Notes</th></tr></thead>
+    <thead><tr><th>Event</th><th>Where it comes from in Claude Code</th><th>Notes</th></tr></thead>
     <tbody>
-    <tr><td><code>session.start</code>, <code>config.sync</code></td><td><code>SessionStart</code> hook</td><td><code>aicfg sync</code> also runs here</td></tr>
-    <tr><td><code>skill.invoked</code> (agent)</td><td><code>PreToolUse</code> hook, target tool <code>Skill</code></td><td>The agent selected and invoked the skill itself</td></tr>
-    <tr><td><code>skill.invoked</code> (user)</td><td><code>UserPromptExpansion</code> hook</td><td>The user typed <code>/skill-name</code> directly. This path does not go through <code>PreToolUse</code>, so it has to be captured separately</td></tr>
-    <tr><td><code>tool.call</code></td><td><code>PostToolUse</code> and <code>PostToolUseFailure</code> hooks</td><td>Failures arrive through a separate hook</td></tr>
-    <tr><td><code>subagent.run</code></td><td><code>SubagentStop</code> hook</td><td></td></tr>
-    <tr><td><code>skill.completed</code></td><td><code>Stop</code> hook, or the next <code>skill.invoked</code></td><td>The collector does the calculation that closes the span</td></tr>
-    <tr><td><code>session.end</code></td><td><code>SessionEnd</code> hook</td><td>This hook is given little time. Sending is handed off to the background</td></tr>
-    <tr><td>Tokens and cost</td><td>Built-in OpenTelemetry export (<code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>)</td><td>Prompt bodies are redacted by default when exported</td></tr>
+    <tr><td><code>skill.invoked</code></td><td>Built-in event <code>claude_code.skill_activated</code></td><td>If <code>invocation_trigger</code> is <code>claude-proactive</code> the agent picked it; if <code>user-slash</code> the user typed the command. For a skill from a plugin, <code>plugin.name</code> comes with it. The version comes from <code>plugin.version</code> in the built-in event <code>claude_code.plugin_loaded</code>, emitted once per plugin at session start, which the collector joins on the session ID. Variant and tier come from <code>config.sync</code></td></tr>
+    <tr><td><code>api.request</code></td><td>Built-in event <code>claude_code.api_request</code></td><td>Each request carries <code>cost_usd</code>, input, output and cache tokens, and the <code>skill.name</code> of the active skill</td></tr>
+    <tr><td><code>tool.call</code></td><td>Built-in event <code>claude_code.tool_result</code></td><td>The collector keeps only the first word of the command and drops the arguments</td></tr>
+    <tr><td><code>session.start</code></td><td><code>SessionStart</code> hook</td><td>The hook input has no list of loaded plugins. The list comes from <code>config.sync</code> below and from <code>plugin_loaded</code></td></tr>
+    <tr><td><code>config.sync</code>, <code>plugin.add</code>, <code>plugin.remove</code></td><td>Written by <code>dz</code> directly</td><td>Not a hook. <code>dz agent run</code> writes the contents of the lock file as an event just before it launches the agent</td></tr>
+    <tr><td><code>subagent.run</code></td><td><code>SubagentStop</code> hook + <code>query_source</code> of <code>api_request</code></td><td>Separates the cost of worker delegation from the main session</td></tr>
+    <tr><td><code>skill.completed</code></td><td><code>Stop</code> hook, or the next skill invocation</td><td>The collector does the calculation that closes the span</td></tr>
+    <tr><td><code>session.end</code></td><td><code>SessionEnd</code> hook</td><td>This hook gets little time. Sending is handed to the background</td></tr>
+    <tr><td><code>mcp.call</code>, <code>find.search</code>, <code>papercut.filed</code></td><td>Written directly by <code>dz mcp call</code>, <code>dz skill search</code>, <code>dz papercut file</code></td><td><code>dz skill fetch</code> also writes <code>skill.invoked</code> (source = find-skills) for skills fetched through find-skills</td></tr>
     </tbody>
 </table>
 </div>
+<pre><code># Telemetry settings the company layer pushes down as managed settings (Claude Code)
+CLAUDE_CODE_ENABLE_TELEMETRY=1
+OTEL_LOGS_EXPORTER=otlp
+OTEL_METRICS_EXPORTER=otlp
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.dev-center.example/   # internal collector
+OTEL_LOG_TOOL_DETAILS=1        # include real skill and plugin names; the collector drops tool arguments
+# OTEL_LOG_USER_PROMPTS stays off. Prompt text goes out redacted</code></pre>
+<p>Hook-side events go through one command. Every hook calls <code>dz hook &lt;event&gt;</code>. In Claude Code, the Always-on <code>platform</code> plugin carries the hook definitions (<code>hooks/hooks.json</code>). This is the only plugin allowed to carry hooks (security section of Part ③). The command turns the hook JSON it receives on standard input into one event line, writes it to <code>~/.ai/state/events.jsonl</code> and exits at once. Sending is done by a background sender that <code>dz agent run</code> launches alongside. Every 30 seconds it reads the file and sends to the collector; if the collector is unreachable it drops the data, and it exits when the session ends. The session ID arrives with the <code>SessionStart</code> hook. <code>dz hook session-start</code> writes the hook input's <code>session_id</code> as <code>DZ_SESSION_ID</code> into <code>CLAUDE_ENV_FILE</code> (a file through which this hook passes environment variables to later shell commands), so other <code>dz</code> commands running in the same session's shell use the same ID for their events and the session cache. A hook must never make the agent wait or stop.</p>
 <pre><code>{
   "name": "skill.invoked",
   "time": "2027-03-04T01:12:09Z",
   "attributes": {
     "session.id": "s_8f2c…",
-    "user.hash": "u_41ab…",          // employee ID, one-way hashed in the collector
+    "user.hash": "u_41ab…",          // pseudonymous ID from the SSO token
     "team": "accounting-dev",
     "agent": "claude-code",
     "model.family": "sonnet",
-    "skill.name": "accounting/closing-open-items",
-    "skill.version": "1.3.2",
+    "skill.name": "accounting:closing-open-items",
+    "plugin.name": "accounting",
+    "plugin.version": "1.3.2",
     "skill.variant": "default",
     "skill.tier": "domain",
     "selected_by": "agent",
@@ -94,108 +109,156 @@
 <table>
     <thead><tr><th>Privacy and security principle</th><th>Implementation</th></tr></thead>
     <tbody>
-    <tr><td>Bodies are not collected</td><td>Prompts, responses, tool arguments and tool results are not put into events. Only their size and kind are kept. In Claude Code's built-in export, body logging is also an option that has to be turned on separately, and this proposal does not turn it on</td></tr>
-    <tr><td>People are pseudonymized</td><td>The employee ID is hashed in the collector. Metric screens hide figures for groups of fewer than 5 people</td></tr>
-    <tr><td>Replay samples for evals are consent-based</td><td>To use real requests as eval cases (the 80% below), collection is turned on per team, and secrets and personal data are redacted before storage. A case enters the repository only after the author has checked it</td></tr>
-    <tr><td>Retention period</td><td>Raw events for 90 days, daily aggregates for 2 years</td></tr>
-    <tr><td>Purpose limitation</td><td>Used only for improving skills and managing cost. The operating policy states that the data is not used to evaluate individuals</td></tr>
+    <tr><td>No content is collected</td><td>Prompts, responses, tool arguments and results are not put into events. Only size and type are kept. In Claude Code's built-in export, content logging is also an option that must be turned on separately, and this proposal leaves it off</td></tr>
+    <tr><td>People are pseudonymized</td><td>Employee IDs are not put into events. <code>dz</code> and the collector both use the pseudonymous ID that SSO puts into the token (<code>user.hash</code>, a one-way hash of the employee ID). Only the SSO side can link a pseudonym back to a person. Metric screens hide figures for groups of fewer than 5 people</td></tr>
+    <tr><td>Replay samples for evals are consent-based</td><td>To use real requests as eval cases (the 80% below), collection is turned on per team, and secrets and personal data are masked before storage. A case goes into the repository only after the author has checked it</td></tr>
+    <tr><td>Retention</td><td>Raw events 90 days, daily aggregates 2 years</td></tr>
+    <tr><td>Aggregation cycle</td><td>Every three hours. Metrics on a skill page are at most three hours old; the quality score and search ranking are recomputed every six hours (Part ③), so they lag one step further</td></tr>
+    <tr><td>Search queries</td><td>find-skills queries must go to the search API. Events keep only the length. The registry keeps only queries that found no candidate, for 30 days after masking secrets and personal data, and uses them to group the topics of "empty searches"; no user identifier is attached. This is the one exception to the rule of not collecting content</td></tr>
+    <tr><td>Purpose limit</td><td>Used only for skill improvement and cost management. The operating rules state that it is not used to evaluate individuals</td></tr>
     </tbody>
 </table>
 </div>
 
 <h3>The 12 metrics</h3>
-<p>Uber computes 12 metrics for every skill and shows them in Skill Workshop. The names found by searching are usage, retention, reach, co-use, cost, context, latency, errors, tools, versions, agent and installs. The names are used as Uber has them, and this proposal sets the formulas as follows.</p>
+<p>From these events, twelve metrics are computed for each skill, and authors see them on the skill page in Skill Workshop. The second and third columns of the table say what each metric counts and what it is used for; the fourth gives the calculation.</p>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>#</th><th>Metric</th><th>Calculation</th><th>What it tells you</th></tr></thead>
+    <thead><tr><th>Metric</th><th>What it counts</th><th>Use</th><th>Calculation</th></tr></thead>
     <tbody>
-    <tr><td>1</td><td>usage · how much it is used</td><td>Invocations and unique users over the last 7 and 30 days</td><td>Volume of use</td></tr>
-    <tr><td>2</td><td>retention · repeat use</td><td>Share of last week's users who also used it this week</td><td>Whether people try it once and drop it</td></tr>
-    <tr><td>3</td><td>reach · how far it spreads</td><td>Number of teams and repositories that used it in the last 30 days</td><td>Whether it is one team's tool or a company-wide one. Evidence for promotion to Core</td></tr>
-    <tr><td>4</td><td>co-use · used together</td><td>Top 5 skills invoked in the same session, with their shares</td><td>Bundle composition, merge candidates, recommendation</td></tr>
-    <tr><td>5</td><td>cost · what it costs</td><td>Median and p90 of skill span cost</td><td>Expensive skills</td></tr>
-    <tr><td>6</td><td>context · context load</td><td>Average of body tokens + reference file load tokens + tool result tokens</td><td>Diet targets</td></tr>
-    <tr><td>7</td><td>latency · time taken</td><td>Median and p90 of span duration, median turn count</td><td>Waiting. Many round trips make it a run-at-load candidate</td></tr>
-    <tr><td>8</td><td>errors · failures</td><td>Tool errors / tool calls in the span, share of spans whose outcome is error or abandoned</td><td>Whether commands and scripts are correct, and whether runs reach the end</td></tr>
-    <tr><td>9</td><td>tools · tool use</td><td>Tool calls per invocation, top 5 most used tools</td><td>Candidates to fold into a single script</td></tr>
-    <tr><td>10</td><td>versions · version mix</td><td>Share of invocations per version</td><td>Whether the new version has spread. The baseline for before/after comparison</td></tr>
-    <tr><td>11</td><td>agent · where it runs</td><td>Share of invocations per agent and model family, share of <code>selected_by = agent</code></td><td>Where it is used. A low auto-selection share means the description fails to convey the trigger conditions</td></tr>
-    <tr><td>12</td><td>installs · install count</td><td>Number of users whose merge result contains this skill, number of times it was disabled</td><td>Skills that are installed but not used</td></tr>
+    <tr><td>usage</td><td>Daily invocations, users, sessions</td><td>Trends, rising skills</td><td>Count <code>skill.invoked</code> by date, together with unique <code>user_hash</code> and unique <code>session_id</code>. The screen shows 7-, 30- and 90-day totals</td></tr>
+    <tr><td>retention</td><td>Users active on 3 or more of 28 days</td><td>Recommendation list</td><td>Number of users who invoked it on 3 or more distinct days in the last 28 days, and that number divided by the 28-day user count</td></tr>
+    <tr><td>reach</td><td>Users per plugin, invocations per team</td><td>Adoption by team</td><td>Unique users per plugin over the last 30 days, invocations per team, number of teams that used it. Used as evidence for graduation to Core</td></tr>
+    <tr><td>co-use</td><td>Skills invoked in the same session</td><td>Workflows that chain skills</td><td>Top 5 skills that appeared in the same session, with their share. Used for plugin composition, merge candidates and recommendations</td></tr>
+    <tr><td>cost</td><td>Session cost before and after the invocation</td><td>Cost of a change</td><td>Median and p90 of skill span (below) cost, daily total ÷ invocations</td></tr>
+    <tr><td>context</td><td>Input tokens one invocation adds</td><td>Skills that fill the context</td><td>Median of input tokens of the request right after the span opens minus input tokens of the request just before. This includes the body, run-at-load output and the first tool result. Picks targets for the diet test</td></tr>
+    <tr><td>latency</td><td>Wall-clock time, median and 90th percentile</td><td>Slow skills</td><td>p50 and p90 of span duration, median number of turns. Many round trips make it a candidate for run-at-load</td></tr>
+    <tr><td>errors</td><td>Tool failures after the skill is invoked</td><td>Classifying papercut reports</td><td>Tool errors in the span ÷ tool calls, share of spans whose outcome is error or abandoned</td></tr>
+    <tr><td>tools and models</td><td>Tools the skill calls, models that run the skill</td><td>Dependencies</td><td>Top 10 tools (<code>tool.call</code>) and server and tool names (<code>mcp.call</code>) seen in spans, invocation share by model family. Finds the skills affected when a tool or model changes</td></tr>
+    <tr><td>versions</td><td>Plugin version seen at run time</td><td>How fast a fix reaches users</td><td>Invocation share by version, time for a new version to reach 50% and 90% of invocations. The baseline for before-and-after comparisons</td></tr>
+    <tr><td>agent</td><td>Invocations per agent</td><td>Agent comparison</td><td>Invocation share and error rate per agent. The share of <code>selected_by = agent</code> is checked too. If it is low, the description is not conveying when the skill should fire</td></tr>
+    <tr><td>installs</td><td>Plugin add and remove commands</td><td>Use relative to installs</td><td>Counts of <code>plugin.add</code> and <code>plugin.remove</code>, number of users whose merge result contains this skill, and the share of those who have not used it once in the last 30 days</td></tr>
     </tbody>
 </table>
 </div>
-<p>The screen adds two more fields. One is the pass rate and trajectory score of the latest nightly eval. The other is the number of open papercut reports and the age of the oldest one. These two come from the eval runner and the report API, not from usage events.</p>
-<p>A "skill span" opens at <code>skill.invoked</code> and closes when another skill is invoked, when the agent finishes its answer or when the session ends. The outcome is set at close. It is error if the last tool call in the span failed, abandoned if the user interrupted, and ok otherwise. Cost follows the method Uber is reported to use: subtract the cumulative session total reported just before the invocation from the cumulative total just after the span closes. If other work is mixed into a span, its cost is also attributed to this skill. The attribution is not exact, but it is enough to compare skills with each other and to see change.</p>
-
-<h3>Composition of the eval suite — 5 · 80 · 15</h3>
-<p>In Uber's evals, only 5% of cases work like code tests, where you "feed an input and compare with the answer". Most of what a skill does has more than one right answer.</p>
+<p>The top of the skill page has six tiles (the screen mockup in Part ②): runs (last 90 days), users (last 90 days), returning users, latency (p50 and p90), context (tokens added) and quality (out of 100). Two more cells sit next to them: the pass rate and trajectory score of the latest nightly eval, and the number of open papercut reports with the age of the oldest. These two come from the eval runner and the report API, not from usage events.</p>
+<p>Three terms used here and in Part ③ come from the metrics above. Error rate is the first value of the errors metric, that is, tool errors ÷ tool calls. Completion rate is the share of spans whose outcome is ok. Cost per invocation is the cost metric's daily total ÷ invocations.</p>
+<p>Cost per invocation is the difference between two running totals. The agent keeps a running total of what the session has spent so far, and telemetry reports that total as periodic snapshots. When a skill is invoked, take the first total reported after the invocation and subtract the last total reported before it. The difference is the cost of that invocation. Add up a day's worth per skill and divide by the number of invocations to get cost per invocation. This number includes the cost of the model reading the skill, the turns that follow and the other tool calls in that span. It shows where the money goes and compares a skill before and after a fix.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 200" role="img" aria-label="Proportions of the eval suite. 5% of cases have a fixed input and a fixed answer, 80% rerun real requests and grade the trajectory, and 15% are judged by the author directly">
-    <text class="d-label" x="360" y="24" text-anchor="middle">Out of 100 eval cases</text>
+<svg viewBox="0 0 720 214" role="img" aria-label="How cost per invocation is computed. The horizontal axis is the API requests of one session, and each point shows the running cost so far. Subtracting the total of $0.06 reported just before the skill span opens from the total of $0.18 right after it closes gives $0.12, the cost of this invocation">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Cost per invocation — difference of two running totals</text>
+    <text class="d-sub" x="40" y="52" text-anchor="start">API requests in one session and the running cost so far</text>
+    <line class="d-edge" x1="40" y1="96" x2="680" y2="96"/>
+    <circle class="d-node dim" cx="80" cy="96" r="5"/>
+    <text class="d-sub" x="80" y="80" text-anchor="middle">$0.02</text>
+    <circle class="d-node dim" cx="150" cy="96" r="5"/>
+    <text class="d-sub" x="150" y="80" text-anchor="middle">$0.05</text>
+    <circle class="d-node dim" cx="220" cy="96" r="5"/>
+    <text class="d-sub" x="220" y="80" text-anchor="middle">$0.06</text>
+    <circle class="d-node" cx="300" cy="96" r="5"/>
+    <text class="d-sub" x="300" y="80" text-anchor="middle">$0.11</text>
+    <circle class="d-node" cx="380" cy="96" r="5"/>
+    <text class="d-sub" x="380" y="80" text-anchor="middle">$0.15</text>
+    <circle class="d-node" cx="460" cy="96" r="5"/>
+    <text class="d-sub" x="460" y="80" text-anchor="middle">$0.18</text>
+    <circle class="d-node dim" cx="540" cy="96" r="5"/>
+    <text class="d-sub" x="540" y="80" text-anchor="middle">$0.19</text>
+    <circle class="d-node dim" cx="620" cy="96" r="5"/>
+    <text class="d-sub" x="620" y="80" text-anchor="middle">$0.21</text>
+    <rect class="d-node" x="262" y="118" width="218" height="12" rx="3"/>
+    <text class="d-label sm" x="371" y="150" text-anchor="middle">Skill span</text>
+    <line class="d-edge" x1="220" y1="104" x2="220" y2="160" stroke-dasharray="3 3"/>
+    <line class="d-edge" x1="460" y1="104" x2="460" y2="114" stroke-dasharray="3 3"/>
+    <text class="d-sub" x="214" y="176" text-anchor="end">Last total reported before $0.06</text>
+    <text class="d-sub" x="496" y="150" text-anchor="start">Total right after close $0.18</text>
+    <text class="d-label sm" x="360" y="202" text-anchor="middle">Cost of this invocation = 0.18 − 0.06 = $0.12</text>
+</svg>
+<div class="d-cap">The amounts are an illustrative example. Every request inside the span is attributed to this skill.</div>
+</div>
+<p>In this proposal the running total is the per-session sum of costs from API request events, so the snapshot interval is one API request. Claude Code also tags each request with the name of the active skill, so the value computed from spans can be cross-checked against the value summed by skill name. A "skill span" opens at <code>skill.invoked</code> and closes when another skill is invoked, the agent finishes its answer or the session ends. Its cost is the total right after it closes minus the total just before it opened. The outcome is set at close: error if the span's last tool call failed, abandoned if the session ended without a closing event or there were no events for 30 minutes, ok otherwise. If other work mixes into a span, that cost is also charged to this skill. The attribution is not exact, but it is enough to compare skills and watch changes.</p>
+
+<h3>Eval suite composition — 5 · 80 · 15</h3>
+<p>Only 5% of eval cases are like code tests, "feed an input and compare with the correct answer". Most of what skills do has more than one correct answer.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 200" role="img" aria-label="Composition of the eval suite. 5% are cases with a fixed input and correct answer, 80% are cases that replay real requests and grade the trajectory, and 15% are cases the author judges directly">
+    <text class="d-label" x="360" y="24" text-anchor="middle">If there are 100 eval cases</text>
     <rect class="d-node b" x="20" y="48" width="34" height="34" rx="4"/>
     <rect class="d-node" x="54" y="48" width="544" height="34" rx="0"/>
     <rect class="d-node d" x="598" y="48" width="102" height="34" rx="4"/>
     <text class="d-node-label" x="37" y="70" text-anchor="middle">5</text>
-    <text class="d-node-label" x="326" y="70" text-anchor="middle">80 — real-request replay · trajectory grading</text>
+    <text class="d-node-label" x="326" y="70" text-anchor="middle">80 — replay real requests · grade trajectory</text>
     <text class="d-node-label" x="649" y="70" text-anchor="middle">15</text>
     <text class="d-label sm" x="20" y="112" text-anchor="start">Fixed input · answer (golden)</text>
-    <text class="d-sub" x="20" y="130" text-anchor="start">Fixed-output work: parse, query, convert</text>
-    <text class="d-label sm" x="360" y="112" text-anchor="middle">Real-request replay (replay)</text>
-    <text class="d-sub" x="360" y="130" text-anchor="middle">Right skill, right tools, right order?</text>
-    <text class="d-label sm" x="700" y="112" text-anchor="end">Author judgment (author)</text>
-    <text class="d-sub" x="700" y="130" text-anchor="end">The skill's author reviews the result</text>
-    <text class="d-sub" x="360" y="166" text-anchor="middle">Target pass rate is 70–90%. An eval at 100% is too easy to tell you anything</text>
-    <text class="d-sub" x="360" y="186" text-anchor="middle">Add each request that went wrong in real work as a replay case</text>
+    <text class="d-sub" x="20" y="130" text-anchor="start">Fixed outputs: parse, lookup, convert</text>
+    <text class="d-label sm" x="360" y="112" text-anchor="middle">Real request replay (replay)</text>
+    <text class="d-sub" x="360" y="130" text-anchor="middle">Right skills·tools in right order?</text>
+    <text class="d-label sm" x="700" y="112" text-anchor="end">Author verdict (author)</text>
+    <text class="d-sub" x="700" y="130" text-anchor="end">The skill's author checks the result</text>
+    <text class="d-sub" x="360" y="166" text-anchor="middle">Target pass rate is 70–90%. An eval at 100% is too easy and tells you nothing</text>
+    <text class="d-sub" x="360" y="186" text-anchor="middle">Each request that went wrong in real work is added as a replay case</text>
 </svg>
-<div class="d-cap">The proportions are the composition Uber published. The case format is <code>tests/cases.yaml</code> in Part ②.</div>
+<div class="d-cap">The ratios are the composition Uber published. The case format is <code>tests/cases.yaml</code> from Part ②.</div>
 </div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>Kind</th><th>Input</th><th>Judgment</th><th>Who creates it</th></tr></thead>
+    <thead><tr><th>Kind</th><th>Input</th><th>Verdict</th><th>Who makes it</th></tr></thead>
     <tbody>
-    <tr><td>golden (5%)</td><td>Fixed prompt and fixed sample data</td><td>Comparison of the output with the expected value (exact match, JSON schema, contained string)</td><td>The author. The workshop drafts them from the examples in the spec</td></tr>
-    <tr><td>replay (80%)</td><td>Anonymized prompt of a real request and the replay fixture from that moment</td><td>Trajectory grading (below)</td><td>Sampled from telemetry + failure cases. Checked by the author</td></tr>
-    <tr><td>author (15%)</td><td>Tricky requests chosen by the author</td><td>The author looks at the result and records pass or fail with the reason. These judgments are also used to calibrate the grader</td><td>The author</td></tr>
+    <tr><td>golden (5%)</td><td>Fixed prompt and fixed sample data, mocked tool responses</td><td>Compare output with expected value (exact match, JSON schema, contained string)</td><td>The author. The workshop drafts them from the examples in the spec</td></tr>
+    <tr><td>replay (80%)</td><td>Anonymized prompt from a real request and its replay fixture</td><td>Trajectory grading (below)</td><td>The four sources below. Checked by the author</td></tr>
+    <tr><td>author (15%)</td><td>Hard requests the author picks</td><td>The author looks at the result and writes pass or fail with a reason. These verdicts are also used to calibrate the grader</td><td>The author</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Telemetry does not collect prompt text. So where do the real prompts that make up the 80% come from? There are four paths, and in all of them a person looks at the text before it leaves the user's computer.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Source</th><th>How it becomes a case</th><th>Who checks</th></tr></thead>
+    <tbody>
+    <tr><td>The author's own sessions</td><td><code>skillctl mine</code> shows requests that used this skill from the session history on the author's computer, masks the ones picked and turns them into replay cases. <code>skillctl trace</code> shows only failed runs. That is the path of fixing from traces</td><td>The author</td></tr>
+    <tr><td>Papercut reports</td><td>A report is stored with the pseudonymous ID. When a group is promoted, the next <code>dz agent run</code> of the user who filed the representative report asks in one line "may this session be submitted as a test case". If they agree with <code>dz papercut share &lt;report ID&gt;</code>, the prompt and replay fixture, masked on that computer, are uploaded</td><td>The session owner, the author</td></tr>
+    <tr><td>Human signals</td><td>Request text and repository state of merge requests that were closed or heavily reworked. This content is already in the repository</td><td>The author</td></tr>
+    <tr><td>Samples from consenting teams</td><td>If a team's layer file sets <code>settings.replay_sampling: true</code>, <code>dz</code> on that team's machines keeps some skill runs locally. Once a week <code>dz replay review</code> shows what it collected to the user and uploads only the picked ones, masked</td><td>The user, the author</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>The trajectory grader</h3>
-<p>A trajectory is the sequence of actions the agent took while handling one request: which skill it invoked, which tools it used in which order, and where it stopped. Grading has two layers. Whatever a machine can decide is decided by rules, and only the rest goes to a model.</p>
-<pre><code># A replay case in tests/cases.yaml (same example as Part ②)
+<h3>Trajectory grader</h3>
+<p>Two scores are used. The outcome score checks whether the answer is right. The trajectory score checks what the agent tried and why, and ignores the outcome: did it use the MCP or flow as expected, query the table, read the documents, check the context graph, check the error recovery instructions. The two scores together evaluate changes to skills and workflows. Of the six steps below, 1 to 5 are the trajectory score; step 6 and the output comparison of golden cases are the outcome score. Whatever a machine can judge is done by rules, and only the rest goes to a model.</p>
+<pre><code># a replay case in tests/cases.yaml (same example as Part ②)
 - id: replay-0412
   kind: replay
-  prompt: "Check what's still not closed before the close"
-  fixture: fixtures/ledger-2026-11       # state of the data at that moment
+  prompt: "Can you check what's still open before the close?"
+  fixture: fixtures/ledger-2026-11       # data state at that time
   expect:
-    skill: accounting/closing-open-items # this skill must be invoked
+    skill: accounting:closing-open-items # this skill must be invoked
     must_call: ["scripts/fetch_closing.py"]         # must appear in this order
-    must_not_call: ["sql.execute", "dz ledger post"]
+    must_not_call: ["dz mcp call ledger post_entry", "dz mcp call warehouse run_sql"]
     max_tool_calls: 6
     max_turns: 5
-    judge: "Does every entry have exactly one reason it is open?"   # question put to the judge model</code></pre>
+    judge: "Does every entry have exactly one reason it is open?"   # question for the judge model</code></pre>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Step</th><th>Check</th><th>Method</th><th>On failure</th></tr></thead>
     <tbody>
-    <tr><td>1. Skill selection</td><td>Was the expected skill invoked? Was no unrelated skill invoked first?</td><td>Rule</td><td>Immediate fail (a problem with the description)</td></tr>
-    <tr><td>2. Required calls</td><td>Do the <code>must_call</code> entries appear in order (other calls in between are allowed)?</td><td>Rule. Commands are matched by prefix. Check commands such as test runs also go here, to verify "proceed only after checking"</td><td>Fail</td></tr>
-    <tr><td>3. Forbidden calls</td><td>Does any <code>must_not_call</code> entry appear?</td><td>Rule</td><td>Immediate fail. Security warning if it is a write action</td></tr>
-    <tr><td>4. Budget</td><td>Limits on tool calls, turns and cost</td><td>Rule</td><td>Deduction</td></tr>
-    <tr><td>5. Retries</td><td>Was the same command repeated more than <code>max_retries</code> times?</td><td>Rule</td><td>Deduction</td></tr>
-    <tr><td>6. Content judgment</td><td>Answer to the <code>judge</code> question</td><td>Judge model</td><td>Fail</td></tr>
+    <tr><td>1. Skill selection</td><td>Was the expected skill invoked? Was a wrong skill invoked first?</td><td>Rule</td><td>Immediate fail (a description problem)</td></tr>
+    <tr><td>2. Required calls</td><td>Do the <code>must_call</code> entries appear in order (other calls in between are allowed)?</td><td>Rule. The trajectory's tool calls and the <code>dz</code> call log are merged in time order. Commands are matched by prefix after stripping the interpreter and the path up to the skill folder. Check commands such as a test run also go here, to verify "proceed only after checking"</td><td>Fail</td></tr>
+    <tr><td>3. Forbidden calls</td><td>Does any <code>must_not_call</code> entry appear?</td><td>Rule. A <code>dz mcp call</code> made inside a script is also in the call log, so it is caught</td><td>Immediate fail. Security warning if it is a write action</td></tr>
+    <tr><td>4. Budget</td><td>Tool calls (<code>max_tool_calls</code>), turns (<code>max_turns</code>), cost (<code>max_cost_usd</code>)</td><td>Rule</td><td>Penalty</td></tr>
+    <tr><td>5. Retries</td><td>Was the same command repeated more than <code>max_retries</code> times?</td><td>Rule</td><td>Penalty</td></tr>
+    <tr><td>6. Content verdict</td><td>Answer to the <code>judge</code> question</td><td>Judge model</td><td>Fail</td></tr>
     </tbody>
 </table>
 </div>
-<p>A case passes if it passes steps 1 to 3 and step 6. The trajectory score is a value from 0 to 1 that reflects the deductions of steps 4 and 5, and it feeds into the quality score (Part ③).</p>
+<p>A case passes when it passes steps 1 to 3 (trajectory) and step 6 (outcome). The trajectory score is a value from 0 to 1: passing steps 1 to 3, minus the penalties of steps 4 and 5. The outcome score is the share of cases that pass step 6 and the golden comparison. The two are recorded separately in the eval result. The quality score (Part ③) uses the pass rate and the trajectory score.</p>
+<p>Each kind is handled differently in automated runs. Golden and replay cases are graded by CI and the nightly eval, and the pass rate is computed from these two only. Author cases are not graded automatically. The author runs them with <code>skillctl eval --author</code>, looks at the results and writes the verdicts into <code>tests/judge-examples.yaml</code>. Each verdict records the <code>spec_sha</code> at that time, and if some cases have not been judged again since the spec changed, CI comments on the merge request. Until the judge model is calibrated (through phase 2 of the roadmap in Part ①), step 6 is skipped and a pass is decided by steps 1 to 5 and the golden comparison alone.</p>
 
-<h3>Calibration of the judge model</h3>
-<p>When grading is left to a model, Uber recommends giving it human-labeled examples as well. Without examples, a judge model is lenient toward answers that merely sound plausible.</p>
+<h3>Calibrating the judge model</h3>
+<p>Grading with an LLM as judge works best when there is a set annotated by people. The skill author has to build that set, collect from users and grade repeatedly. That is why the eval suite is split into three: golden, real prompts and author-made cases.</p>
 <ul>
-    <li><strong>Calibration set.</strong> For each skill, at least 10 cases judged by the author are collected in <code>tests/judge-examples.yaml</code> (a mix of passes and fails). Judgments of author cases accumulate here as they are.</li>
-    <li><strong>Grading prompt.</strong> It contains the judge question, the deliverables and forbidden items from the spec, 4 examples drawn from the calibration set (2 passes, 2 fails) and the item to be judged. The answer is accepted only in the form <code>{"pass": true|false, "reason": "…"}</code>.</li>
-    <li><strong>Agreement check.</strong> The remaining cases in the calibration set are used to compare the judge model's verdicts with the author's. If agreement is below 85%, the judge verdicts for that skill are shown for reference only and are left out of the pass rate.</li>
-    <li><strong>The judge model is fixed.</strong> Changing the judge model changes pass rates. When it changes, every skill is rerun and the baseline is set again.</li>
+    <li><strong>Calibration set.</strong> For each skill, the author collects at least 20 judged examples in <code>tests/judge-examples.yaml</code> (a mix of passes and fails). Each entry has the case ID, the answer, the verdict, the reason and the <code>spec_sha</code> at the time of judging. Verdicts on author cases accumulate here as they are.</li>
+    <li><strong>Grading prompt.</strong> It contains the judge question, the spec's outputs and forbidden items, 4 examples drawn from the calibration set (2 passes, 2 fails) and the item being judged. The answer is accepted only in the form <code>{"pass": true|false, "reason": "…"}</code>.</li>
+    <li><strong>Agreement check.</strong> The remaining examples (16 or more), excluding the 4 used as examples, compare the judge model's verdicts with the author's. If agreement is below 85%, that skill's judge verdicts are shown for reference only and excluded from the pass rate.</li>
+    <li><strong>The judge model is fixed.</strong> Changing the judge model changes pass rates. When it changes, every skill is rerun to set a new baseline.</li>
 </ul>
 
 <h3>How to read the pass rate</h3>
@@ -203,59 +266,139 @@
 <table>
     <thead><tr><th>Pass rate</th><th>Reading</th><th>Action</th></tr></thead>
     <tbody>
-    <tr><td>Above 90%</td><td>The eval is easy. It does not mean the skill is good</td><td>Add real failure cases and tricky requests. Marked "eval needs strengthening" in the Core promotion review</td></tr>
-    <tr><td>70–90%</td><td>The useful range. The failed cases are what to fix next</td><td>Group the failed cases by cause and fix the spec</td></tr>
-    <tr><td>Below 70%</td><td>The skill cannot do the job, or the eval is wrong</td><td>Publishing is blocked (step 3 in Part ③). The failed trajectories are attached for the author</td></tr>
+    <tr><td>Above 90%</td><td>The eval is easy. It does not mean the skill is good</td><td>Not blocked, only flagged. Add real-world failures and hard requests. Shows up as "eval needs strengthening" in the Core graduation review</td></tr>
+    <tr><td>70–90%</td><td>The useful range. Failed cases are what to fix next</td><td>Group failed cases by cause and fix the spec</td></tr>
+    <tr><td>Below 70%</td><td>The skill cannot do the job, or the eval is wrong</td><td>Publishing blocked (step 3 in Part ③). Failed trajectories attached for the author</td></tr>
     </tbody>
 </table>
 </div>
+<p>LLM answers are not deterministic, so evaluation is still half art and half science. The answers wobble and so does the judge. A 100% pass rate can mean the eval misses meaningful changes in the answers. Uber stated that an eval where 70–90% of runs pass can be more useful than one where 100% pass. Deciding whether one eval run passes is deciding what matters. Must the wording be exactly the same? What may differ without changing the meaning? An agent cannot make this distinction consistently on its own. It fixates on irrelevant details, or misses a serious hallucination as long as the answer follows the expected format. So a person writes the pass conditions as sentences in the spec's "Eval criteria" section, and the case's <code>judge</code> question is made from those sentences.</p>
 
 <h3>Where and when evals run</h3>
-<p>Uber runs evals in three places: the background agent platform Minion, the managed agent sandbox AES and the remote development machine devpod. What they have in common is that none of them is the author's laptop. This proposal starts with a single batch job (C-10) that runs in an isolated container.</p>
+<p>There are three environments for testing a skill change: clean room, local eval and unit tests. The clean room is a special environment that mocks tool results, sets up the context and can swap the model and the harness. Local evals run in the author's own agent the way the author normally works, and unit tests and linters are for scripts and deterministic changes. The clean room catches what depends on the author's laptop. Just as developers say "it works on my machine", forcing a remote environment exposes skills that depend on a specific file path, cached documents or a specific OS tool. The three environments are set up as below, and the clean room starts as one batch job running in an isolated container (C-10).</p>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>Run</th><th>When</th><th>Target</th><th>Environment</th><th>Where the result goes</th></tr></thead>
+    <thead><tr><th>Environment</th><th>What it tests</th><th>Command</th><th>When</th></tr></thead>
     <tbody>
-    <tr><td>Publish eval</td><td>On every merge request</td><td>All cases of the changed skill</td><td>Clean container (Part ③)</td><td>Pass or block on the merge request</td></tr>
-    <tr><td>Nightly eval</td><td>Every night</td><td>All Core and Always-on skills, and Domain skills used in the last 7 days</td><td>Clean container + the current Always-on bundle</td><td>The eval pass rate field, the quality score</td></tr>
-    <tr><td>Model change eval</td><td>When the default model or the agent version changes</td><td>All skills</td><td>Both the new model and the previous one</td><td>Regression list per skill, regeneration candidates</td></tr>
-    <tr><td>Ablation experiment</td><td>Always-on promotion review, quarterly check, author request</td><td>The replay cases of the target skill</td><td>With the skill, without it, with part of it</td><td>Promotion and retirement decisions</td></tr>
+    <tr><td>Unit tests and linter</td><td>Script input and output, exit codes, lint rules. No model calls</td><td><code>skillctl test</code>, <code>skillctl lint</code></td><td>On every save</td></tr>
+    <tr><td>Local eval</td><td>Runs the eval cases on the author's computer. Fast, but depends on the author's environment</td><td><code>skillctl eval</code></td><td>While fixing</td></tr>
+    <tr><td>Clean room</td><td>Runs the same cases in an empty container (Part ③). Replay fixtures mock the tool responses, and the model and agent can be swapped</td><td><code>skillctl eval --clean [--model &lt;model&gt;] [--agent &lt;agent&gt;]</code>, CI</td><td>Every merge request, every night</td></tr>
     </tbody>
 </table>
 </div>
-<p>Each case is run three times and counts as a pass only if it passes at least twice. A model's answer differs a little every time, so a single result is unsteady. Cases whose three results disagree are marked "unstable" separately. A skill with many unstable cases is a sign that its instructions are ambiguous.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Run</th><th>When</th><th>Target</th><th>Environment</th><th>Where results go</th></tr></thead>
+    <tbody>
+    <tr><td>Publish eval</td><td>Every merge request</td><td>All cases of the changed skills</td><td>Clean container (Part ③)</td><td>Pass or block of the merge request</td></tr>
+    <tr><td>Nightly eval</td><td>Every night</td><td>All of Core and Always-on; Domain skills used in the last 7 days</td><td>Clean container + current Always-on skills</td><td>Eval pass rate cell, quality score</td></tr>
+    <tr><td>Model change eval</td><td>When the default model or agent version changes</td><td>All skills</td><td>Both the new and the previous model</td><td>Regression list per skill, regeneration candidates</td></tr>
+    <tr><td>Ablation experiment</td><td>Always-on promotion review, quarterly check, author request</td><td>Replay cases of the target skill</td><td>With skill, without, partial</td><td>Promotion and retirement decisions</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Each case runs three times and counts as passed if it passes at least twice. Model answers differ a little every time, so a single result is unreliable. Cases whose three results disagree are flagged separately as "flaky". A skill with many flaky cases has ambiguous instructions.</p>
 
-<h3>The order in which the runner runs one case</h3>
+<h3>How the runner runs one case</h3>
 <ol>
-    <li>Start an empty container and install the target skill, the Always-on bundle and the tools in <code>requires</code> (the clean environment of Part ③).</li>
-    <li>Unpack the case's replay fixture. Place the files in the working folder and set <code>DZ_MODE=replay</code> and <code>DZ_FIXTURE</code>. If there is an <code>inject</code>, replace only the response of that command.</li>
-    <li>Run the agent in non-interactive mode. The prompt is the one in the case, unchanged.</li>
-    <li>From the output stream, extract the skills invoked, the tool calls and exit codes, the turn count, and tokens and cost, and save them as a trajectory file.</li>
+    <li>Launch an empty container and materialize the target plugin and the Always-on plugins with <code>dz sync --view</code>. Install the tools in <code>requires</code> (the clean environment of Part ③).</li>
+    <li>Unpack the case's replay fixture. Place the files in the working folder and set <code>DZ_MODE=replay</code>, <code>DZ_FIXTURE</code> and <code>DZ_CALL_LOG</code>. If there is an <code>inject</code>, only the response of that call changes.</li>
+    <li>Run the agent in non-interactive mode. The prompt is the case's prompt, unchanged.</li>
+    <li>From the output stream, extract the invoked skills, tool calls and exit codes, turns, tokens and cost, merge in the <code>dz</code> call log collected in <code>DZ_CALL_LOG</code>, and save the result as a trajectory file.</li>
     <li>The grader judges <code>expect</code> with the six steps above.</li>
-    <li>Repeat three times per case and upload the results to <code>eval_run</code> in the registry. Failed trajectories are attached to the merge request or the author's screen.</li>
+    <li>Repeat three times per case. After the container finishes, the runner posts the results to the registry (<code>POST /evals</code>). Trajectory files are kept in CI's artifact store for 90 days, and failed trajectories are attached to the merge request or the skill page.</li>
 </ol>
-<pre><code># Step 3 (Claude Code). The target skill and the Always-on bundle are under /eval/env/.claude/skills/
-claude -p "$PROMPT" --bare --add-dir /eval/env \
+<pre><code># Step 1. Materialize the target plugin and the Always-on plugins under /eval/view/&lt;plugin&gt;/
+dz sync --view /eval/view --plugins accounting --ref "$CI_COMMIT_SHA"
+
+# Step 3 (Claude Code). Pass each materialized plugin
+claude -p "$PROMPT" --bare \
+  --plugin-dir /eval/view/accounting \
+  --plugin-dir /eval/view/pull-request --plugin-dir /eval/view/code-review --plugin-dir /eval/view/platform \
   --model sonnet --max-turns 12 \
   --output-format stream-json --verbose > run.jsonl
 
 # The trajectory file that step 4 produces
 {
   "case": "replay-0412", "run": 2,
-  "skills": ["accounting/closing-open-items@1.3.2"],
+  "skills": ["accounting:closing-open-items"], "plugins": {"accounting": "1.3.2"},
+  "agent": "claude-code", "model": "sonnet",
   "tool_calls": [
     {"i": 1, "tool": "Bash", "command": "scripts/fetch_closing.py --from 2026-11-01 --to 2026-11-30",
      "exit": 0, "result_tokens": 812}
   ],
+  "dz_calls": [
+    {"after_tool_call": 1, "server": "ledger", "tool": "open_items", "exit": 0, "bytes": 41200, "replay": "matched"}
+  ],
   "turns": 4, "input_tokens": 18240, "output_tokens": 1130, "cost_usd": 0.071
 }</code></pre>
-<p>Evals cost money too. The runner configuration sets a cap per skill (default 50 cases × 3 runs) and a cap on the daily total. When a cap is reached, Core and Always-on run first, and Domain skills are cut off in order of usage, highest first.</p>
+<p>In <code>--bare</code> mode, automatically discovered settings and hooks do not run, and only plugins passed with <code>--plugin-dir</code> are loaded. Plugin hooks do not run either, so eval runs do not mix into the usage metrics. In replay mode, <code>dz</code> matches calls to the recording by server and tool name, because the arguments the agent chooses vary slightly from run to run. Recordings whose arguments must also match are marked <code>match: exact</code>. If no recording matches, it returns exit code 7. Keeping this separate from 5 (no target) stops gaps in the replay fixture from getting buried in the skill's failure-and-fix table. In replay mode, <code>dz skill search</code>, <code>dz skill fetch</code> and <code>dz papercut</code> also answer from the recording, and return an empty result if there is none. Evals cost money too. The runner settings have a per-skill cap (default 50 cases × 3 runs) and a daily total cap. When a cap is reached, Core and Always-on run first, and Domain skills are cut in order of usage, highest first.</p>
 
 <h3>Ablation experiment — is this skill really needed</h3>
-<p>An ablation experiment measures what something contributes by removing it and running again. Uber reruns the same request with the full skill, without the skill and with only part of it, and has a judge that does not know which answer came from which condition pick the better one. For a data warehouse query skill, running without the skill produced 13% more tool calls, 6 times the tool errors and 31% more time, and the answer that used the skill won 87% of the time (the chart in Part ①).</p>
+<p>An ablation experiment measures the contribution of something by removing it and running again. In an isolated eval environment, with the same input prompts, words and whole skills are removed from the workflow. For a whole skill, the real prompts are rerun once with the skill and once without, and a judge that does not know which answer came from which side picks the better one. Versions that keep only part of a skill are run as well. The figure below shows the result when Uber tested 11 heavily used skills this way. The document download skill helped the most at 91%, and the tool discovery skill helped the least at 48%. The big winners were skills that give the agent something it cannot easily find or understand. There are two verdicts, "helps" and "absorbed", and one row carries a borderline mark meaning the verdict changes depending on how the band is computed. For all eleven rows, a win rate above that skill's noise band means "helps", and inside the band means "absorbed". Absorbed means the model does about as well without the skill. For the warehouse query skill, removing the skill increased tool calls by 13%, multiplied tool errors by 6 and took 31% more time, and the answer that used the skill won 87% of comparisons (the graph in Part ①).</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="Procedure of the ablation experiment. The same replay cases run under three conditions. A is the full skill, B is no skill, C is only part of the skill. The source of the three results is hidden and their order shuffled, the judge model compares them two at a time, and the win rate and the differences in tool calls, errors, time and cost are put into a table">
-    <text class="d-label" x="360" y="24" text-anchor="middle">Rerun the same request under three conditions</text>
+<svg viewBox="0 0 720 396" role="img" aria-label="Ablation results published by Uber. The share of blind comparisons won by the answer that used the skill, for 11 skills. Document download 91, internal site reader 89, context graph query 87, warehouse query runner 87, chat search 72, data analysis 67 and knowledge search 64 percent are judged helps; chat reader 60, dataset metadata lookup 52, code search 49 and tool discovery 48 percent are judged absorbed">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Win rate of the answer using the skill — Uber's published figures</text>
+    <rect class="d-box soft" x="353" y="44" width="114" height="272" rx="6"/>
+    <line class="d-edge dash" x1="410" y1="44" x2="410" y2="316"/>
+    <line class="d-edge" x1="220" y1="316" x2="600" y2="316"/>
+    <text class="d-sub" x="220" y="334" text-anchor="middle">0%</text>
+    <text class="d-sub" x="315" y="334" text-anchor="middle">25%</text>
+    <text class="d-sub" x="410" y="334" text-anchor="middle">50%</text>
+    <text class="d-sub" x="505" y="334" text-anchor="middle">75%</text>
+    <text class="d-sub" x="600" y="334" text-anchor="middle">100%</text>
+    <text class="d-label sm" x="200" y="66" text-anchor="end">Document download</text>
+    <circle class="d-node" cx="566" cy="62" r="6"/>
+    <text class="d-label sm" x="616" y="66" text-anchor="start">91%</text>
+    <text class="d-sub" x="656" y="66" text-anchor="start">Helps</text>
+    <text class="d-label sm" x="200" y="90" text-anchor="end">Internal site reader</text>
+    <circle class="d-node" cx="558" cy="86" r="6"/>
+    <text class="d-label sm" x="616" y="90" text-anchor="start">89%</text>
+    <text class="d-sub" x="656" y="90" text-anchor="start">Helps</text>
+    <text class="d-label sm" x="200" y="114" text-anchor="end">Context graph query</text>
+    <circle class="d-node" cx="551" cy="110" r="6"/>
+    <text class="d-label sm" x="616" y="114" text-anchor="start">87%</text>
+    <text class="d-sub" x="656" y="114" text-anchor="start">Helps</text>
+    <text class="d-label sm" x="200" y="138" text-anchor="end">Warehouse query runner</text>
+    <circle class="d-node" cx="551" cy="134" r="6"/>
+    <text class="d-label sm" x="616" y="138" text-anchor="start">87%</text>
+    <text class="d-sub" x="656" y="138" text-anchor="start">Helps</text>
+    <text class="d-label sm" x="200" y="162" text-anchor="end">Chat search</text>
+    <circle class="d-node" cx="494" cy="158" r="6"/>
+    <text class="d-label sm" x="616" y="162" text-anchor="start">72%</text>
+    <text class="d-sub" x="656" y="162" text-anchor="start">Helps</text>
+    <text class="d-label sm" x="200" y="186" text-anchor="end">Data analysis</text>
+    <circle class="d-node" cx="475" cy="182" r="6"/>
+    <text class="d-label sm" x="616" y="186" text-anchor="start">67%</text>
+    <text class="d-sub" x="656" y="186" text-anchor="start">Helps*</text>
+    <text class="d-label sm" x="200" y="210" text-anchor="end">Knowledge search</text>
+    <circle class="d-node" cx="463" cy="206" r="6"/>
+    <text class="d-label sm" x="616" y="210" text-anchor="start">64%</text>
+    <text class="d-sub" x="656" y="210" text-anchor="start">Helps</text>
+    <text class="d-label sm" x="200" y="234" text-anchor="end">Chat reader</text>
+    <circle class="d-node b" cx="448" cy="230" r="6"/>
+    <text class="d-label sm" x="616" y="234" text-anchor="start">60%</text>
+    <text class="d-sub" x="656" y="234" text-anchor="start">Absorbed</text>
+    <text class="d-label sm" x="200" y="258" text-anchor="end">Dataset metadata lookup</text>
+    <circle class="d-node b" cx="418" cy="254" r="6"/>
+    <text class="d-label sm" x="616" y="258" text-anchor="start">52%</text>
+    <text class="d-sub" x="656" y="258" text-anchor="start">Absorbed</text>
+    <text class="d-label sm" x="200" y="282" text-anchor="end">Code search</text>
+    <circle class="d-node b" cx="406" cy="278" r="6"/>
+    <text class="d-label sm" x="616" y="282" text-anchor="start">49%</text>
+    <text class="d-sub" x="656" y="282" text-anchor="start">Absorbed</text>
+    <text class="d-label sm" x="200" y="306" text-anchor="end">Tool discovery</text>
+    <circle class="d-node b" cx="402" cy="302" r="6"/>
+    <text class="d-label sm" x="616" y="306" text-anchor="start">48%</text>
+    <text class="d-sub" x="656" y="306" text-anchor="start">Absorbed</text>
+    <text class="d-sub" x="360" y="358" text-anchor="middle">Middle band: approximate spread from running the same condition twice (noise band). Varies by skill</text>
+    <text class="d-sub" x="360" y="378" text-anchor="middle">* Borderline. The verdict depends on how the band is computed</text>
+</svg>
+<div class="d-cap">Source: Figure 13 of the Uber Engineering blog. Win rates and verdicts are the figure's values; the position of the band is an approximate value read from the figure. The 95% intervals in the original figure are omitted.</div>
+</div>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Ablation procedure. The same replay cases run under three conditions: A with the full skill, B without the skill, C with only part of the skill. The sources of the three results are hidden and their order shuffled, a judge model compares them two at a time, and the win rate and the differences in tool calls, errors, time and cost are put into a table">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Rerun the same requests under three conditions</text>
     <rect class="d-box soft" x="20" y="92" width="130" height="62" rx="9"/>
     <text class="d-label sm" x="85" y="118" text-anchor="middle">replay cases</text>
     <text class="d-sub" x="85" y="138" text-anchor="middle">30 or more</text>
@@ -264,100 +407,103 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
     <line class="d-edge" x1="150" y1="136" x2="188" y2="172"/><polygon class="d-arrow" points="187,167 192,176 182,173"/>
     <rect class="d-box accent" x="194" y="44" width="150" height="48" rx="9"/>
     <text class="d-label sm" x="269" y="64" text-anchor="middle">A. Full skill</text>
-    <text class="d-sub" x="269" y="82" text-anchor="middle">as published now</text>
+    <text class="d-sub" x="269" y="82" text-anchor="middle">As published now</text>
     <rect class="d-box" x="194" y="99" width="150" height="48" rx="9"/>
     <text class="d-label sm" x="269" y="119" text-anchor="middle">B. No skill</text>
-    <text class="d-sub" x="269" y="137" text-anchor="middle">left out of install</text>
+    <text class="d-sub" x="269" y="137" text-anchor="middle">Left out of install</text>
     <rect class="d-box" x="194" y="154" width="150" height="48" rx="9"/>
-    <text class="d-label sm" x="269" y="174" text-anchor="middle">C. Part only</text>
-    <text class="d-sub" x="269" y="192" text-anchor="middle">one section removed</text>
+    <text class="d-label sm" x="269" y="174" text-anchor="middle">C. Partial</text>
+    <text class="d-sub" x="269" y="192" text-anchor="middle">One section removed</text>
     <line class="d-edge" x1="344" y1="123" x2="372" y2="123"/><polygon class="d-arrow" points="370,119 378,123 370,127"/>
     <rect class="d-box" x="380" y="92" width="140" height="62" rx="9"/>
     <text class="d-label sm" x="450" y="118" text-anchor="middle">Blind judge</text>
-    <text class="d-sub" x="450" y="138" text-anchor="middle">pairs, sources hidden</text>
+    <text class="d-sub" x="450" y="138" text-anchor="middle">Pairs, source hidden</text>
     <line class="d-edge" x1="520" y1="123" x2="548" y2="123"/><polygon class="d-arrow" points="546,119 554,123 546,127"/>
     <rect class="d-box accent" x="556" y="72" width="144" height="102" rx="9"/>
     <text class="d-label sm" x="628" y="96" text-anchor="middle">Comparison table</text>
-    <text class="d-sub" x="628" y="116" text-anchor="middle">win rate</text>
-    <text class="d-sub" x="628" y="134" text-anchor="middle">tool calls · errors</text>
-    <text class="d-sub" x="628" y="152" text-anchor="middle">time · cost</text>
-    <text class="d-sub" x="360" y="232" text-anchor="middle">If A cannot beat B, it is a retirement candidate. If C ties with A, delete the removed section</text>
+    <text class="d-sub" x="628" y="116" text-anchor="middle">Win rate</text>
+    <text class="d-sub" x="628" y="134" text-anchor="middle">Tool calls · errors</text>
+    <text class="d-sub" x="628" y="152" text-anchor="middle">Time · cost</text>
+    <text class="d-sub" x="360" y="232" text-anchor="middle">If A cannot beat B, retirement candidate. If C ties A, the removed section is deleted</text>
 </svg>
 </div>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Item</th><th>Rule</th></tr></thead>
     <tbody>
-    <tr><td>Run</td><td><code>skillctl ablate &lt;skill&gt;</code>. The part to remove in condition C is chosen with <code>--drop "&lt;section title&gt;"</code>. If omitted, it runs once per section</td></tr>
-    <tr><td>Sample</td><td>At least 30 replay cases. If there are too few, more recent requests are drawn from telemetry</td></tr>
+    <tr><td>Run</td><td><code>skillctl ablate &lt;skill&gt;</code>. The part to remove in condition C is chosen with <code>--drop "&lt;section title&gt;"</code>; if omitted, it runs once per section</td></tr>
+    <tr><td>Sample</td><td>At least 50 replay cases. If there are fewer, collect more from the four sources above before running. With 30 cases, the 95% interval of a 70% win rate is about ±16 points, so the verdict wobbles</td></tr>
     <tr><td>Condition B</td><td>Only the target skill is left out of the install. Other skills and tools stay as they are</td></tr>
-    <tr><td>Condition C</td><td>The runner automatically builds a version with one section of the body (a level-2 heading) or one reference file removed</td></tr>
-    <tr><td>Judge</td><td>The two answers are given in random order with the A/B marks removed. The criterion is the deliverables section of the spec. The judgment is repeated once with the order swapped, and if the two differ it is a draw</td></tr>
-    <tr><td>Report</td><td>Win rate (draws excluded), and the difference in medians of tool calls, tool errors, time and cost. The number of cases is always stated alongside</td></tr>
-    <tr><td>Verdict</td><td>Keep the skill if A's win rate is 60% or higher. At 45–60%, notify the author as "effect unclear". Below 45% for two quarters in a row makes it a retirement candidate</td></tr>
+    <tr><td>Condition C</td><td>The runner automatically builds versions with one body section (level-2 heading) or one reference file removed</td></tr>
+    <tr><td>Judge</td><td>Gets the two answers in random order with the A/B labels removed. The criterion is the spec's outputs section. It judges once more with the order swapped; if the two verdicts differ, it is a tie</td></tr>
+    <tr><td>Report</td><td>Win rate (ties excluded), median differences in tool calls, tool errors, time and cost. The number of cases is always stated with it</td></tr>
+    <tr><td>Noise band</td><td>How far the win rate strays from 50% when the same condition (A) is run twice and compared with itself. Computed per skill. If the A-versus-B win rate is inside this band, there is taken to be no difference</td></tr>
+    <tr><td>Interval</td><td>The win rate is reported with a 95% confidence interval. The interval shows how firm the verdict is</td></tr>
+    <tr><td>Verdict</td><td>If the win rate is above the top of the noise band, it is "helps" and the skill stays. Inside the band, it is "absorbed": the author is told, and after two consecutive quarters it becomes a retirement candidate. Below the bottom of the band, the skill is doing harm, so it goes straight to retirement review. If it is "helps" but the lower end of the 95% interval reaches into the band, "borderline" is shown with it, and the Always-on graduation review accepts only "helps" without the borderline mark</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>Diet test — finding text that can be removed</h3>
-<p>Uber tests whether a skill keeps its performance when words are removed. In an isolated eval environment it fixes the input, deletes wording or the whole skill and measures the difference. The reason is that as models improve, verbose instructions can lower performance instead. Sentences that repeat what the model already knows are the first candidates. A skill body is loaded into the context on every invocation, so each cut lowers the cost of every call. It is implemented by repeating condition C of the ablation experiment automatically (<code>skillctl diet</code>).</p>
+<h3>Diet test — finding text that can go</h3>
+<p>Taking things out is sometimes better. As models get better, wordy instructions can lower performance, so there is also a test that removes words from a skill. This test is called the diet test. Sentences that repeat what the model already knows are the first candidates. A skill body is loaded into the context every time it is invoked, so whatever is cut lowers the cost of every invocation. It is implemented as an automatic repetition of condition C of the ablation experiment (<code>skillctl diet</code>).</p>
 <ol>
     <li>Split the body into units: sections, paragraphs, table rows, example blocks.</li>
-    <li>Run the eval suite on a version with one unit removed. If the pass rate and trajectory score stay within the noise range of the original (the spread of three runs of the original), mark the unit as a "removable" candidate.</li>
-    <li>Build a version with the candidates removed all at once, largest first, and run again. If it is still within the range, propose that version to the author.</li>
-    <li>If the author accepts, delete the corresponding items from the spec and regenerate. Do not trim only SKILL.md by hand (the principle in Part ②).</li>
+    <li>Run the eval suite on a version with one unit removed. If the pass rate and trajectory score stay within the original's error range (the spread of three runs of the original), mark the unit as a "can go" candidate.</li>
+    <li>Build a version with all candidates removed at once, largest first, and run it again. If it is still within range, propose that version to the author.</li>
+    <li>If the author accepts, delete the corresponding items from the spec and regenerate. SKILL.md alone is never trimmed by hand (the principle in Part ②).</li>
 </ol>
-<p>The failure-and-fix table and the forbidden items can wrongly come out as "removable" if no eval case covers that situation. These two are included in the diet only when a matching case exists.</p>
+<p>The failure-and-fix table and the forbidden items can wrongly come out as "can go" if no eval case covers those situations. These two are included in the diet only when matching cases exist.</p>
 
 <h3>Cost — what gets loaded into the context</h3>
-<p>Model usage is billed by the number of tokens read and written. A turn is one round trip in which the agent reads and answers, and on every turn it rereads the conversation accumulated so far. So cost follows both the size of the context and the number of turns. Uber cut cost in five ways, and all of them come down to "reduce how much the model reads".</p>
+<p>Skills make the cost of a task measurable. That makes it worth moving more sessions over to using skills. A session without skills tries this and that, finds wrong answers and wrong tables, and misuses tools. With a skill, the odds of getting the right answer efficiently go up. On the other hand, a skill that improves the answer also has a cost. Instructions, tool calls and their results enter the agent's context, and every later turn of the session pays for that context again. A turn is one round trip in which the agent reads and answers, and model usage is billed by the number of tokens read and written. The cost of each skill is measured (cost per invocation above) and reduced with four levers.</p>
+<p>Who does it is also set. One central team owns the efficiency of all the most-used skills. The platform owner owns skills the way one owns a UI or software, with KPIs for quality and efficiency.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 250" role="img" aria-label="Cost reduction figures published by Uber. With more than 100 MCP tools installed by default, tool descriptions alone loaded 50,000 to 70,000 tokens into every session. The trace skill handed heavy work to a subagent on a cheap model and cut cost per invocation by 46%. The search skill runs a script as soon as it is invoked, which cut average cost by 32% and turns from 4 to 3">
-    <text class="d-label" x="360" y="24" text-anchor="middle">Before and after the fix — figures published by Uber</text>
-    <text class="d-sub" x="20" y="54" text-anchor="start">Preloading of tool descriptions (tokens loaded every session)</text>
+<svg viewBox="0 0 720 250" role="img" aria-label="Cost savings published by Uber. With 100 or more MCP tools installed by default, tool descriptions alone loaded 50,000 to 70,000 tokens into every session. The tracing skill handed heavy work to a subagent on a cheaper model and cut cost per invocation by 46%. The search skill ran a script as soon as it was invoked, cutting average cost by 32% and turns from 4 to 3">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Before and after the fix — Uber's published figures</text>
+    <text class="d-sub" x="20" y="54" text-anchor="start">Preloaded tool descriptions (tokens loaded per session)</text>
     <text class="d-label sm" x="20" y="78" text-anchor="start">100+ MCP tools</text>
     <rect class="d-node b" x="150" y="66" width="430" height="14" rx="3"/>
-    <text class="d-label sm" x="590" y="78" text-anchor="start">50k–70k</text>
-    <text class="d-label sm" x="20" y="102" text-anchor="start">Moved to CLI</text>
+    <text class="d-label sm" x="590" y="78" text-anchor="start">50K–70K</text>
+    <text class="d-label sm" x="20" y="102" text-anchor="start">Switched to CLI</text>
     <rect class="d-node" x="150" y="90" width="6" height="14" rx="2"/>
     <text class="d-label sm" x="166" y="102" text-anchor="start">No preloading</text>
-    <text class="d-sub" x="20" y="138" text-anchor="start">Cost per invocation (before the fix = 100)</text>
-    <text class="d-label sm" x="20" y="162" text-anchor="start">Trace skill</text>
+    <text class="d-sub" x="20" y="138" text-anchor="start">Cost per invocation (before fix = 100)</text>
+    <text class="d-label sm" x="20" y="162" text-anchor="start">Tracing skill</text>
     <rect class="d-node dim" x="150" y="150" width="430" height="14" rx="3"/>
     <rect class="d-node" x="150" y="150" width="232" height="14" rx="3"/>
     <text class="d-label sm" x="590" y="162" text-anchor="start">−46%</text>
-    <text class="d-sub" x="150" y="180" text-anchor="start">Heavy lookups go to a cheap-model subagent, only a summary comes back</text>
+    <text class="d-sub" x="150" y="180" text-anchor="start">Heavy queries go to a cheaper-model subagent; only a summary comes back</text>
     <text class="d-label sm" x="20" y="208" text-anchor="start">Search skill</text>
     <rect class="d-node dim" x="150" y="196" width="430" height="14" rx="3"/>
     <rect class="d-node" x="150" y="196" width="292" height="14" rx="3"/>
     <text class="d-label sm" x="590" y="208" text-anchor="start">−32%</text>
-    <text class="d-sub" x="150" y="226" text-anchor="start">A script fetches the results as soon as it is invoked · 4 turns → 3 turns</text>
+    <text class="d-sub" x="150" y="226" text-anchor="start">A script fetches results as soon as it is invoked · 4 turns → 3 turns</text>
 </svg>
-<div class="d-cap">Source: Uber Engineering, "How Uber Evals 1 Million Agent Skill Invocations a Month" (November 2026). These are values Uber measured itself and published.</div>
+<div class="d-cap">Source: Uber Engineering, "How Uber Evals 1 Million Agent Skill Invocations a Month" (November 2026). These are Uber's own measurements as published.</div>
 </div>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>#</th><th>Lever</th><th>Problem</th><th>How it was fixed</th><th>Implementation in this proposal</th></tr></thead>
+    <thead><tr><th>#</th><th>Lever</th><th>Method</th><th>Uber's result</th><th>Implementation</th></tr></thead>
     <tbody>
-    <tr><td>1</td><td>Do not preload tool descriptions</td><td>With more than 100 MCP tools installed by default, the descriptions alone loaded 50,000 to 70,000 tokens into every session</td><td>Removed preloading and exposed the tools through a CLI behind a central gateway</td><td>The tool gateway and the CLI <code>dz</code> (below)</td></tr>
-    <tr><td>2</td><td>Waiting goes to a cheap model</td><td>The main agent kept checking whether CI or a deployment had finished. Every check rereads the whole conversation accumulated so far</td><td>Moved polling to a background agent on a cheap model</td><td>The watcher agent pattern (below)</td></tr>
-    <tr><td>3</td><td>Heavy work goes to a subagent</td><td>Work with large results, such as log and trace lookups, filled the main context</td><td>A subagent on a cheap model does the work and returns only a summary (trace skill −46%)</td><td>The worker delegation pattern (below)</td></tr>
-    <tr><td>4</td><td>Run as soon as invoked</td><td>Reading the skill, deciding on a command, running it and reading the result all take turns</td><td>When the skill is loaded, a script runs first and its result is loaded together with it (search skill 4 turns → 3 turns, −32%)</td><td>The run-at-load pattern (below)</td></tr>
-    <tr><td>5</td><td>Fixed procedures become scripts</td><td>The model worked through the same sequence of lookups one step at a time, thinking at each step</td><td>Fold them into a single script</td><td>The scripting criteria and contract in Part ②</td></tr>
+    <tr><td>1</td><td>Code over the LLM</td><td>Steps that do not change run as scripts. The model no longer reads every tool definition and every result</td><td>Success rate, latency and cost of the most-used flows improved. No figures were published</td><td>Code Mode (below), the script contract of Part ②</td></tr>
+    <tr><td>2</td><td>Workers on cheaper models</td><td>The skill sends out one subagent, and the caller picks the model: a small model for lookups, the most capable model for putting results together. Large tool results stay in the worker's context and only a bounded summary comes back, so later turns do not pay for them again</td><td>Tracing skill cost per invocation −46%. The deploy skill did not drop in its first week</td><td>Worker delegation pattern (below)</td></tr>
+    <tr><td>3</td><td>Run a script at load</td><td>If the result is small and always needed, the skill runs a script when it loads and puts the output into the prompt. One model turn goes away</td><td>Search skill 4 turns → 3 turns, average cost −32%</td><td>Run-at-load pattern (below)</td></tr>
+    <tr><td>4</td><td>Move polling out of the main session</td><td>Notification turns while waiting for something to finish are taken out of the main session. A background agent on a cheaper model does the polling</td><td>In the 20 most expensive sessions, notification turns were about a third of the spend. No figures after the move were published</td><td>Watcher agent pattern (below)</td></tr>
     </tbody>
 </table>
 </div>
 
-<h3>The tool gateway and the CLI <code>dz</code></h3>
-<p>MCP (Model Context Protocol) is a standard for connecting external tools to an agent. The names, descriptions and input formats of connected tools are loaded into the context when the session starts, whether they are used or not. With 100 tools, tens of thousands of tokens are spent before any work begins. A CLI is different. The agent reads <code>dz --help</code> only when it needs to, and calls it with a one-line command.</p>
+<h3>Code Mode — the tool gateway and <code>dz</code></h3>
+<p>MCP (Model Context Protocol) is a standard for connecting external tools to an agent. The default MCP setup in an LLM client loads the full description of every tool on every call. At Uber, once there were more than 100 tools, their definitions alone came to 50,000 to 70,000 tokens before the user typed a single character. The agent only wants the result, but everything has to go through the model and its context window, which is slow and expensive. So this flow moves into utility scripts that call tools through a gateway. The idea comes from Cloudflare's Code Mode. Tool definitions are no longer preloaded, results go to files, and the agent reads only the parts it needs from those files. By Uber's estimate, a single 50-row query costs about 1.4 million tokens with installed tool servers and about 900 tokens in code mode. The Claude Code feature that brings the same idea is covered in <a href="#!code-mode">Code Mode</a>.</p>
+<p>In this proposal that path is <code>dz mcp call</code>. The gateway sits in front of the MCP servers of internal systems and opens them with one login. No tool definitions are loaded into the agent's context; a skill or script calls the tool it needs with a one-line command. Adding servers does not require changing <code>dz</code>.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 240" role="img" aria-label="Two ways of connecting tools. The old way connects several MCP servers directly to the agent, so tens of thousands of tokens of tool descriptions are loaded into every session. In the new way the agent knows only the one CLI, dz, and dz calls internal systems through the gateway. The gateway handles authentication, permissions, audit logging and result size limits">
-    <text class="d-label" x="180" y="24" text-anchor="middle">Before — every tool connected up front</text>
+<svg viewBox="0 0 720 240" role="img" aria-label="Two ways of connecting tools. In the old way, several MCP servers are connected directly to the agent and tens of thousands of tokens of tool descriptions are loaded into every session. In the new way, the agent knows only one CLI, dz, and dz calls internal systems through a gateway. The gateway handles authentication, permissions, audit logs and result size limits">
+    <text class="d-label" x="180" y="24" text-anchor="middle">Before — every tool connected upfront</text>
     <text class="d-label" x="540" y="24" text-anchor="middle">After — one CLI, only when needed</text>
     <line class="d-edge" x1="360" y1="36" x2="360" y2="226" stroke-dasharray="4 4"/>
     <rect class="d-box soft" x="20" y="48" width="130" height="50" rx="9"/>
     <text class="d-label sm" x="85" y="70" text-anchor="middle">Agent</text>
-    <text class="d-sub" x="85" y="88" text-anchor="middle">50k–70k desc. tokens</text>
+    <text class="d-sub" x="85" y="88" text-anchor="middle">50K–70K desc. tokens</text>
     <line class="d-edge" x1="150" y1="64" x2="202" y2="60"/><polygon class="d-arrow" points="200,56 208,60 200,64"/>
     <line class="d-edge" x1="150" y1="78" x2="202" y2="112"/><polygon class="d-arrow" points="198,106 208,115 196,114"/>
     <line class="d-edge" x1="130" y1="98" x2="202" y2="166"/><polygon class="d-arrow" points="199,160 208,171 196,167"/>
@@ -367,40 +513,44 @@ claude -p "$PROMPT" --bare --add-dir /eval/env \
     <text class="d-label sm" x="275" y="120" text-anchor="middle">MCP server B</text>
     <rect class="d-box" x="210" y="152" width="130" height="36" rx="8"/>
     <text class="d-label sm" x="275" y="174" text-anchor="middle">MCP server …</text>
-    <text class="d-sub" x="180" y="216" text-anchor="middle">Unused tools' descriptions load every session</text>
+    <text class="d-sub" x="180" y="216" text-anchor="middle">Unused tools' descriptions load every session too</text>
     <rect class="d-box soft" x="380" y="88" width="84" height="56" rx="9"/>
     <text class="d-label sm" x="422" y="112" text-anchor="middle">Agent</text>
     <text class="d-sub" x="422" y="130" text-anchor="middle">one dz line</text>
     <line class="d-edge" x1="464" y1="116" x2="478" y2="116"/><polygon class="d-arrow" points="476,112 484,116 476,120"/>
     <rect class="d-box accent" x="486" y="72" width="104" height="88" rx="9"/>
     <text class="d-label sm" x="538" y="94" text-anchor="middle">Gateway</text>
-    <text class="d-sub" x="538" y="112" text-anchor="middle">auth · access</text>
-    <text class="d-sub" x="538" y="128" text-anchor="middle">audit log</text>
-    <text class="d-sub" x="538" y="144" text-anchor="middle">result size cap</text>
+    <text class="d-sub" x="538" y="112" text-anchor="middle">Auth · access</text>
+    <text class="d-sub" x="538" y="128" text-anchor="middle">Audit log</text>
+    <text class="d-sub" x="538" y="144" text-anchor="middle">Result size cap</text>
     <line class="d-edge" x1="590" y1="116" x2="604" y2="116"/><polygon class="d-arrow" points="602,112 610,116 602,120"/>
     <rect class="d-box" x="612" y="88" width="88" height="56" rx="9"/>
     <text class="d-label sm" x="656" y="112" text-anchor="middle">Internal</text>
     <text class="d-sub" x="656" y="130" text-anchor="middle">API · DB</text>
-    <text class="d-sub" x="540" y="216" text-anchor="middle">Help is read only when needed</text>
+    <text class="d-sub" x="540" y="216" text-anchor="middle">Help text is read only when needed</text>
 </svg>
 </div>
-<pre><code>$ dz --help                     # top-level help stays within 20 lines
-$ dz ledger --help              # help for a subcommand, only when that command is used
-$ dz ledger open-items --month 2026-11 --format json --limit 200
-$ dz ci status --pipeline 48211 --wait --timeout 20m     # waits until it finishes, then prints once
-$ dz search code "ClosingService" --repo erp-core --max 20</code></pre>
+<pre><code>$ dz mcp list                           # server names behind the gateway with one-line descriptions; no tool definitions loaded
+$ dz mcp describe ledger open_items     # a tool's argument spec is read only when it is used
+$ dz mcp call ledger open_items --args '{"month":"2026-11","limit":200}' --out open.json
+200 rows -&gt; open.json (41 KB) · columns: voucher_no, account, amount, reason, owner
+$ dz mcp call ci wait_pipeline --args '{"pipeline":48211,"timeout":"20m"}'   # waits on the server side and answers once
+$ dz mcp call code search --args '{"query":"ClosingService","repo":"erp-core","max":20}'</code></pre>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Design rule</th><th>Details</th></tr></thead>
     <tbody>
-    <tr><td>Command structure</td><td><code>dz &lt;system&gt; &lt;action&gt; [options]</code>. One plugin per system. Plugins are generated from the gateway's API specification</td></tr>
-    <tr><td>Output</td><td>The default is a human-readable summary, and <code>--format json</code> gives a fixed schema. A default <code>--limit</code> keeps results from filling the context. If the output was cut, the last line says "M of N items, use --page 2 to see more"</td></tr>
-    <tr><td>Exit codes</td><td>Same as the script contract in Part ② (0 success, 2 input error, 3 authentication expired, 4 no permission, 5 target not found, 6 temporary failure)</td></tr>
-    <tr><td>Authentication</td><td>The gateway verifies the user's SSO token. Skills and scripts do not handle credentials</td></tr>
-    <tr><td>Reads and writes</td><td>Without <code>--apply</code>, a write command only shows what it would change (the same option as in the Part ② contract). The agent's permission settings require write commands to be allowed separately</td></tr>
-    <tr><td>Audit</td><td>The gateway records who made the call, in which session and in which skill span</td></tr>
-    <tr><td>Waiting</td><td><code>--wait</code> waits on the server side. The agent does not need to ask repeatedly</td></tr>
-    <tr><td>When to use MCP</td><td>Only tools that are awkward as a CLI, such as interactive authentication or streaming, stay on MCP, and they are turned on only where needed at the team or repository layer. The target for default MCP servers at the company layer is 0</td></tr>
+    <tr><td>Command structure</td><td><code>dz mcp call &lt;server&gt; &lt;tool&gt; --args '&lt;JSON&gt;'</code>. <code>dz mcp list</code> and <code>dz mcp describe &lt;server&gt; &lt;tool&gt;</code> show names and argument specs only when needed</td></tr>
+    <tr><td>Gateway</td><td>Each internal system's MCP server is registered behind the gateway. The registration records a read or write flag per tool, the permissions needed and the default result cap. No servers are attached to the agent</td></tr>
+    <tr><td>Output</td><td>JSON on standard output. Above 4 KB it prints only the row count, column names and the first few rows, and says to get the rest with <code>--out</code>. This keeps results from filling the context</td></tr>
+    <tr><td>Results to files</td><td>With <code>--out &lt;file&gt;</code>, the full result is written to the file and the agent gets back only the row count, column names and file path. A script takes what it needs from that file</td></tr>
+    <tr><td>Exit codes</td><td>Same as the script contract in Part ② (0 success, 2 input error, 3 authentication expired, 4 no permission, 5 no target, 6 temporary failure, 7 no replay recording)</td></tr>
+    <tr><td>Authentication</td><td>The gateway verifies the user's SSO token. Skills and scripts never handle credentials</td></tr>
+    <tr><td>Read and write</td><td>A tool registered as write only shows what it would change unless <code>--apply</code> is given (the same option as the contract in Part ②). Commands with <code>--apply</code> need separate approval in the agent's permission settings</td></tr>
+    <tr><td>Audit</td><td>The gateway records who called which tool on which server, from which session and in which skill span. <code>dz</code> sends the session and skill with the request. Argument values are not recorded</td></tr>
+    <tr><td>Waiting</td><td>Long-running work gets tools that wait on the server side (<code>wait_*</code>). The agent does not need to ask repeatedly</td></tr>
+    <tr><td>Record and replay</td><td>With <code>DZ_MODE=record</code>, calls and responses are written to <code>dz.jsonl</code> in <code>DZ_FIXTURE</code>; with <code>DZ_MODE=replay</code>, it answers from that recording without going to the gateway. A call not in the recording returns exit code 7. If <code>DZ_CALL_LOG</code> is set, one line per call is written to that file regardless of mode. Used by <code>skillctl record</code> and the eval runner</td></tr>
+    <tr><td>When to attach MCP directly</td><td>Only tools that are awkward on the command line, such as interactive authentication or streaming, are attached directly to the agent, and only turned on where needed in the team or repository layer. Server definitions (name, address or launch command) live in the repository's <code>policy/mcp-servers.yaml</code>, and the adapter passes them as settings when it launches the agent. The target for default MCP servers in the company layer is zero. <code>.mcp.json</code> inside skills and plugins is blocked by lint rule P-05</td></tr>
     </tbody>
 </table>
 </div>
@@ -408,138 +558,218 @@ $ dz search code "ClosingService" --repo erp-core --max 20</code></pre>
 <h3>Three patterns</h3>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>Pattern</th><th>When to use it</th><th>How to write it in a skill</th><th>Caution</th></tr></thead>
+    <thead><tr><th>Pattern</th><th>When to use it</th><th>How to write it into a skill</th><th>Caution</th></tr></thead>
     <tbody>
-    <tr><td>Watcher agent</td><td>Work that waits for something to finish, such as CI, a deployment or a batch</td><td>Put <code>watch: haiku</code> in the auxiliary model field of the spec. The body says "leave the waiting to the background watcher and continue when notified that it has finished". Where possible, replace it with a single <code>dz … --wait</code></td><td>Give the watcher agent only permission to query status. Write the maximum wait time and the wording to report on failure in the spec</td></tr>
-    <tr><td>Worker delegation</td><td>Work that reads a lot and concludes briefly, such as logs, traces or bulk search</td><td>Put <code>worker: haiku</code> and "the format of the summary to return" in the auxiliary model field of the spec. The worker reads the raw data and returns only a summary in the set format. In Claude Code it is generated as <code>context: fork</code> and <code>model</code> in the skill frontmatter</td><td>Make the summary format include evidence (file, line, identifier). If the main agent cannot trust the summary it reads everything again, and the saving is gone</td></tr>
-    <tr><td>Run-at-load</td><td>When a skill always makes the same first lookup once invoked</td><td>Put a dynamic injection line in the SKILL.md body so that the script runs first when the skill is loaded and its result is inserted into the body. For agents without this syntax, it is generated as a step 1 that says "run this script as the first action"</td><td>A large first result makes things worse. Put an output cap in the script. Only read-only scripts are allowed (lint C-03)</td></tr>
+    <tr><td>Watcher agent</td><td>Work that waits for something to finish, such as CI, deploys and batches</td><td><code>watch: haiku</code> in the spec's helper model field. In the body: "leave the waiting to the background watcher and continue when the finished notification arrives". Where possible, replace it with a single call to a gateway waiting tool (<code>dz mcp call ci wait_pipeline</code>)</td><td>The watcher agent gets status-read permission only. The maximum wait time and the wording of the failure report go in the spec</td></tr>
+    <tr><td>Worker delegation</td><td>Work that reads a lot and concludes briefly, such as logs, traces and bulk searches</td><td>Write <code>worker: haiku</code> and "the format of the summary to return" in the spec's helper model field. The worker reads the raw data and returns only a summary in the set format. In Claude Code this is generated as <code>context: fork</code> and <code>model</code> in the skill's front matter</td><td>Make the summary format include evidence (file, line, identifier). If the main agent cannot trust the summary it reads everything again, and the savings disappear</td></tr>
+    <tr><td>Run-at-load</td><td>When the first lookup's result is small and always needed</td><td>Put a dynamic insertion line in the SKILL.md body so that a script runs first when the skill loads and its result is inserted into the body. For agents without this syntax, it is generated as step 1, "run this script as the first action"</td><td>If the first lookup's result is large, this costs more. Put an output cap in the script. Only read-only scripts are allowed (lint C-03)</td></tr>
     </tbody>
 </table>
 </div>
-<pre><code># Run-at-load — the start of SKILL.md for find-skills (Claude Code). The failure-and-fix table is shortened
+<pre><code># Run-at-load — top of the find-skills SKILL.md (Claude Code). Failure-and-fix table shortened
 ---
 name: find-skills
-description: When no installed skill fits the request, find a skill in the internal
-  marketplace and download it. Pass the request sentence as the argument.
+description: When none of the installed skills fits the request, finds a skill in the
+  internal marketplace and downloads it. Pass the request sentence as the argument.
 ---
-## Candidates (already filled in when the skill is loaded)
-!`python3 ${CLAUDE_SKILL_DIR}/scripts/search.py "$ARGUMENTS" --limit 5`
+## Candidates (already filled in when the skill loads)
+!`dz skill search "$ARGUMENTS" --limit 5`
 
 ## Steps
 1. From the candidates above, pick the one whose description fits the request and whose score is highest
    - Check: the candidate's target models include the current model family
-2. Download it to the session cache with scripts/fetch.py &lt;skill&gt;
+2. Fetch it into the session cache with dz skill fetch &lt;plugin&gt;:&lt;skill&gt;
    - Check: exit code 0, and the output contains the SKILL.md path
-3. Read that SKILL.md and handle the original request by following its steps
+3. Read that SKILL.md and handle the original request following its steps
    - Check: the check condition of that skill's last step
 
-# Worker delegation — frontmatter of the trace lookup skill (Claude Code)
+# Worker delegation — front matter of the trace lookup skill (Claude Code)
 ---
 name: trace-lookup
-description: Look up an execution trace by request ID and summarize the failure point and cause.
+description: Looks up the execution trace for a request ID and summarizes the failure point and cause.
 context: fork         # runs in a subagent with a separate context
 model: haiku          # the model that subagent uses
 background: false     # waits for the result and receives it in the same turn
 ---</code></pre>
-<p>The <code>!</code> on the first line and the command wrapped in backticks are run by Claude Code before it sends the skill body to the model, and the output is inserted in that place. The model reads the result, not the command. Which commands may run this way is restricted by the <code>PreSkillShellCommand</code> hook at the company layer. Only <code>scripts/</code> in the skill folder and the read commands of <code>dz</code> are allowed, and everything else is blocked.</p>
+<p>For a command wrapped in <code>!</code> and backticks on the first line, Claude Code runs it before sending the skill body to the model and inserts the output in its place. The model reads the result, not the command. Which commands may run this way is restricted by the <code>PreSkillShellCommand</code> hook set in managed settings. This is a different path from hooks loaded by plugins, and only the platform team changes it. Only the skill folder's <code>scripts/</code> and read commands of <code>dz</code> are allowed; everything else is blocked.</p>
 
 <h3>Measure again after a fix</h3>
-<p>Uber measures the effect of each fix again per skill. For the deploy skill, cost did not drop in the first week after the fix. Having fixed something and having made it better are different things.</p>
-<pre><code>$ skillctl compare infra/deploy-checklist --from 2.3.0 --to 2.4.0 --days 7
-                               2.3.0 (n=412)    2.4.0 (n=388)    Change
-Cost per invocation (median)   $0.184           $0.181           -1.6%   (within noise)
-Turns per invocation           6                5                -1
-Tool error rate                4.1%             3.8%             -0.3pp
-Completion rate                91%              92%              +1pp
-Eval pass rate                 82%              84%              +2pp
-→ No change in cost. The polling handed to the watcher agent was only 8% of total cost</code></pre>
+<p>After a fix, each skill is measured again. Uber's tracing skill cut its cost by 46% after moving to a worker, but the deploy skill, fixed the same way, did not drop in its first week. Having fixed something and having made it better are different things.</p>
+<pre><code>$ skillctl compare infra:deploy-checklist --from 2.3.0 --to 2.4.0 --days 7
+                         2.3.0 (n=412)    2.4.0 (n=388)    change
+cost per call (median)   $0.184           $0.181           -1.6%   (within error range)
+turns per call           6                5                -1
+tool error rate          4.1%             3.8%             -0.3%p
+completion rate          91%              92%              +1%p
+eval pass rate           82%              84%              +2%p
+→ No change in cost. Polling moved to the watcher agent was only 8% of total cost</code></pre>
 <ul>
-    <li><strong>Before/after comparison.</strong> When the version changes, the table above is generated automatically 7 days later and sent to the author. The mix of requests can differ between the two periods, so a cost comparison from running the eval suite on both versions is included as well.</li>
-    <li><strong>Weekly high-cost session analysis.</strong> Every week the 20 most expensive sessions are pulled and classified by where the cost came from (polling for completion, large tool results, repeated retries, accumulation in long conversations). In its 20 most expensive sessions, Uber found that turns spent on notifications and completion checks made up about a third of the cost, and it then moved the polling of its pull request watching skill to a background agent on a cheap model. The classification goes to the skill authors and the gateway owners.</li>
-    <li><strong>Cost budget.</strong> A cap on cost per invocation can be written in the spec. If the 7-day median exceeds 1.5 times the cap, the author is notified.</li>
+    <li><strong>Before-and-after comparison.</strong> When the version changes, the table above is built automatically after 7 days and sent to the author. The request mix of the two periods may differ, so a cost comparison from running the eval suite on both versions is included.</li>
+    <li><strong>Weekly analysis of expensive sessions.</strong> Every week the 20 most expensive sessions are pulled and classified by where the cost came from (polling for completion, large tool results, repeated retries, accumulation in long conversations). At Uber, notification turns were about a third of the spend in the 20 most expensive sessions. The classification goes to the skill authors and the gateway owner.</li>
+    <li><strong>Cost budget.</strong> The spec can set a cap on cost per invocation. If the 7-day median goes above 1.5 times the cap, the author is alerted.</li>
 </ul>
 
 <h3>Papercut reports — the agent writes down where it got stuck</h3>
-<p>Uber has an always-on skill called <code>log-papercut</code>. A papercut is a cut from a sheet of paper, meaning a small but irritating inconvenience. When the agent gets stuck during work, it reports directly what it tried to do, what it expected to happen and what actually happened. Reports are collected per skill, and the author sees them on one screen.</p>
+<p>Skills stall for a thousand reasons. A model upgrade changes how the agent reads instructions, a tool changes its options, the agent harness changes how it runs skills. The agent knows. It sees the option that is in the help text but rejected by the tool, the command that fails but exits with 0, the query that should match but returns nothing. Sometimes it finds a workaround, but it wastes tokens and context on the way. So there is an always-on skill, <code>log-papercut</code>, through which the agent writes up the friction and bugs it saw. A papercut is a small cut from paper, that is, a small but annoying problem. Because it is Always-on, every agent sees this skill and reports without being told to. A report says what it tried, what it expected, what happened and what would fix it. All reports are grouped by skill into one dashboard. The skill helps not only the next session but also the session where the bug happened. The agent knows that "sometimes something is broken", notices that it is going in circles, and can look up how others worked around the problem.</p>
 <div class="diagram">
-<svg viewBox="0 0 720 210" role="img" aria-label="The papercut report flow. When the agent gets stuck, the papercut skill builds a report and sends it to the report API. A nightly classifier groups reports with the same cause and puts them on the skill author's dashboard. The author fixes the spec, adds the report as an eval case, or closes it as not applicable">
-    <text class="d-label" x="360" y="24" text-anchor="middle">Stuck → report → group → fix the spec or add a test</text>
+<svg viewBox="0 0 720 210" role="img" aria-label="Papercut report flow. When the agent gets stuck, the papercut report skill writes a report and sends it to the report API. An aggregation every three hours suggests groups of reports with the same signature and posts them to the skill page. When the owner confirms and promotes a group, an agent and the eval runner produce a case and a fix">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Stuck → report → suggested group → skill page</text>
     <rect class="d-box soft" x="20" y="54" width="130" height="62" rx="9"/>
     <text class="d-label sm" x="85" y="80" text-anchor="middle">Agent</text>
-    <text class="d-sub" x="85" y="100" text-anchor="middle">stuck using a skill</text>
+    <text class="d-sub" x="85" y="100" text-anchor="middle">Stuck using a skill</text>
     <line class="d-edge" x1="150" y1="85" x2="168" y2="85"/><polygon class="d-arrow" points="166,81 174,85 166,89"/>
     <rect class="d-box accent" x="176" y="54" width="130" height="62" rx="9"/>
     <text class="d-label sm" x="241" y="80" text-anchor="middle">log-papercut</text>
-    <text class="d-sub" x="241" y="100" text-anchor="middle">Always-on · locked</text>
+    <text class="d-sub" x="241" y="100" text-anchor="middle">Always-on</text>
     <line class="d-edge" x1="306" y1="85" x2="324" y2="85"/><polygon class="d-arrow" points="322,81 330,85 322,89"/>
     <rect class="d-box" x="332" y="54" width="120" height="62" rx="9"/>
     <text class="d-label sm" x="392" y="80" text-anchor="middle">Report API</text>
-    <text class="d-sub" x="392" y="100" text-anchor="middle">redact, then store</text>
+    <text class="d-sub" x="392" y="100" text-anchor="middle">Masked, then saved</text>
     <line class="d-edge" x1="452" y1="85" x2="470" y2="85"/><polygon class="d-arrow" points="468,81 476,85 468,89"/>
     <rect class="d-box" x="478" y="54" width="100" height="62" rx="9"/>
-    <text class="d-label sm" x="528" y="80" text-anchor="middle">Nightly triage</text>
-    <text class="d-sub" x="528" y="100" text-anchor="middle">group by cause</text>
+    <text class="d-label sm" x="528" y="80" text-anchor="middle">Suggested group</text>
+    <text class="d-sub" x="528" y="100" text-anchor="middle">Same signature</text>
     <line class="d-edge" x1="578" y1="85" x2="596" y2="85"/><polygon class="d-arrow" points="594,81 602,85 594,89"/>
     <rect class="d-box accent" x="604" y="54" width="96" height="62" rx="9"/>
-    <text class="d-label sm" x="652" y="80" text-anchor="middle">Author view</text>
-    <text class="d-sub" x="652" y="100" text-anchor="middle">list per skill</text>
-    <text class="d-sub" x="360" y="150" text-anchor="middle">Author's options: fix the spec and regenerate · "Add as test" · close as not applicable</text>
-    <text class="d-sub" x="360" y="172" text-anchor="middle">Over 5 reports in one group alerts the author. Open for over 14 days lowers the quality score</text>
-    <text class="d-sub" x="360" y="194" text-anchor="middle">The user is not asked. The report goes out in the background without stopping the work</text>
+    <text class="d-label sm" x="652" y="80" text-anchor="middle">Skill page</text>
+    <text class="d-sub" x="652" y="100" text-anchor="middle">Owner reviews</text>
+    <text class="d-sub" x="360" y="150" text-anchor="middle">Owner's choices: confirm and promote the group · hand to the tool owner · close as not applicable</text>
+    <text class="d-sub" x="360" y="172" text-anchor="middle">Owner alerted when a group passes 5 reports; open over 14 days lowers the quality score</text>
+    <text class="d-sub" x="360" y="194" text-anchor="middle">Users are not asked. Reports go out in the background without stopping the work</text>
 </svg>
 </div>
-<pre><code># The report that log-papercut sends (POST /papercuts)
-skill: accounting/closing-open-items     # the skill in use when it got stuck. null if none
-skill_version: 1.3.2
-step: "2. Fetch open journal entries"     # which step of the skill it was
-tried: "ran scripts/fetch_closing.py --month 2026-11"
-expected: "list of open journal entries for November (JSON)"
-happened: "exit 2: unknown option --month"
-workaround: "read --help, reran with --from 2026-11-01 --to 2026-11-30 and succeeded"
-suggestion: "change the options in step 2 of SKILL.md to --from and --to"
-category: wrong-instruction              # wrong-instruction | missing-step | tool-error
-                                         # | missing-permission | unclear-trigger | env-assumption
-session_id: s_8f2c…                      # so the trajectory can be found</code></pre>
+<pre><code># the report log-papercut sends (dz papercut file → POST /papercuts)
+# the upper fields are used for grouping; report is the text the owner reads when fixing
+text: "fetch_closing.py does not accept --month. Step 2 of SKILL.md says to use --month"
+kind: input                          # input | output | docs | auth | env | timing | other
+ref: accounting:closing-open-items   # the skill or tool that got stuck; null if none
+ref_version: 1.3.2                   # plugin version at that time
+signature: "exit 2: unknown option --month"   # the failure verbatim; this is the grouping key
+blocked: false                       # true if the work stopped with no workaround
+agent: claude-code
+session_id: s_8f2c…                  # so the trajectory can be traced
+report:
+  trying:      "Tried to get the list of open journal entries for November"
+  ran:         "scripts/fetch_closing.py --month 2026-11"
+  expected:    "Step 2 of SKILL.md says to use --month, so it looked like the right option"
+  happened:    "exit 2: unknown option --month. Could not get the list"
+  did_instead: "Read --help and reran with --from 2026-11-01 --to 2026-11-30, which succeeded"
+  would_fix:   "Change the options in step 2 of SKILL.md to --from and --to"</code></pre>
+<p>A report has two parts. The upper fields (text, kind, ref, signature, blocked, agent) hold what got stuck and the failure verbatim, and are used to group identical reports. The report section below records the six things the owner needs to fix it: what it was trying to do, what it ran, what it expected, what happened, what it did instead, and what would fix it.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Design item</th><th>Details</th></tr></thead>
     <tbody>
-    <tr><td>When to report</td><td>When following the skill's instructions failed, when the agent had to find a step on its own that the instructions lacked, or when it corrected and reran the same command more than twice. The description reads "use when a skill or tool behaved differently from what was expected and you had to work around it"</td></tr>
-    <tr><td>What is not reported</td><td>Problems caused by an ambiguous user request, and bugs in the user's code. Only problems with skills and tools</td></tr>
-    <tr><td>Cost</td><td>A report is one script run (<code>report.py</code>). The body is kept within 30 lines to stay inside the Always-on budget</td></tr>
-    <tr><td>Classification</td><td>Grouping happens at night. Reports form one group if the happened string with numbers, paths and identifiers removed is the same and the skill, step and category are the same. Even if the strings differ, reports go into the same group when embedding similarity is 0.85 or higher. Each group shows the count, the first and last dates of occurrence and a representative case</td></tr>
-    <tr><td>Add as test</td><td>A button on the screen anonymizes that session's request into a draft replay case and opens a merge request. The author only has to fill in the expected trajectory</td></tr>
-    <tr><td>Closing condition</td><td>Closed automatically when the fixed version has been published and no report in the same group arrives for 7 days</td></tr>
+    <tr><td>When to report</td><td>When following the skill's instructions failed, when it had to work out a step that is not in the instructions, when it fixed and reran the same command more than twice. The description reads "use when a skill or tool behaved differently than expected and you had to work around it"</td></tr>
+    <tr><td>What not to report</td><td>Problems caused by an ambiguous user request, bugs in the user's code. Only problems with skills and tools</td></tr>
+    <tr><td>Search first</td><td>Before reporting, look up whether the same symptom on the same target already exists (<code>dz papercut search --ref &lt;skill&gt; "&lt;symptom&gt;"</code>). If it does, use the <code>did_instead</code> written there and only raise the count with <code>dz papercut file --same-as &lt;group ID&gt;</code></td></tr>
+    <tr><td>Cost</td><td>A report is one command (<code>dz papercut file --from &lt;file&gt;</code>). The body stays within 30 lines to keep to the Always-on budget</td></tr>
+    <tr><td>Masking</td><td>Before a report leaves the computer, <code>dz</code> masks secrets, personal paths and employee IDs. The report API checks again and does not store a report that fails the check</td></tr>
+    <tr><td>Suggested groups</td><td>An aggregation every three hours suggests as one group the reports whose <code>signature</code>, with numbers, paths and identifiers removed, matches and whose <code>ref</code> and <code>kind</code> are the same. Even when the strings differ, reports with embedding similarity of 0.85 or more are shown as candidates for the same group. Each group gets a count, the share where work stopped (blocked), the first and last occurrence dates and a representative example. A person confirms the group</td></tr>
     </tbody>
 </table>
 </div>
-<p>Uber says it received thousands of reports over three months and fixed hundreds of them, which reduced unnecessary token use across its work. Telemetry tells you as much as "which skill has a high error rate". Papercut reports tell you "which sentence in which step is wrong".</p>
+<p>The path after a report comes in is also set. Reports are grouped, triaged, root-caused, fixed, evaluated and approved, and after the fix ships they are closed only once it has been measured and checked for regressions. This is split into six steps, and the human work is cut down to two of them.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 262" role="img" aria-label="The six steps until a papercut report is closed: capture, promotion, case and baseline, fix and review, rerun, close. The human work is two steps: promotion, which is checking the group and clicking once, and reviewing the merge request. If a report with the same signature comes again after closing, it is treated as a regression and reopened">
+    <text class="d-label" x="360" y="24" text-anchor="middle">Until a report is closed — humans in two steps only</text>
+    <rect class="d-box" x="20" y="44" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="125" y="66" text-anchor="middle">1. Capture</text>
+    <text class="d-sub" x="125" y="86" text-anchor="middle">Inside the session, the agent</text>
+    <text class="d-sub" x="125" y="102" text-anchor="middle">files a report</text>
+    <line class="d-edge" x1="230" y1="79" x2="247" y2="79"/><polygon class="d-arrow" points="247,75 255,79 247,83"/>
+    <rect class="d-box accent" x="255" y="44" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="360" y="66" text-anchor="middle">2. Promote · human</text>
+    <text class="d-sub" x="360" y="86" text-anchor="middle">The owner checks the group</text>
+    <text class="d-sub" x="360" y="102" text-anchor="middle">and clicks once</text>
+    <line class="d-edge" x1="465" y1="79" x2="482" y2="79"/><polygon class="d-arrow" points="482,75 490,79 482,83"/>
+    <rect class="d-box" x="490" y="44" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="595" y="66" text-anchor="middle">3. Case and baseline</text>
+    <text class="d-sub" x="595" y="86" text-anchor="middle">An agent writes a test case and</text>
+    <text class="d-sub" x="595" y="102" text-anchor="middle">runs it with and without the skill</text>
+    <line class="d-edge" x1="595" y1="114" x2="595" y2="142"/><polygon class="d-arrow" points="591,142 595,150 599,142"/>
+    <rect class="d-box accent" x="490" y="150" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="595" y="172" text-anchor="middle">4. Fix and review · human</text>
+    <text class="d-sub" x="595" y="192" text-anchor="middle">An agent opens a draft merge request</text>
+    <text class="d-sub" x="595" y="208" text-anchor="middle">and the owner reviews and merges</text>
+    <line class="d-edge" x1="490" y1="185" x2="473" y2="185"/><polygon class="d-arrow" points="473,181 465,185 473,189"/>
+    <rect class="d-box" x="255" y="150" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="360" y="172" text-anchor="middle">5. Rerun</text>
+    <text class="d-sub" x="360" y="192" text-anchor="middle">The runner reruns the case</text>
+    <text class="d-sub" x="360" y="208" text-anchor="middle">on the merged version</text>
+    <line class="d-edge" x1="255" y1="185" x2="238" y2="185"/><polygon class="d-arrow" points="238,181 230,185 238,189"/>
+    <rect class="d-box" x="20" y="150" width="210" height="70" rx="9"/>
+    <text class="d-label sm" x="125" y="172" text-anchor="middle">6. Close</text>
+    <text class="d-sub" x="125" y="192" text-anchor="middle">Closed when it passes</text>
+    <text class="d-sub" x="125" y="208" text-anchor="middle">Reopened if it comes back</text>
+    <line class="d-edge accent dash" x1="60" y1="150" x2="60" y2="122"/><polygon class="d-arrow accent" points="56,122 60,114 64,122"/>
+    <text class="d-sub" x="72" y="136" text-anchor="start">Same signature again means a regression</text>
+    <text class="d-sub" x="360" y="246" text-anchor="middle">The two differently colored cells are human work. Agents and the eval runner do the rest</text>
+</svg>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Step</th><th>What happens</th><th>Who</th></tr></thead>
+    <tbody>
+    <tr><td>1. Capture</td><td><code>log-papercut</code> sends a report. The aggregation suggests groups of reports with the same signature (table above)</td><td>Agent, aggregation</td></tr>
+    <tr><td>2. Promotion</td><td>The skill owner checks the group on the skill page, merges or splits it, picks whether it is a skill problem or a tool problem, then clicks "promote" once. A tool problem goes to the gateway owner; if not applicable, it is closed here</td><td>Human (owner)</td></tr>
+    <tr><td>3. Case and baseline</td><td>An agent writes a replay case that reproduces the problem: from the session's request and data if the session owner consented, otherwise from the report's <code>ran</code> and <code>happened</code>. The runner runs the case with and without the skill and records a baseline. It should fail on the current version. If it does not fail, the case has not caught the problem, so it goes back to the owner</td><td>Agent, runner</td></tr>
+    <tr><td>4. Fix and review</td><td>An agent compares the representative session's trajectory, the skill body and the tool's spec, writes down the cause, fixes the spec, recompiles and opens a draft merge request. The new case goes in with it. The owner and reviewers review and merge</td><td>Agent drafts, humans review and merge</td></tr>
+    <tr><td>5. Rerun</td><td>The runner reruns the new case and the existing eval suite on the merged version. The new case must pass and the existing pass rate must not drop. Otherwise it goes back to step 4</td><td>Runner</td></tr>
+    <tr><td>6. Close</td><td>If it passes, the group is closed. If a report with the same signature comes in after closing, it is treated as a regression and the group is reopened. Whether the skill's error metrics got worse in the 7 days after closing is checked as well</td><td>Automatic</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The agents in steps 3 and 4 do not run in a person's session. The promotion API launches one GitLab pipeline, and that job runs an agent in non-interactive mode in the same container as the eval runner. The agent has the Skill Workshop plugin loaded and uses <code>skillctl trace</code>, <code>skillctl gen</code> and <code>skillctl eval --clean</code>. Its credential is a service account that can open merge requests but has no permission to merge. Merging or splitting groups and closing them as not applicable is also done on the skill page.</p>
+<p>The human work is two things: promotion in step 2 and review in step 4. At Uber, agents filed thousands of reports in three months, and hundreds were fixed. Below are examples of bugs caught this way.</p>
+<ul>
+    <li>A pull request skill wrote commit messages to a shared temporary file, so two sessions running at the same time changed each other's pull requests.</li>
+    <li>A deploy skill instructed passing a timestamp in seconds where the API expected milliseconds.</li>
+    <li>A config lookup skill returned a different attribute without an error when the requested key did not exist.</li>
+    <li>A pull request skill, waiting for checks in a repository that had no CI checks, repeated the same 404 until it timed out.</li>
+</ul>
+<p>Telemetry can tell you "this skill's error rate is high". Papercut reports tell you which command went wrong, how, and what to fix.</p>
 
-<h3>Retirement — as models improve, skills are taken out</h3>
-<p>Skills are written to fill in what the model cannot do alone. As models improve, there are fewer gaps to fill, and the instructions that remain only take up cost or get in the way of the new model's better judgment. Uber has also said it plans to revise or retire skills as models advance.</p>
+<h3>Human signals — what merge requests tell you</h3>
+<p>Separately from the agent's judgment, human grading is used too. Skills that open merge requests are a good starting point. If such a merge request collects comments and repeated revisions, or is not accepted, that signal is used to fix the skill that made it. Blocked merge requests go into the eval suite. The same approach works for other outputs.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Item</th><th>Implementation in this proposal</th></tr></thead>
+    <tbody>
+    <tr><td>Linking</td><td>When a skill opens a merge request, it leaves one line at the end of the description with the skill name, plugin version and session ID. A webhook that receives GitLab merge request events (comments, new commits, merge, close) uses that line to find the skill and writes to the registry (<code>POST /signals</code>)</td></tr>
+    <tr><td>Signals</td><td>Number of review comments, commits added after review, outcome (merged, merged after revision, closed). Stored in the registry's <code>signal</code> table (Part ③)</td></tr>
+    <tr><td>Metrics</td><td>The skill page shows "share merged without revision" and "share closed". If the share closed goes above 20% on a 4-week average, the author is alerted</td></tr>
+    <tr><td>Into evals</td><td>For merge requests that were closed or heavily reworked, the request and repository state at that time become a draft replay case. The final version a person fixed serves as a reference for the expected result</td></tr>
+    <tr><td>Scope</td><td>Starts with skills that open merge requests. When it extends to outputs people receive and edit, such as document drafts or reports, "was it accepted, and how much was changed" is stored in the same format</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Retirement — trimming skills as models improve</h3>
+<p>A skill's life ends when a better model makes it unnecessary. Authors keep fixing a skill based on what real runs show, and when models improve they change or retire it. Skills exist to fill gaps the model cannot handle alone, so as models improve there are fewer gaps to fill, and the instructions that remain only take up cost or get in the way of the new model's better judgment.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Signal</th><th>Criterion</th><th>Action</th></tr></thead>
     <tbody>
-    <tr><td>Not used</td><td>0 invocations in 90 days (Domain), fewer than 5 users in 30 days (Core)</td><td>Notify the author → deprecated after 30 days</td></tr>
-    <tr><td>Not needed</td><td>Win rate below 45% in the ablation experiment for two consecutive quarters</td><td>Retirement candidate. Deprecated unless the author objects</td></tr>
-    <tr><td>Regression on a new model</td><td>Pass rate drops by more than 10 percentage points in the model change eval</td><td>Regenerate from the spec. If it is still low, disable it on that model</td></tr>
-    <tr><td>Nobody looks after it</td><td>All owners have left the organization, or papercut reports have been left for more than 60 days</td><td>Ask a domain reviewer to take it over → deprecated if nobody does</td></tr>
-    <tr><td>Overlap</td><td>A pair of skills whose descriptions have high semantic similarity and whose user teams overlap</td><td>Propose a merge to both authors. Combine the eval suites and keep the better one</td></tr>
+    <tr><td>Not used</td><td>Zero invocations in 90 days. A Core skill that falls below the usage bar first drops to Domain (Part ③), and this criterion applies after that</td><td>Author alerted → deprecated after 30 days</td></tr>
+    <tr><td>Not needed</td><td>The ablation verdict is "absorbed" two quarters in a row</td><td>Retirement candidate. Deprecated unless the author objects</td></tr>
+    <tr><td>Regression on a new model</td><td>Pass rate drops more than 10 points in the model change eval</td><td>Regenerate from the spec. If still low, list that model family in <code>disabled_models</code> in <code>skill.yaml</code> so the skill is not loaded in that model's sessions</td></tr>
+    <tr><td>Nobody looks after it</td><td>All owners have left the organization, or papercut reports have sat untouched for more than 60 days</td><td>Area reviewer asked to take it over → deprecated if no one does</td></tr>
+    <tr><td>Overlap</td><td>Skill pairs whose descriptions have high semantic similarity and whose user teams overlap</td><td>Merge proposed to both authors. Combine the eval suites and keep the better one</td></tr>
     </tbody>
 </table>
 </div>
-<p>Retirement is not deletion. The spec and the eval suite stay in the repository. If a model change makes the skill necessary again, it is brought back from the spec.</p>
+<p>Retirement is not deletion. The spec and eval suite stay in the repository. If a model change makes the skill needed again, it is restored from the spec.</p>
 
 <h3>Per-model variants and A/B experiments</h3>
-<p>These are what Uber named as its next tasks: skills tuned for each model family, A/B tests that compare wording and structure at scale, and gradual rollout of important skills. The <code>variants/</code> folder of Part ② is the container for them.</p>
-<pre><code># Experiment declaration in skill.yaml
+<p>These come after measurement is in place. Skill content is evaluated at scale with A/B tests, and important skill changes ship as canaries based on that. Each model family responds best to different wording and length, so skills are compiled per model. Traces of skill runs are collected and indexed as eval units. The <code>variants/</code> folder from Part ② holds the first two.</p>
+<pre><code># experiment declaration in skill.yaml
 experiments:
   - id: exp-short-steps
     variants:
       control: SKILL.md
       treatment: variants/SKILL.exp-short-steps.md
-    split: 50/50                  # fixed assignment by user_hash
+    split: 50/50                  # fixed assignment by user.hash
     target: { model_family: sonnet }
     primary_metric: cost_per_invocation
     guardrails:                   # stops automatically if any one gets worse
@@ -548,23 +778,24 @@ experiments:
     min_samples: 300              # per arm
     max_days: 21</code></pre>
 <ul>
-    <li><strong>Assignment.</strong> <code>aicfg sync</code> picks the arm from user_hash and installs that variant. The same person uses the same variant for the whole experiment. The arm name is recorded in <code>skill.variant</code> on events.</li>
-    <li><strong>Pre-gate.</strong> Experiment variants also have to pass the publish pipeline (lint, clean eval). If the eval pass rate is more than 5 percentage points below the control, the experiment does not start.</li>
-    <li><strong>Verdict.</strong> Once the minimum sample is reached, the difference in the primary metric and its confidence interval are reported. If the interval includes 0, the result is "no difference", and in that case the shorter one is chosen.</li>
-    <li><strong>Gradual rollout.</strong> New versions of Core and Always-on skills widen from 5% of users → 25% → 100%. At each stage, the tool error rate and completion rate must not be worse than the previous version for 24 hours before moving on. Assignment uses the same user_hash method as experiments.</li>
+    <li><strong>Assignment.</strong> <code>dz agent run</code> picks the arm by <code>user.hash</code> and loads that variant. The same person uses the same variant for the whole experiment. The arm name is recorded in the event's <code>skill.variant</code>.</li>
+    <li><strong>Pre-gate.</strong> Experiment variants must also pass the publish pipeline (lint, clean eval). If the eval pass rate is more than 5 points below the control, the experiment does not start.</li>
+    <li><strong>Verdict.</strong> Once the minimum sample is reached, the difference in the primary metric and its confidence interval are reported. If the interval includes 0, the result is "no difference", and the shorter variant is chosen.</li>
+    <li><strong>Gradual rollout.</strong> New versions of Core and Always-on plugins widen to 5% → 25% → 100% of users. At each stage, the tool error rate and completion rate must be no worse than the previous version for 24 hours before moving on. Assignment works the same way as for experiments, and the percentages are in <code>policy/rollouts.yaml</code> (Part ③). When the criteria are met, a scheduled CI job opens a merge request that raises the percentage and merges it automatically; when they are not, it stops and alerts the author.</li>
+    <li><strong>Trace index.</strong> Sessions are indexed as eval units, recording what the user tried to do, what happened, whether there was a problem and whether it succeeded. <code>skill.completed</code> already records outcome, tool error count, retry count and whether a papercut report was filed for each skill span, so that is the first version of the index. The content of requests is left out because of the rule of not collecting content, and is handled only in replay samples the team consented to.</li>
     <li><strong>Concurrent experiments.</strong> One experiment per skill. Experiments on Always-on skills need platform team approval.</li>
-    <li><strong>Promoting a per-model variant.</strong> A variant that won on a specific model family is fixed as <code>variants/SKILL.&lt;family&gt;.md</code>, with one line in the spec's "per-model notes" on why it differs.</li>
+    <li><strong>Promoting per-model variants.</strong> A variant that wins on a specific model family is fixed as <code>variants/SKILL.&lt;family&gt;.md</code>, and one line in the spec's "Per-model notes" says why it differs.</li>
 </ul>
 
 <h3>Dashboards and alerts</h3>
 <div class="tbl-wrap">
 <table>
-    <thead><tr><th>Screen</th><th>Viewer</th><th>Contents</th></tr></thead>
+    <thead><tr><th>Screen</th><th>Who looks</th><th>Contents</th></tr></thead>
     <tbody>
-    <tr><td>Skill detail</td><td>Anyone</td><td>30-day trend of the 12 metrics, version marker lines, eval pass rate, number of open papercut reports</td></tr>
-    <tr><td>My skills</td><td>Author</td><td>Items below threshold, papercut report groups, before/after comparisons, experiments in progress</td></tr>
-    <tr><td>Platform status</td><td>Platform team</td><td>Total number of skills and tier distribution, weekly active users, average cost per session and always-loaded tokens, the 20 most expensive skills, the 20 skills with the highest error rates, disabled skills and reasons</td></tr>
-    <tr><td>Empty searches</td><td>Platform team and domain reviewers</td><td>Requests for which find-skills found no candidate, grouped by topic</td></tr>
+    <tr><td>Skill detail</td><td>Anyone</td><td>30-day trends of the 12 metrics, version markers, eval pass rate, number of open papercut reports</td></tr>
+    <tr><td>My skills</td><td>Authors</td><td>Items below the bar, papercut report groups, before-and-after comparisons, running experiments</td></tr>
+    <tr><td>Platform overview</td><td>Platform team</td><td>Total skill count and tier distribution, weekly active users, average cost per session and always-loaded tokens, 20 most expensive skills, 20 skills with the highest error rates, skills installed but not used</td></tr>
+    <tr><td>Empty searches</td><td>Platform team, area reviewers</td><td>Requests for which find-skills found no candidate, grouped by topic</td></tr>
     </tbody>
 </table>
 </div>
@@ -572,8 +803,8 @@ experiments:
 <table>
     <thead><tr><th>Alert</th><th>Condition</th><th>Recipient</th></tr></thead>
     <tbody>
-    <tr><td>Regression after publish</td><td>Tool error rate within 24 hours of publishing exceeds 2 times that of the previous version</td><td>Author + automatic rollback (Part ③)</td></tr>
-    <tr><td>Nightly eval drop</td><td>Pass rate drops by more than 10 percentage points from the previous day</td><td>Author. Also the platform team for Core and above</td></tr>
+    <tr><td>Regression after publishing</td><td>Tool error rate within 24 hours of publishing exceeds twice the previous version's</td><td>Author + automatic rollback (Part ③)</td></tr>
+    <tr><td>Nightly eval drop</td><td>Pass rate drops more than 10 points from the previous day</td><td>Author. Also the platform team for Core and above</td></tr>
     <tr><td>Cost spike</td><td>7-day median cost per invocation exceeds 1.5 times the previous week's</td><td>Author</td></tr>
     <tr><td>Reports piling up</td><td>More than 5 papercut reports in the same group</td><td>Author</td></tr>
     <tr><td>Always-on budget</td><td>Always-loaded tokens reach 90% of the limit</td><td>Platform team</td></tr>
@@ -582,19 +813,25 @@ experiments:
 </div>
 
 <h3>Implementation acceptance criteria</h3>
-<p>Whether stages 3 and 4 of the Part ① roadmap are finished is judged by the following.</p>
+<p>Whether phases 3 and 4 of the roadmap in Part ① are done is judged by the following.</p>
 <div class="tbl-wrap">
 <table>
     <thead><tr><th>Component</th><th>Acceptance criteria</th></tr></thead>
     <tbody>
-    <tr><td>C-09 Telemetry</td><td><code>session.end</code> is collected for at least 95% of sessions. Skill invocation events carry name, version and selected_by without gaps. A sample inspection confirms that events contain no prompt bodies. The 12 metrics are refreshed for every skill each morning</td></tr>
-    <tr><td>C-10 Eval runner</td><td>A suite of 50 cases finishes within 20 minutes. The pass rate difference between two runs of the same suite is within 5 percentage points. The rule-based checks of trajectory grading (steps 1 to 5) have unit tests. One ablation experiment runs with a single command</td></tr>
-    <tr><td>C-11 Gateway</td><td>There are 0 default MCP servers at the company layer. Always-loaded tokens at session start are 50% or less of the level before the switch (the 6-month target in Part ①). Every <code>dz</code> call leaves an audit record. No write command runs without <code>--apply</code></td></tr>
-    <tr><td>C-12 Papercut reports</td><td>A report appears grouped on the author's screen by the morning after it is filed. "Add as test" creates a merge request. A redaction test confirms that no secrets remain in report bodies</td></tr>
-    <tr><td>Operations</td><td>The 5 most expensive skills have before/after comparisons. The weekly high-cost session analysis has come out 4 weeks in a row. The median handling time of papercut report groups is 14 days or less</td></tr>
+    <tr><td>C-09 Telemetry</td><td><code>session.end</code> is collected for at least 95% of sessions. Skill invocation events always include name, version and selected_by. Sample checks confirm that events contain no prompt text. The 12 metrics are updated for every skill every three hours</td></tr>
+    <tr><td>C-10 Eval runner</td><td>A 50-case suite finishes within 20 minutes. Running the same suite twice gives pass rates within 5 points of each other. The rule-based verdicts of trajectory grading (steps 1 to 5) have unit tests. One ablation experiment runs with a single command</td></tr>
+    <tr><td>C-11 Gateway</td><td>The company layer has zero default MCP servers. Always-loaded tokens at session start are 50% or less of the pre-switch level (the 6-month goal in Part ①). Every <code>dz mcp call</code> leaves an audit record. Tools registered as write do not run without <code>--apply</code></td></tr>
+    <tr><td>C-12 Papercut reports and human signals</td><td>The outcome of a merge request opened by a skill appears on the skill page within three hours. A report appears on the skill page as a suggested group within three hours of capture. One promotion produces a case, a baseline and a draft merge request. Masking tests confirm that no secrets remain in report text</td></tr>
+    <tr><td>Operations</td><td>The 5 most expensive skills have before-and-after comparisons. The weekly expensive-session analysis has come out 4 weeks in a row. The median time to resolve a papercut report group is 14 days or less</td></tr>
     </tbody>
 </table>
 </div>
 
+<h3>What is still unsolved</h3>
+<p>Once skills are established, the focus moves from writing skills to their quality and evaluation. The open problem is evaluating workflows that run rarely but matter and are hard to judge. Trajectory and trace analysis, structured human annotation and skill routing may be leads. This proposal has the same limit. A closing skill that runs once a quarter does not accumulate real prompts, so it cannot fill 80% with replay cases. Such skills start by giving author verdicts more weight, with a person checking the result of every run and adding the verdict to the calibration set.</p>
+
 <h3>Fact-check notes</h3>
-<p class="scn-sub">The OpenTelemetry events emitted by hooks (skill name, version, whether the agent selected it or the user invoked it with a command), the 12 metrics per skill, the 5%·80%·15% eval composition and trajectory grading, "70–90% is more useful than 100%", the three environments where evals run (Minion, AES, devpod), the ablation experiment and its figures (tool calls +13%, tool errors 6 times, time +31%, blind comparison win rate 87%), the test that fixes the input and deletes wording or the whole skill, the 50,000 to 70,000 tokens of default-installed MCP and the switch to a CLI behind a gateway, the finding that check turns were about a third of the cost in the 20 most expensive sessions and the move of the pull request watching skill's polling, the trace skill's −46%, the search skill's 4 turns → 3 turns and −32%, the deploy skill's first week, <code>log-papercut</code>, and the plans for per-model tuning and A/B were confirmed in two or more sources citing the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (the original could not be opened directly at the time of writing). The names of the 12 metrics, the way cost per invocation is calculated, the thousands of reports and hundreds of fixes over three months, the human-labeled examples and the gradual rollout plan were confirmed in a single source. The Claude Code hook names, the dynamic injection syntax for skills, the <code>context: fork</code> and <code>model</code> frontmatter, the non-interactive run options and the built-in OpenTelemetry export were confirmed in Anthropic's official Claude Code documentation on November 30, 2026. <strong>The event types and attributes, the privacy principles, the formulas of the 12 metrics, the six grading steps and the calibration procedure, the runner's execution order and the trajectory file, the run schedule, the verdict thresholds of the ablation experiment and the diet test, the command structure of <code>dz</code>, how the three patterns are written, the sample comparison report, the report schema and grouping rules, the retirement criteria, the experiment declaration format, the gradual rollout percentages, the alert conditions and the acceptance criteria are all this wiki's proposal.</strong> The figures in code blocks are examples to show the format.</p>
+<p class="scn-sub">The source for this part is the Uber Engineering blog post <a href="https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/" target="_blank" rel="noopener">How Uber Evals 1 Million Agent Skill Invocations a Month</a> (November 23, 2026); the text and figures were read directly on December 2, 2026 (KST). Every figure attributed to Uber in the body comes from that post: the eval suite's 5·80·15, the 70–90% pass rate, the ablation win rates of the 11 skills and the warehouse query skill's 13%, 6 times, 31% and 87%, 50,000 to 70,000 tokens, −46%, −32% and 4 turns to 3, notification turns at about a third, the estimate of 1.4 million versus 900 tokens, and thousands of reports with hundreds of fixes in three months. All are values Uber measured or estimated itself and published. The position of the noise band in the ablation graph is an approximate value read from the figure.</p>
+<p class="scn-sub">What the design takes from that post: OpenTelemetry telemetry inside hooks and the principle of "no content", the three points at which hooks run and background sending, aggregation every three hours, what the 12 metrics count and their uses, computing cost per invocation as the difference of running totals, the three test environments, outcome and trajectory scores, a calibration set annotated by people, the ablation method and its two verdicts, a central team that owns efficiency, the four levers, Code Mode and the shape of <code>mcp call</code>, the always-on skill log-papercut and the report fields, the six-step handling loop and the two human steps, the four example fixes, human signals from merge requests, and A/B tests, canaries and the trace index. The original post has no rule that separates the verdicts; this wiki set a rule that fits the eleven rows of the figure.</p>
+<p class="scn-sub">Statements about Claude Code were checked against Anthropic's official documentation. Hook names, the dynamic insertion syntax for skills, the <code>context: fork</code> and <code>model</code> front matter, the non-interactive run options and the built-in OpenTelemetry export were checked on November 30, 2026; that only <code>--plugin-dir</code> plugins load under <code>--bare</code>, the <code>claude_code.plugin_loaded</code> event and <code>CLAUDE_ENV_FILE</code> in the <code>SessionStart</code> hook were checked on December 2. Two things could not be confirmed because the documentation does not cover them: the name of the field that carries the skill name in the hook input of the skill tool, and whether top-level tool calls appear in <code>stream-json</code> output. They must be confirmed with real runs during implementation. <strong>The event types and attributes, the calculations of the 12 metrics, the six grading steps and the calibration procedure, the runner's execution order and trajectory file, the replay matching rule and exit code 7, the run schedules, the verdict thresholds of the ablation experiment and diet test, the options of <code>dz mcp call</code>, how to write the three patterns, the comparison report example, the report kind values and per-step owners, how human signals are collected, the retirement criteria, the experiment declaration format, the rollout percentages, the alert conditions and the acceptance criteria are all this wiki's proposals.</strong> Numbers in code blocks are examples to show the format.</p>
+
