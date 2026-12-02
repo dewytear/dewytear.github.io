@@ -1006,23 +1006,59 @@ function showFolder(section){
         return fetchDoc(d.name);
     })).then(function(texts){
         if(seq !== ROUTE_SEQ){ return; }   // 다른 폴더로 옮겼으면 버린다
+        var body = document.querySelector('.folder-body');
+        if(!body){ return; }
+        // 문서를 한꺼번에 붙이지 않는다. 자리만 깔아 두고 화면에 가까워진 것부터
+        // 하나씩 채운다. 도식이 많은 System을 통째로 그리면 iOS Safari가 탭을
+        // 잃었다(2026-12-02, AI 스킬 플랫폼 4편 · 페이지 10만 px).
+        FOLDER_TEXTS = texts;
+        if(FOLDER_IO){ FOLDER_IO.disconnect(); FOLDER_IO = null; }
         var html = '';
         docs.forEach(function(d, i){
             // Each doc already opens with its own heading, so no extra
             // numbered title here (it would duplicate). The section id
             // still anchors the table-of-contents jump.
-            html += '<section class="folder-doc" id="folder-doc-' + i + '">'
-                 +  texts[i]
+            html += '<section class="folder-doc folder-doc-pending" id="folder-doc-' + i + '" data-i="' + i + '">'
+                 +  '<h2>' + escapeHtml(d.label) + '</h2>'
+                 +  '<p class="empty">' + STR('loading') + '</p>'
                  +  '</section>';
         });
-        var body = document.querySelector('.folder-body');
-        if(body){ body.innerHTML = html; wrapBareTables(body); initCarousels(body); initScenarioTimeline(body); }
+        body.innerHTML = html;
+        fillFolderDoc(0);
+        if('IntersectionObserver' in window){
+            var io = FOLDER_IO = new IntersectionObserver(function(entries){
+                entries.forEach(function(en){
+                    if(en.isIntersecting){
+                        // 빠르게 내려 건너뛴 앞 문서도 함께 채워, 빈 자리가 남지 않게 한다.
+                        var n = +en.target.getAttribute('data-i');
+                        for(var k = 0; k <= n; k++){ fillFolderDoc(k); }
+                    }
+                });
+            }, { rootMargin: '1200px 0px' });
+            body.querySelectorAll('.folder-doc-pending').forEach(function(el){ io.observe(el); });
+        }else{
+            docs.forEach(function(d, i){ fillFolderDoc(i); });
+        }
     });
 }
 
+// 폴더 모아보기의 i번째 문서 자리를 실제 본문으로 채운다(한 번만).
+var FOLDER_TEXTS = [];
+var FOLDER_IO = null;
+function fillFolderDoc(i){
+    var el = document.getElementById('folder-doc-' + i);
+    if(!el || !el.classList.contains('folder-doc-pending') || FOLDER_TEXTS[i] == null){ return; }
+    el.classList.remove('folder-doc-pending');
+    if(FOLDER_IO){ FOLDER_IO.unobserve(el); }
+    el.innerHTML = FOLDER_TEXTS[i];
+    wrapBareTables(el); initCarousels(el); initScenarioTimeline(el);
+}
+
 // Smooth-scroll a folder-digest section into view (works whether the
-// scroller is #content-scroll or the window).
+// scroller is #content-scroll or the window). 앞 문서들을 먼저 채워
+// 뛰어간 뒤에 위쪽이 늘어나 자리가 밀리지 않게 한다.
 function scrollFolderDoc(i){
+    for(var k = 0; k <= i; k++){ fillFolderDoc(k); }
     var el = document.getElementById('folder-doc-' + i);
     if(el){ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
