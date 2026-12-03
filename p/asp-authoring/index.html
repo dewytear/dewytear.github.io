@@ -127,6 +127,7 @@
     </tbody>
 </table>
 </div>
+<p>스킬에 담는 것은 절차와 참조다. 업무규칙 같은 사실은 위키에 두고, <code>references/</code>의 파일은 그 위키 문서가 어디 있고 어느 단계에서 읽는지를 적는다. 규칙을 스킬 안에 베껴 두면 규칙이 바뀔 때 위키와 스킬이 서로 다른 말을 하고, 위키·devkit 지식·하네스 규칙에 이어 네 번째 지식 저장소가 생긴다.</p>
 
 <h3>스펙 템플릿 — spec.md</h3>
 <p>스펙은 "이 스킬이 정확히 무엇을 해야 하는가"를 미리 못박는 문서다. 스킬의 의도, 곧 목표, 산출물, 반드시 해야 하는 도구 동작과 하면 안 되는 도구 동작, 대상 에이전트와 모델을 담는다. 아래 템플릿은 거기에 평가와 운영에 필요한 칸을 더했다.</p>
@@ -184,7 +185,7 @@
 
 <h3>등록 정보 — skill.yaml</h3>
 <pre><code>name: closing-open-items    # 폴더 이름과 같다. 온전한 이름은 accounting:closing-open-items
-owners: [kim.a, lee.b]      # 사람. 두 명 이상. 개선 보고와 알림을 받는다
+owners: [kim.a, lee.b]      # 관리 책임자. 필수, 두 명 이상. 개선 보고와 알림을 받는다
 team: accounting-platform
 description_tokens: 71      # 린터가 계산해 적는다
 targets:
@@ -195,6 +196,7 @@ requires:
   tools: [dz>=1.4]          # policy/tools.yaml 에 있는 도구만 적을 수 있다
   packages: []              # 이름으로 참조하는 코드 모드 패키지. 예: [ledger-client@^1]
   network: [gateway]        # gateway(사내 도구) | web(외부 인터넷). 이 밖은 클린 평가에서 차단
+  mcp: [ledger]             # 필요한 MCP 서버. 쓰지 않으면 []. 게이트웨이에 없는 이름은 MCP 요청이 된다
 load_scripts: []            # 스킬이 실릴 때 도는 스크립트와 출력 상한(④편의 로드 시 실행)
                             # 예: [{path: scripts/summary.py, max_output_bytes: 2048}]
 spec_sha: 9f2c1e…           # 생성에 쓴 spec.md의 해시
@@ -204,6 +206,8 @@ generated_by: workshop@0.9  # 생성 도구 버전
 status: active              # active | deprecated | retired
 replaced_by: null           # deprecated 일 때 대체 스킬의 이름</code></pre>
 <p>버전, 티어, 리뷰어는 여기에 없다. 버전은 플러그인의 <code>plugin.json</code>에 하나만 있고(올리는 규칙은 ③편), 티어는 폴더의 위치가 정하고, 리뷰어는 분야나 플러그인의 OWNERS.yaml에만 적는다. 같은 것을 두 곳에 적지 않으려는 것이다. 해시 두 개가 스펙과 생성물을 묶는다. 스펙을 고치고 SKILL.md를 다시 만들지 않으면 <code>spec_sha</code>가 어긋나고, SKILL.md만 손으로 고치면 <code>output_sha</code>가 어긋난다. 둘 다 린터가 막는다(규칙 G-01). 고칠 곳은 언제나 스펙이다. 생성 결과를 꼭 손봐야 할 때는 <code>skillctl gen --adopt</code>로 고친 내용을 받아들이게 하되, <code>manual_edit: true</code>가 남아 다음 재생성 때 그 수정이 사라진다는 경고가 붙는다(규칙 G-02).</p>
+<p><code>owners</code>는 비워 둘 수 없다. 스킬의 관리 책임자이고, 비어 있으면 발행 파이프라인의 메타데이터 검사에서 막힌다. 적힌 사람이 모두 조직을 떠나거나 자리를 옮기면 그 스킬은 인계하거나 정리할 대상이 된다(<a href="/p/asp-evals/">④편</a>의 은퇴 기준 "돌보는 사람이 없다").</p>
+<p><code>requires.mcp</code>는 스킬이 <code>dz mcp call</code>로 부르는 MCP 서버의 목록이다. 마켓이 처음에는 스킬만 받더라도 이 칸은 처음부터 둔다. 형식을 나중에 바꾸면 이미 올라온 스킬을 전부 고쳐야 하기 때문이다. 이름은 도구 게이트웨이(C-11)에 등록된 서버 이름을 쓴다. 게이트웨이에 아직 없는 이름을 적으면 발행을 막지 않고 스킬에 "MCP 대기" 표시를 단 뒤, 그 이름을 SODA의 MCP 요청으로 넘긴다(<a href="/p/asp-overview/">①편</a>의 "SODA와의 관계"). 요청한 MCP가 제공되면 표시가 사라진다.</p>
 
 <h3>SKILL.md 작성 규칙</h3>
 <p>린터의 규칙은 네 곳에서 나온다. 좋은 스킬의 특징, 문제를 일으킨 원인, 연구 논문, 모델의 프롬프트 가이드다. 이것을 통과·실패형 검사로 추린다. 뼈대가 되는 검사는 아래 셋이다. 규칙은 25개로 시작하고(Uber의 린터는 42개다), 개선 보고에서 되풀이되는 원인이 나오면 규칙으로 더한다.</p>
@@ -300,7 +304,7 @@ description: 월 마감 전 미결 전표를 조회해
     <tr><td>F-01</td><td>"실패와 해결" 표가 있고 2행 이상이다</td><td>표 파싱</td><td>차단</td></tr>
     <tr><td>F-02</td><td>해결 칸이 "다시 시도"만으로 되어 있지 않다</td><td>금지 문구</td><td>차단</td></tr>
     <tr><td>P-01</td><td>개인 절대 경로가 없다(<code>/Users/…</code>, <code>C:\Users\…</code>, <code>~/…</code>의 개인 폴더)</td><td>정규식</td><td>차단</td></tr>
-    <tr><td>P-02</td><td>본문이 쓰는 도구·명령이 모두 <code>skill.yaml</code>의 <code>requires</code>에 있다</td><td>코드 블록의 명령 추출 후 대조</td><td>차단</td></tr>
+    <tr><td>P-02</td><td>본문이 쓰는 도구·명령이 모두 <code>skill.yaml</code>의 <code>requires</code>에 있다. <code>dz mcp call</code>로 부르는 서버는 <code>requires.mcp</code>에 있다</td><td>코드 블록의 명령 추출 후 대조</td><td>차단</td></tr>
     <tr><td>P-03</td><td>본문이 가리키는 파일이 스킬 폴더 안에 있거나 <code>requires.packages</code>에 적은 코드 모드 패키지다</td><td>경로 존재 확인</td><td>차단</td></tr>
     <tr><td>P-04</td><td>자격 증명·토큰·내부 비밀 값이 없다</td><td>비밀 스캐너</td><td>차단</td></tr>
     <tr><td>P-05</td><td>스킬과 플러그인 폴더에 <code>.mcp.json</code>(도구 서버를 설치하는 파일)이 없다. 도구는 게이트웨이를 거쳐 부른다</td><td>파일 이름 검사</td><td>차단</td></tr>

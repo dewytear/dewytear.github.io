@@ -67,6 +67,7 @@
     </tbody>
 </table>
 </div>
+<p>A skill holds procedure and references. Facts such as business rules live in the wiki, and a file in <code>references/</code> says where that wiki document is and at which step to read it. Copying the rules into the skill means the wiki and the skill say different things once a rule changes, and it creates a fourth knowledge store after the wiki, the devkit knowledge and the harness rules.</p>
 
 <h3>Spec template — spec.md</h3>
 <p>The spec pins down in advance "exactly what this skill must do". It holds the intent of the skill: the goal, the output, the tool actions that must happen and the ones that must not, and the target agent and model. The template below adds the fields that evals and operations need.</p>
@@ -124,7 +125,7 @@ What the model does not know on its own: the internal classification of reasons 
 
 <h3>Registration info — skill.yaml</h3>
 <pre><code>name: closing-open-items    # same as the folder name. The full name is accounting:closing-open-items
-owners: [kim.a, lee.b]      # people. Two or more. They receive papercut reports and alerts
+owners: [kim.a, lee.b]      # the people responsible. Required, two or more. They receive papercut reports and alerts
 team: accounting-platform
 description_tokens: 71      # computed and written by the linter
 targets:
@@ -135,6 +136,7 @@ requires:
   tools: [dz>=1.4]          # only tools listed in policy/tools.yaml can be named
   packages: []              # Code Mode packages referenced by name. e.g. [ledger-client@^1]
   network: [gateway]        # gateway (internal tools) | web (external internet). Anything else is blocked in clean evals
+  mcp: [ledger]             # MCP servers needed. [] if none. A name the gateway lacks becomes an MCP request
 load_scripts: []            # scripts that run when the skill is loaded, with output caps (run-at-load in Part ④)
                             # e.g. [{path: scripts/summary.py, max_output_bytes: 2048}]
 spec_sha: 9f2c1e…           # hash of the spec.md used for generation
@@ -144,6 +146,8 @@ generated_by: workshop@0.9  # generator tool version
 status: active              # active | deprecated | retired
 replaced_by: null           # when deprecated, the name of the replacement skill</code></pre>
 <p>Version, tier and reviewers are not here. The version exists only once, in the plugin's <code>plugin.json</code> (bump rules are in Part ③). The tier is set by the folder's location, and reviewers are listed only in the OWNERS.yaml of the area or plugin. The point is not to write the same thing in two places. The two hashes tie the spec to the generated file. If the spec is edited and SKILL.md is not regenerated, <code>spec_sha</code> no longer matches. If only SKILL.md is edited by hand, <code>output_sha</code> no longer matches. The linter blocks both (rule G-01). The place to make a change is always the spec. When the generated result does have to be touched by hand, <code>skillctl gen --adopt</code> accepts the edit, but <code>manual_edit: true</code> remains and carries a warning that the edit will be lost at the next regeneration (rule G-02).</p>
+<p><code>owners</code> cannot be left empty. It names the people responsible for the skill, and an empty list is stopped by the metadata check of the publish pipeline. When everyone listed has left the organization or moved to another role, the skill becomes due for handover or cleanup (the retirement criterion "Nobody looks after it" in <a href="#!asp-evals">Part ④</a>).</p>
+<p><code>requires.mcp</code> lists the MCP servers the skill calls with <code>dz mcp call</code>. The field is there from the start, even if the market accepts only skills at first, because changing the format later would mean fixing every skill already published. Names are the server names registered in the tool gateway (C-11). A name the gateway does not have yet does not block publishing; the skill gets an "MCP pending" flag and the name is passed on as an MCP request in SODA ("Relationship with SODA" in <a href="#!asp-overview">Part ①</a>). The flag goes away once the requested MCP is provided.</p>
 
 <h3>SKILL.md writing rules</h3>
 <p>The linter's rules come from four places: the traits of good skills, the causes of skills that caused problems, research papers, and the model vendors' prompt guides. These are boiled down into pass/fail checks. The three checks below form the backbone. The rule set starts at 25 rules (Uber's linter has 42), and when a recurring cause shows up in papercut reports, it is added as a rule.</p>
@@ -241,7 +245,7 @@ description: Looks up open journal entries
     <tr><td>F-01</td><td>A "Failures and fixes" table exists and has 2 or more rows</td><td>Table parsing</td><td>Blocking</td></tr>
     <tr><td>F-02</td><td>No fix cell consists only of "try again"</td><td>Banned phrases</td><td>Blocking</td></tr>
     <tr><td>P-01</td><td>No personal absolute paths (personal folders under <code>/Users/…</code>, <code>C:\Users\…</code>, <code>~/…</code>)</td><td>Regex</td><td>Blocking</td></tr>
-    <tr><td>P-02</td><td>Every tool and command the body uses is listed under <code>requires</code> in <code>skill.yaml</code></td><td>Extracts commands from code blocks and compares</td><td>Blocking</td></tr>
+    <tr><td>P-02</td><td>Every tool and command the body uses is listed under <code>requires</code> in <code>skill.yaml</code>. Servers called with <code>dz mcp call</code> are listed under <code>requires.mcp</code></td><td>Extracts commands from code blocks and compares</td><td>Blocking</td></tr>
     <tr><td>P-03</td><td>Every file the body points to is inside the skill folder or is a Code Mode package listed in <code>requires.packages</code></td><td>Path existence check</td><td>Blocking</td></tr>
     <tr><td>P-04</td><td>No credentials, tokens or internal secret values</td><td>Secret scanner</td><td>Blocking</td></tr>
     <tr><td>P-05</td><td>The skill and plugin folders have no <code>.mcp.json</code> (a file that installs tool servers). Tools are called through the gateway</td><td>File name check</td><td>Blocking</td></tr>
