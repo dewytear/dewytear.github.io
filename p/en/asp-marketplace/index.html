@@ -63,7 +63,7 @@
 <h3>Summary in three lines</h3>
 <ul>
     <li>Skills are gathered in one Git repository and split into <strong>three tiers</strong>. Domain is where teams publish on their own, Core is where the platform team sees every change, and Always-on is switched on for everyone. Skills are packaged in plugins (bundles of skills), and the version belongs to the plugin. Expectations for quality and efficiency rise as a skill graduates through the tiers.</li>
-    <li>The path to publishing is kept short. A skill is published with <strong>one approval from an area peer plus automated checks</strong>, without waiting for approval from a central department. The automated checks include a step that runs the skill in a clean environment with nothing installed.</li>
+    <li>The path to publishing is kept short. A skill is published with <strong>one approval from a business-module reviewer plus automated checks</strong>, without waiting for approval from a central department. The automated checks include a step that runs the skill in a clean environment with nothing installed.</li>
     <li>The path to using a skill is kept short too. <strong>One command-line tool</strong> merges six layers of configuration from the copy of the repository kept on each machine and loads the same skills into any agent. Later layers only add and never remove. <strong>find-skills</strong>, a skill that finds skills, picks candidates using a precomputed quality score and the session's context.</li>
 </ul>
 <p>This document covers components C-01 and C-04 to C-08 and traceability rows U-03 to U-16, U-26, U-44 and U-46 from <a href="/p/en/asp-overview/">Part ①</a>. The standard for writing skills is in <a href="/p/en/asp-authoring/">Part ②</a>, and evals and telemetry are in <a href="/p/en/asp-evals/">Part ④</a>.</p>
@@ -97,7 +97,7 @@
     <thead><tr><th>Criterion</th><th>Domain</th><th>Core</th><th>Always-on</th></tr></thead>
     <tbody>
     <tr><td>Who publishes</td><td>Anyone</td><td>Promotion from Domain</td><td>Promotion from Core</td></tr>
-    <tr><td>Change approval</td><td>1 area reviewer</td><td>1 platform team member + 1 reviewer of that plugin</td><td>2 platform team members</td></tr>
+    <tr><td>Change approval</td><td>1 area reviewer of the module (the PU owner for PU skills)</td><td>1 platform team member + 1 reviewer of that plugin</td><td>2 platform team members</td></tr>
     <tr><td>Lint</td><td>Passes blocking rules</td><td>Advisory rules are treated as blocking too</td><td>Advisory rules are treated as blocking too</td></tr>
     <tr><td>Eval suite</td><td>5 or more cases, pass rate 70% or higher</td><td>20 or more cases, pass rate 70% or higher (above 90% the suite is flagged for strengthening), trajectory grading included</td><td>50 or more cases + ablation experiment verdict "helps" (with no borderline flag)</td></tr>
     <tr><td>Usage record</td><td>Not required</td><td>20 or more users and 3 or more teams in the last 30 days</td><td>The platform team judges it useful company-wide</td></tr>
@@ -111,8 +111,12 @@
 <p>The unit of graduation is the plugin. The folder can move only when every active skill in the plugin meets the bar of the higher tier. To move up only some of them, those skills are moved into a plugin already in the higher tier or into a new plugin. The front part of the name changes when that happens, so an alias is left behind (see "Versions and deprecation" below). The per-tier limits are in <code>policy/tiers.yaml</code>, and the linter reads the tier from the skill's path and applies those limits. A demotion is issued as a merge request by a weekly scheduled CI job and approved by the platform team.</p>
 <p>There is one exception at the start. The usage record cannot be seen until the telemetry of phase 3 is running, and ablation experiments not until phase 4. Until then, skills written by the platform team can be placed directly in Core and Always-on. They are listed under <code>seed</code> in <code>policy/tiers.yaml</code>, and at the first quarterly review after phase 4 ends they are held to the same bar as other skills.</p>
 
+<h3>Keeping the harness core outside the market</h3>
+<p>The development teams already have a harness: a common agent setup made of <code>dews-*</code> skills and hooks that pick and chain those skills. The router hook (<code>dews-router</code>) helps the choice by injecting hints about which skill fits a request, and the auto-verification chain hook (<code>dews-autochain</code>) calls the verification steps one after another. Both hooks call skills by name.</p>
+<p>So the harness core is not put on the market. Market skills are installed by choice, person by person. If <code>dews-*</code> skills became optional installs, the hooks on a computer without them would call names that are not there and the flow would break. The harness core keeps being distributed by the harness as it is today, and the market handles only the skills added on top of it. The boundary is written down in a file. <code>policy/harness-core.yaml</code> holds the names of the core skills, and the lint stage of the publish pipeline blocks any skill whose name is on that list or starts with <code>dews-</code>. The core skills' descriptions are included in the trigger conflict check (below), so that a market skill does not take over requests meant for a core skill.</p>
+
 <h3>Repository layout</h3>
-<p>There is one place where everyone keeps skills, and that place is a Git repository. Version control already gives each skill an owner, reviews and history. Inside there are three levels: tier, plugin and skill. A plugin is a bundle of skills that are installed together. A plugin folder holds <code>plugin.json</code> with the name and version, <code>README.md</code> and <code>skills/</code>, and a skill folder holds SKILL.md (frontmatter and steps), <code>scripts/</code> that the agent runs, and <code>references/</code> that it reads when needed. The version belongs to the plugin, not the skill. In the Domain tier a team opens an "area" and designates its reviewers, and merge requests go into that area.</p>
+<p>There is one place where everyone keeps skills, and that place is a Git repository. Version control already gives each skill an owner, reviews and history. Inside there are three levels: tier, plugin and skill. A plugin is a bundle of skills that are installed together. A plugin folder holds <code>plugin.json</code> with the name and version, <code>README.md</code> and <code>skills/</code>, and a skill folder holds SKILL.md (frontmatter and steps), <code>scripts/</code> that the agent runs, and <code>references/</code> that it reads when needed. The version belongs to the plugin, not the skill. In the Domain tier an "area" is opened for each business module, the team that owns the module designates its reviewers, and merge requests go into that area.</p>
 <p>A skill folder also holds the spec and the tests (Part ②).</p>
 <pre><code>skills-marketplace/
 ├── always-on/                     # tier = top-level folder. Graduation is a merge request that moves a folder
@@ -139,6 +143,7 @@
 ├── policy/
 │   ├── lint-rules.yaml            # lint rule declarations
 │   ├── tiers.yaml                 # tier graduation criteria
+│   ├── harness-core.yaml          # names of harness core skills kept outside the market
 │   ├── rollouts.yaml              # plugin versions that are in gradual rollout or blocked
 │   ├── aliases.yaml               # aliases for skill names changed by a move
 │   ├── mcp-servers.yaml           # definitions of MCP servers that can be attached directly to an agent
@@ -156,12 +161,13 @@
 # domain/finance/OWNERS.yaml
 area: finance
 team: Finance Platform Team
-reviewers: [kim.a, lee.b, park.c]   # reviewers of this area. Keep 2 or more
+reviewers: [kim.a, lee.b, park.c]   # reviewers who know this module's business rules. Keep 2 or more
 min_approvals: 1                    # Domain: one peer approval + CI
 # core/&lt;plugin&gt;/OWNERS.yaml has the same format. On top of it, one approval from the platform team is required (path rule)
 # under always-on/: 2 platform team members</code></pre>
 <p>A plugin's name must be unique across the whole repository. A skill's name is <code>&lt;plugin&gt;:&lt;skill&gt;</code>, which in the example above is <code>accounting:closing-open-items</code>. It has the same form as the name Claude Code uses to call a plugin's skill. The area is the unit of review and is not part of the name. So a skill's name stays the same when its plugin moves to another area or tier. Areas exist only in Domain. A plugin that graduates to Core moves directly under <code>core/</code>, and the OWNERS.yaml of the team that will maintain it goes in the plugin folder.</p>
 <p>Authors cannot approve their own merge requests. If an area has fewer than 2 reviewers, CI raises a warning and the platform team acts as temporary reviewer. The approval rules for <code>core/</code> and <code>always-on/</code> are set as path rules of the repository, not in OWNERS files, so an area cannot loosen them.</p>
+<p>Reviewers sit at the business-module level because of how errors in business-rule skills spread. If one sentence in a skill that carries business rules is wrong, every team using that skill writes the same wrong code. So approval comes from someone who knows that module's rules, not from any colleague. PU skills are approved by the PU owner.</p>
 <pre><code># layers/company.yaml — layer 1. Switched on for everyone
 plugins: [pull-request, code-review, platform]   # plugins under always-on/
 settings:
@@ -224,9 +230,9 @@ settings:
     <thead><tr><th>Stage</th><th>Check</th><th>On failure</th></tr></thead>
     <tbody>
     <tr><td>1. Lint and metadata</td><td><code>skillctl lint</code>. Only the changed skill folders are checked. Plugins are checked too: whether the name in <code>plugin.json</code> matches the folder and is unique in the repository, whether there is a description, and whether the plugin's content changed without a version bump. If the area has fewer than 2 reviewers, it warns without blocking</td><td>A failed blocking rule stops the pipeline. Advisory rules become comments</td></tr>
-    <tr><td>2. Security</td><td>Secret scan, detection of dangerous commands in scripts (mass file deletion, sending data to arbitrary addresses, privilege escalation), a comparison of <code>requires.network</code> against actual use, whether any plugin other than <code>always-on/platform</code> carries hooks, and whether any plugin contains <code>.mcp.json</code></td><td>Stop. The platform team is notified</td></tr>
-    <tr><td>3. Clean eval</td><td>Put only the target plugin, the Always-on plugins and the tools in <code>requires</code> into an empty container and run the changed skills' <code>tests/cases.yaml</code></td><td>Stop if the pass rate is below the tier's bar. Trajectories of the failed cases are attached</td></tr>
-    <tr><td>4. Approval</td><td>Number of approvals required by the area's <code>OWNERS.yaml</code> and the tier's path rules</td><td>Wait</td></tr>
+    <tr><td>2. Security</td><td>Secret scan, detection of dangerous commands in scripts (mass file deletion, sending data to arbitrary addresses, privilege escalation), a comparison of <code>requires.network</code> against actual use, whether any plugin other than <code>always-on/platform</code> carries hooks, and whether any plugin contains <code>.mcp.json</code>. Skills with <code>scripts/</code> or <code>load_scripts</code> get a "contains scripts" flag</td><td>Stop. The platform team is notified</td></tr>
+    <tr><td>3. Clean eval</td><td>Put only the target plugin, the Always-on plugins and the tools in <code>requires</code> into an empty container and run the changed skills' <code>tests/cases.yaml</code>. Then the trigger conflict check (below)</td><td>Stop if the pass rate is below the tier's bar or the trigger check fails. Trajectories of the failed cases are attached</td></tr>
+    <tr><td>4. Approval</td><td>Number of approvals required by the area's <code>OWNERS.yaml</code> and the tier's path rules. With a "contains scripts" flag, one more approval from the platform team is needed</td><td>Wait</td></tr>
     <tr><td>5. Publish</td><td>Runs on merge. Tags each changed plugin with <code>&lt;plugin&gt;@&lt;version&gt;</code>. Registers the version in the registry, computes the description's embedding and updates the search index, and posts a notice in the area channel. A user's machine sees the new version the next time it refreshes its copy</td><td>Pages the platform team after 3 retries</td></tr>
     </tbody>
 </table>
@@ -251,6 +257,20 @@ settings:
 </table>
 </div>
 <p>Three failures are typical here. The skill calls a tool it did not declare (lint rule P-02 catches this first, but indirect calls from inside a script surface here). It reads a file from a personal folder. It assumes the user is already logged in. The third leads to checking whether the failure-and-fix table has a row for expired authentication.</p>
+
+<h3>Trigger conflict check — a new skill must not take other skills' requests</h3>
+<p>The clean eval checks that a skill works when it runs alone. More skills bring a different problem. The agent picks a skill from its description alone, and when descriptions overlap the wrong skill gets picked. Room for descriptions is also limited. The agent loads the descriptions of installed skills into the session as one list, and that list has a budget. With only 47 team skills the harness went over this budget on 24 November 2026 and had to rework its descriptions, and its router hook still injects skill hints to help the choice. Once people start pulling more skills from the market, the same thing will come sooner.</p>
+<p>So a trigger conflict check is added to the clean eval stage. A skill is published only after it passes both checks below.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Check</th><th>What it does</th><th>Pass condition</th></tr></thead>
+    <tbody>
+    <tr><td>Description overlap</td><td>Compares the changed skill's description with every other skill in the repository and with the harness core skills. Lint rule M-04 looks only within the same area; this check looks at the whole repository</td><td>No pair with semantic similarity of 0.92 or more. If there is one, the merge request states how the two descriptions differ, and it passes only if the reviewer accepts that</td></tr>
+    <tr><td>Firing on representative requests</td><td>Runs 3–5 "use when" example requests and the "do not use when" examples from section 2 of the spec in the clean container, with the descriptions of this skill, the Always-on skills, the skills of the same area and the harness core loaded together. The representative requests of the other skills in the same area are run as well</td><td>Every "use when" request picks this skill. "Do not use when" requests and the other skills' representative requests do not pick it</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The second check works the same way as the trigger-condition test that <code>skillctl review</code> runs on the author's computer (Part ②), but it compares the skill against different neighbours. The author's test loads only this skill's description. The publish stage checks that this skill is still picked correctly among the skills that will be loaded alongside it. The harness owner and the platform team set the check rules and thresholds together.</p>
 
 <h3>Versions and deprecation</h3>
 <ul>
@@ -438,6 +458,7 @@ settings:
 </table>
 </div>
 <p>The reason for allowing only additions is reproducibility. If a plugin that a repository declares drops out because of someone's personal settings, "it worked on my machine" comes back for skills. In exchange, what is switched on for everyone has to stay small, so Always-on has a token budget and graduation criteria.</p>
+<p>The problem of installs piling up remains. Descriptions of installed skills are loaded into every session, so the more you install, the heavier each session gets and the less accurately the agent picks the right skill. The default answer is find-skills (below), which fetches a skill when it is needed. On top of that, turning bundles of skills on and off per task is under consideration. For example, a "month-end closing" bundle would load its plugins only in sessions where it is switched on. This switch is a choice inside the user layer, so it does not clash with R2, under which nothing a previous layer added can be removed. The format is decided after stage 3 metering shows installs against actual use.</p>
 <pre><code>$ dz agent run claude
 company   + 3 plugins  pull-request, code-review, platform  (always-on)
           + 1 plugin   data-analyst@2.1.0  (persona: engineer)
@@ -565,6 +586,8 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
     <tr><td>Trajectory is 0.3 when there are no replay cases</td><td>A new skill has no real requests yet. At 0 it would be pushed out of the ranking for good. It starts low and rises once real requests are attached as cases</td></tr>
     <tr><td>Precomputed every six hours</td><td>Removes latency and cost at search time. The components of the score are stored with it, so the screen can show why the score is what it is</td></tr>
     <tr><td>Weights live in a configuration file</td><td>They are tuned during operation. Before a change, the rank shifts of the top 50 are checked first</td></tr>
+    <tr><td>Not only call counts</td><td>Call and user counts only say that a skill is used a lot. Whether its results were right is what eval pass rates and trajectories measure. Two result signals from real use, whether the verification after the work passed and how often users corrected the result, are added as components once metering has settled in (stage 4)</td></tr>
+    <tr><td>Scores belong to skills</td><td>There is no ranking or total per author. This follows the principle of SODA's usage summaries that usage metrics are not used to compare people</td></tr>
     </tbody>
 </table>
 </div>
@@ -595,6 +618,7 @@ claude --plugin-dir ~/.ai/views/3fa9c1/pull-request \
     <li><strong>Project configuration cannot turn on dangerous features.</strong> The repository layer can add skills but cannot change the permission mode or bypass the gateway. Cloning someone else's repository must not widen my agent's permissions.</li>
     <li><strong>Skills cannot bring in tool servers.</strong> A <code>.mcp.json</code> (the file that installs tool servers) inside a skill or plugin is blocked by lint rule P-05, and tools are called only through the gateway.</li>
     <li><strong>Only one plugin carries hooks.</strong> A Claude Code plugin can also carry hooks. A hook can intercept every tool call in a session, so only the Always-on <code>platform</code> plugin is allowed to carry them, and the security stage of the publish pipeline blocks the rest. Hooks set through managed settings (<code>PreSkillShellCommand</code> in Part ④) are a separate path that the platform team deploys directly.</li>
+    <li><strong>Code that runs on its own is accepted narrowly at first.</strong> Market skills cannot carry hooks (above). Skills with <code>scripts/</code> or run-at-load (<code>load_scripts</code>) get a separate human look. The security stage of the publish pipeline adds a "contains scripts" flag, and the approval stage then needs one more approval from the platform team. This bar is reviewed at a quarterly check once the security checks have settled in.</li>
 </ul>
 </article>
 <p class="pr-meta"><span class="pr-k">Section</span> Douzone · dev.Center · Proposal · AI Skill Platform &middot; <span class="pr-k">Created</span> 2026-11-30 &middot; <span class="pr-k">Updated</span> 2026-12-03</p>

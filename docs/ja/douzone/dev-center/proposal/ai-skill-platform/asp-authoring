@@ -67,6 +67,7 @@
     </tbody>
 </table>
 </div>
+<p>スキルに入れるのは手順と参照だ。業務ルールのような事実はウィキに置き、<code>references/</code> のファイルにはそのウィキ文書がどこにあり、どの段階で読むかを書く。ルールをスキルの中に写しておくと、ルールが変わったときにウィキとスキルが違うことを言い、ウィキ・devkit の知識・ハーネスのルールに続く四つ目の知識の置き場ができてしまう。</p>
 
 <h3>スペックのテンプレート — spec.md</h3>
 <p>スペックは「このスキルが正確に何をすべきか」をあらかじめ固める文書だ。スキルの意図、つまり目標、成果物、必ず行うツールの動作と行ってはならないツールの動作、対象のエージェントとモデルを書く。下のテンプレートは、そこに評価と運用に必要な欄を足した。</p>
@@ -124,7 +125,7 @@
 
 <h3>登録情報 — skill.yaml</h3>
 <pre><code>name: closing-open-items    # フォルダ名と同じ。完全な名前は accounting:closing-open-items
-owners: [kim.a, lee.b]      # 人。二人以上。改善報告と通知を受け取る
+owners: [kim.a, lee.b]      # 管理責任者。必須、二人以上。改善報告と通知を受け取る
 team: accounting-platform
 description_tokens: 71      # リンターが計算して書き込む
 targets:
@@ -135,6 +136,7 @@ requires:
   tools: [dz>=1.4]          # policy/tools.yaml にあるツールだけを書ける
   packages: []              # 名前で参照するコードモードパッケージ。例: [ledger-client@^1]
   network: [gateway]        # gateway（社内ツール） | web（外部インターネット）。これ以外はクリーン評価でブロック
+  mcp: [ledger]             # 必要な MCP サーバー。使わなければ []。ゲートウェイにない名前は MCP 要請になる
 load_scripts: []            # スキルが載るときに動くスクリプトと出力の上限（④編のロード時実行）
                             # 例: [{path: scripts/summary.py, max_output_bytes: 2048}]
 spec_sha: 9f2c1e…           # 生成に使った spec.md のハッシュ
@@ -144,6 +146,8 @@ generated_by: workshop@0.9  # 生成ツールのバージョン
 status: active              # active | deprecated | retired
 replaced_by: null           # deprecated のとき、代わりのスキルの名前</code></pre>
 <p>バージョン、ティア、レビュアーはここにない。バージョンはプラグインの <code>plugin.json</code> に一つだけあり（上げ方のルールは③編）、ティアはフォルダの位置が決め、レビュアーは分野かプラグインの OWNERS.yaml にだけ書く。同じことを二か所に書かないためだ。二つのハッシュがスペックと生成物を結び付ける。スペックを直して SKILL.md を作り直さなければ <code>spec_sha</code> がずれ、SKILL.md だけを手で直せば <code>output_sha</code> がずれる。どちらもリンターが止める（ルール G-01）。直す場所は常にスペックだ。生成結果にどうしても手を入れる必要があるときは <code>skillctl gen --adopt</code> で直した内容を受け入れさせるが、<code>manual_edit: true</code> が残り、次の再生成でその修正が消えるという警告が付く（ルール G-02）。</p>
+<p><code>owners</code> は空にできない。スキルの管理責任者で、空なら公開パイプラインのメタデータ検査で止まる。書かれた人が全員組織を離れるか持ち場を移ったら、そのスキルは引き継ぎか整理の対象になる（<a href="#!asp-evals">④編</a>の引退基準「面倒を見る人がいない」）。</p>
+<p><code>requires.mcp</code> は、スキルが <code>dz mcp call</code> で呼ぶ MCP サーバーの一覧だ。マーケットが最初はスキルだけを受け付けるとしても、この欄は最初から置く。形式を後で変えると、すでに上がったスキルをすべて直さなければならないからだ。名前はツールゲートウェイ（C-11）に登録されたサーバー名を使う。ゲートウェイにまだない名前を書いても公開は止めず、スキルに「MCP 待ち」の印を付けたうえで、その名前を SODA の MCP 要請に回す（<a href="#!asp-overview">①編</a>の「SODA との関係」）。要請した MCP が提供されると印は消える。</p>
 
 <h3>SKILL.md の作成ルール</h3>
 <p>リンターのルールは四つの出どころから来る。良いスキルの特徴、問題を起こした原因、研究論文、モデルのプロンプトガイドだ。これを通過・失敗型の検査に絞り込む。骨組みになる検査は下の三つだ。ルールは 25 個で始め（Uber のリンターは 42 個だ）、改善報告で繰り返し出てくる原因があればルールとして足す。</p>
@@ -240,7 +244,7 @@ description: 月次締め前の未決伝票を照会し、
     <tr><td>F-01</td><td>「失敗と解決」の表があり、2 行以上である</td><td>表のパース</td><td>ブロック</td></tr>
     <tr><td>F-02</td><td>解決の欄が「再試行」だけになっていない</td><td>禁止文言</td><td>ブロック</td></tr>
     <tr><td>P-01</td><td>個人の絶対パスがない（<code>/Users/…</code>、<code>C:\Users\…</code>、<code>~/…</code> の個人フォルダ）</td><td>正規表現</td><td>ブロック</td></tr>
-    <tr><td>P-02</td><td>本文が使うツール・コマンドがすべて <code>skill.yaml</code> の <code>requires</code> にある</td><td>コードブロックのコマンドを抽出して照合</td><td>ブロック</td></tr>
+    <tr><td>P-02</td><td>本文が使うツール・コマンドがすべて <code>skill.yaml</code> の <code>requires</code> にある。<code>dz mcp call</code> で呼ぶサーバーは <code>requires.mcp</code> にある</td><td>コードブロックのコマンドを抽出して照合</td><td>ブロック</td></tr>
     <tr><td>P-03</td><td>本文が指すファイルがスキルフォルダの中にあるか、<code>requires.packages</code> に書いたコードモードパッケージである</td><td>パスの存在確認</td><td>ブロック</td></tr>
     <tr><td>P-04</td><td>資格情報・トークン・内部の秘密の値がない</td><td>シークレットスキャナー</td><td>ブロック</td></tr>
     <tr><td>P-05</td><td>スキルとプラグインのフォルダに <code>.mcp.json</code>（ツールサーバーをインストールするファイル）がない。ツールはゲートウェイを経由して呼ぶ</td><td>ファイル名の検査</td><td>ブロック</td></tr>
