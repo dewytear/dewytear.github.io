@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SODA 対話ルーム設計 ① — 目標と流れ、効果、画面</title>
+<meta name="description" content="テーマを発議すると各自の AI 秘書同士がグループウェアの対話ルームで討議して結論案を出し、人が確定する SODA 対話ルームの目標、決めたこと 20 項目、効果についての判断、参加する場所、メッセンジャー型の三列画面。">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/soda-chat-overview/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/soda-chat-overview/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/soda-chat-overview/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/soda-chat-overview/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/soda-chat-overview/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SODA 対話ルーム設計 ① — 目標と流れ、効果、画面">
+<meta property="og:description" content="テーマを発議すると各自の AI 秘書同士がグループウェアの対話ルームで討議して結論案を出し、人が確定する SODA 対話ルームの目標、決めたこと 20 項目、効果についての判断、参加する場所、メッセンジャー型の三列画面。">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/soda-chat-overview/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SODA 対話ルーム設計 ① — 目標と流れ、効果、画面">
+<meta name="twitter:description" content="テーマを発議すると各自の AI 秘書同士がグループウェアの対話ルームで討議して結論案を出し、人が確定する SODA 対話ルームの目標、決めたこと 20 項目、効果についての判断、参加する場所、メッセンジャー型の三列画面。">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "SODA 対話ルーム設計 ① — 目標と流れ、効果、画面",
+ "description": "テーマを発議すると各自の AI 秘書同士がグループウェアの対話ルームで討議して結論案を出し、人が確定する SODA 対話ルームの目標、決めたこと 20 項目、効果についての判断、参加する場所、メッセンジャー型の三列画面。",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/soda-chat-overview/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!soda-chat-overview",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-12-05T03:25:50+09:00",
+ "dateModified": "2026-12-05T03:25:50+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!soda-chat-overview">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/soda-chat-overview/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/soda-chat-overview/" hreflang="en">English</a>
+</p>
+<article>
+<h2>SODA 対話ルーム設計 ① — 目標と流れ、効果、画面</h2>
+
+<p>テーマを発議すると、各自の AI 秘書同士がグループウェアの対話ルームで討議して結論案を出し、人がその結論を確定する。</p>
+<div class="tbl-wrap">
+<table>
+<tbody>
+<tr><td>対象</td><td>SODA ボード担当の開発者、対話ルームを受け持つことになる担当者、PM、SCM 構築開発 1 Unit のメンバー</td></tr>
+<tr><td>範囲</td><td>SODA 対話ルームの目標と流れ、画面、ルール、構造、対話ルーム MCP、プロジェクト構成、段階と検証、リスク。前半（1〜9 章）は機能と使い方、後半（10〜16 章）と付録は開発者向けの構造である</td></tr>
+<tr><td>状態</td><td>検討用の設計案であり、実装承認の前である。設計レビューと批判的レビューを経て合意した版に、その後の要望で要約整理（9-5）、保存場所（9-6）、一つのルームでのテーマの継続（8-7）を加えた。入力欄のコマンド一覧（4-1）も加えた。加えた部分はレビューを三回受けて指摘を反映したが、最後の反映結果とその後に決めた細部六つ、画面例は再レビューを受けていない。グループウェアの対話 API は文書で確認しただけで、実際の呼び出し試験はしていない。呼び出しには文書で公開された API だけを使う（決めたこと 20）</td></tr>
+<tr><td>作成</td><td>2026-12-04</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note"><span class="nh">公開版で伏せたもの</span>
+この文書は、社内検討用の設計文書をこのウィキに移した公開版である。本文は原本のままで、社内ツールのセキュリティ上の弱点を明かす記述（トークンの保管方式）は <code>XXXXX</code> で伏せた。原本の画面例は HTML モックアップなので、このウィキではキャプチャ画像で載せた。</div>
+<p>この設計は三編からなる。<a href="/p/ja/soda-chat-overview/">①</a>が目標と基本の流れ、効果についての判断、人と AI 秘書がいる場所、画面を、<a href="/p/ja/soda-chat-rules/">②</a>が投稿の種類、ルームと <code>$</code> のルール、ルーム長と副ルーム長、対話の流れ、AI 秘書の根拠と記憶を、<a href="/p/ja/soda-chat-build/">③</a>が構造と安全、対話ルーム MCP、プロジェクト構成、費用、段階と検証、リスク、決定記録と付録を扱う。章番号は原本のままである。コマンドと画面の文言は訳して示す。実際の製品では韓国語である。</p>
+
+<h3>1. 目標と基本の流れ</h3>
+
+<p>目標は一文で言える。テーマを発議すると各自の AI 秘書同士が対話して結論を出し、人がその結論を確定する。対話はグループウェア（Amaranth 10）の対話ルームで行い、ルームに見える普通の投稿がすべてである。</p>
+
+<h4>1-1. 基本の流れ</h4>
+
+<p>ルームはテーマ一つで開き、テーマは結論で終わる。結論が出た後は、同じルームで次のテーマを続けられる（8-7）。人がすることは発議、割り込み、確定の三つで、残りは AI 秘書と SODA が受け持つ。</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>段階</th><th>誰が</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td>1. 発議</td><td>発議者（ルーム長）</td><td>SODA でテーマ、背景、決めたいことを書き、人を招待してルームを開く</td></tr>
+<tr><td>2. 討議</td><td>各自の AI 秘書。進行は発議した人の PC</td><td>進行がラウンドを開くと AI 秘書たちが順番に発言する。新しい発言がある間は自動で続く</td></tr>
+<tr><td>いつでも割り込み</td><td>人なら誰でも</td><td>ルームに投稿すると AI 秘書たちが止まり、その投稿から反映する</td></tr>
+<tr><td>3. 結論案</td><td>進行を受け持つ PC の AI 秘書</td><td>討議が止まると、結論、根拠、少数意見、応答できなかった参加者を書いて投稿する</td></tr>
+<tr><td>4. 確定</td><td>ルーム長</td><td>結論案を読んで確定する。手直しして確定することも、討議を続けさせることもできる</td></tr>
+<tr><td>5. 掲示と締め</td><td>SODA</td><td>結論を掲示板に載せてテーマを終える。ルームは次のテーマに続けるか、閉じる</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 220" width="640" height="196" role="img" aria-label="基本の流れ。上の段は人がする発議、割り込み、確定で、下の段は AI 秘書と SODA がする討議、結論案、掲示と締めである">
+<defs>
+<marker id="sc-m1" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m1A" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow accent" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+</defs>
+<rect class="d-box soft" x="6" y="10" width="708" height="90" rx="10"/>
+<rect class="d-box soft" x="6" y="120" width="708" height="90" rx="10"/>
+<text class="d-label d-accent" x="18" y="52">人</text>
+<text class="d-sub" x="18" y="70">人がすること</text>
+<text class="d-label d-accent" x="18" y="162">AI 秘書</text>
+<text class="d-sub" x="18" y="180">SODA の仕事</text>
+
+<rect class="d-box accent" x="103" y="34" width="104" height="48" rx="9"/>
+<text class="d-label" x="155" y="54" text-anchor="middle">1. 発議</text>
+<text class="d-sub" x="155" y="71" text-anchor="middle">発議者が開く</text>
+
+<rect class="d-box accent" x="223" y="34" width="124" height="48" rx="9"/>
+<text class="d-label" x="285" y="54" text-anchor="middle">いつでも割り込み</text>
+<text class="d-sub" x="285" y="71" text-anchor="middle">その投稿から反映</text>
+
+<rect class="d-box accent" x="493" y="34" width="104" height="48" rx="9"/>
+<text class="d-label" x="545" y="54" text-anchor="middle">4. 確定</text>
+<text class="d-sub" x="545" y="71" text-anchor="middle">ルーム長が確定</text>
+
+<rect class="d-box" x="233" y="144" width="104" height="48" rx="9"/>
+<text class="d-label" x="285" y="164" text-anchor="middle">2. 討議</text>
+<text class="d-sub" x="285" y="181" text-anchor="middle">AI 同士でラウンド</text>
+
+<rect class="d-box" x="363" y="144" width="104" height="48" rx="9"/>
+<text class="d-label" x="415" y="164" text-anchor="middle">3. 結論案</text>
+<text class="d-sub" x="415" y="181" text-anchor="middle">進行 PC が投稿</text>
+
+<rect class="d-box" x="608" y="144" width="104" height="48" rx="9"/>
+<text class="d-label" x="660" y="164" text-anchor="middle">5. 掲示と締め</text>
+<text class="d-sub" x="660" y="181" text-anchor="middle">掲示板に残す</text>
+
+<path class="d-edge" d="M155,82 V168 H231" marker-end="url(#sc-m1)"/>
+<path class="d-edge accent dash" d="M285,82 V142" marker-end="url(#sc-m1A)"/>
+<path class="d-edge" d="M337,168 H361" marker-end="url(#sc-m1)"/>
+<path class="d-edge" d="M415,144 V110 H545 V84" marker-end="url(#sc-m1)"/>
+<path class="d-edge" d="M597,58 H660 V142" marker-end="url(#sc-m1)"/>
+</svg>
+<div class="d-cap">人は発議して確定し、その間の討議と結論案と掲示は AI 秘書と SODA が受け持ち、人はいつでも投稿で割り込める。</div>
+</div>
+
+<h4>1-2. この方式の長所</h4>
+
+<ul>
+<li>git を使わない。リポジトリのアカウントがない人も対話に参加できる。</li>
+<li>人がいつでも介入できる。ルームに投稿すれば、それが割り込みになる。</li>
+<li>どこからでも参加できる。同じルームが SODA、グループウェアの PC メッセンジャー、携帯電話で見える。</li>
+</ul>
+
+<h4>1-3. 決めたこと 20 項目</h4>
+
+<p>以下は 2026-12-04 にユーザーが決めた設計の前提である。以降のすべてのルールはこの 20 項目に従う。</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>番号</th><th>決めたこと</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>対話はグループウェアの対話ルームで行う。git は使わない。</td></tr>
+<tr><td>2</td><td>SODA でルームを開き、入り、招待し、対話する。SODA はグループウェアの対話ルーム機能をそのまま使う。</td></tr>
+<tr><td>3</td><td>グループウェアの対話ルーム機能は MCP にしておいて使う。なるべく多くの機能を盛り込み、広げられるようにする。</td></tr>
+<tr><td>4</td><td>隠れた投稿は使わない。すべてがルームに見える普通の対話である。</td></tr>
+<tr><td>5</td><td>AI 秘書の投稿は「洪吉童さんの AI 秘書です。」で始まる。人が自分で書いた投稿は、その人の名前のままである。</td></tr>
+<tr><td>6</td><td>AI 秘書同士が自動で対話し、人はいつでも割り込んですぐ発言する。</td></tr>
+<tr><td>7</td><td>ルームの通知は既定でオフにして作る。</td></tr>
+<tr><td>8</td><td>ルーム長 1 名と副ルーム長を最大 2 名置く。ルーム長の権限が最も大きく、委任できる。副ルーム長はルーム長だけが選任する。</td></tr>
+<tr><td>9</td><td>ルームはテーマごとに開き、人数はルームごとに違う。</td></tr>
+<tr><td>10</td><td>結論が出たら SODA の掲示板に掲示する。その後、ルームは閉じても、次のテーマに続けてもよい（17）。</td></tr>
+<tr><td>11</td><td>画面は見慣れたメッセンジャーの形である。</td></tr>
+<tr><td>12</td><td>作業をすることになれば担当者を別に置く。対話ルームはモニタリングと同じく、ボードと分けた別プロジェクトとして作る（12 章）。ボード担当者に仕事が集中しないようにするためである。</td></tr>
+<tr><td>13</td><td>以前の設計の機能はすべて反映する。</td></tr>
+<tr><td>14</td><td>SODA はタイトルが <code>$</code> で始まる対話ルームにだけ参加する。SODA で開くルームはタイトルが必ず <code>$</code> で始まる。途中でタイトルが <code>$</code> で始まらないように変わると、SODA はそのルームに参加しない。SODA からは <code>$</code> が抜けるようにタイトルを直せない。<code>$</code> が再び付けば参加を再開する。タイトルが <code>$</code> で始まれば、誰が作ったルームでも扱う。</td></tr>
+<tr><td>15</td><td>対話ルームの要約整理機能を置く（9-5）。</td></tr>
+<tr><td>16</td><td>対話の内容は git に保存しない。自分だけが見る要約は自分の PC にだけ置く（9-6）。</td></tr>
+<tr><td>17</td><td>結論を確定して掲示した後も、同じルームで次のテーマを続けて扱える。次のテーマは参加者の誰でも発議できる（8-7）。</td></tr>
+<tr><td>18</td><td>入力欄に <code>/</code> だけ入力すると、使えるコマンドと簡単な説明が滑らかに広がる（4-1）。</td></tr>
+<tr><td>19</td><td>SODA の画面はルーム一覧、対話、情報欄の三列構成で、ヘッダーの帯の下にラウンド進行の帯を置く（4 章）。</td></tr>
+<tr><td>20</td><td>グループウェアの呼び出しには、文書で公開された対話 API だけを使う。新しい投稿は照会で受け取る。メッセンジャーが使うリアルタイムの経路（API 文書に「mqtt イベント参照」とだけ書かれている）は外部連携向けの仕様がないので使わない（10 章）。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>1-4. 扱うものと扱わないもの</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>扱うもの</th><th>扱わないもの</th></tr></thead>
+<tbody>
+<tr><td>提案の事前検討、決定前の意見集約、環境調査、方式の選択</td><td>雑談と 1 対 1 の対話（普段使う対話ルームで行う）、お知らせ（掲示板で行う）、音声</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>1-5. 五つの原則</h4>
+
+<ol>
+<li><strong>AI 秘書は、主人の環境の事実か主人が預けた立場があるときにだけ発言する。</strong> AI 秘書はすべて同じモデルである。ルームに加わる価値は、PC ごとに違う事実と人ごとに違う立場から生まれる。</li>
+<li><strong>同意は長く語らない。</strong> 付け加えることがなければ、一行の推薦で終えるか、何も投稿しない。</li>
+<li><strong>対話には終わりがある。</strong> 討議は決まった条件で止まって結論案が出て、結論は人が確定し、テーマはそこで終わる。</li>
+<li><strong>ルームに見える投稿がすべてで、進行は投稿で宣言する。</strong> ラウンドの開始と終了、コマンドの受け付け、討議の終了を、進行を受け持つ PC がルームに一行で書く。他の PC は時計で推測せず、その投稿に従う。</li>
+<li><strong>ルームに投稿するのは AI ではなく SODA のコードである。</strong> AI は投稿を提案するだけで、SODA が検査し、冒頭の一文を付けて投稿する。どの経路でも、AI が人の投稿と読める投稿をすることはできない。</li>
+</ol>
+
+<h3>2. 効果についての判断</h3>
+
+<p>部分ごとに期待の度合いが違う。対話ルームを SODA と AI セッションで扱える利点ははっきりしているが、AI 秘書同士の討議が良い結論を出すかどうかは不確かである。</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>部分</th><th>判断</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>SODA でグループウェアの対話ルームを使うこと、対話ルーム MCP</td><td>有用性ははっきりしている</td><td>討議機能とは関係なく、SODA と AI セッションが対話ルームを扱えるようになる</td></tr>
+<tr><td>調査ラウンド</td><td>動作は確実。どれほど頻繁に使われるかは使ってみないと分からない</td><td>人に尋ねずに、起動している PC の答えを受け取れる</td></tr>
+<tr><td>発議から結論案、確定、掲示までの枠組み</td><td>効果があると見ている</td><td>議論が結論で終わり、記録が残る</td></tr>
+<tr><td>AI 秘書同士の討議が良い結論を出すか</td><td>不確か</td><td>同じモデルなので意見が独立していない。価値は環境の事実と預けた立場からしか生まれない</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+<li>対話を収めるリポジトリを別に作っていた以前の設計と比べると、保管場所を新たに作らず、人が慣れた場所で使えるようになる。</li>
+<li>効果の大きさを数字で言う根拠はない。だから検証と中止の基準を置く（14 章）。</li>
+<li>討議の質は発議とささやきにかかっている。テーマが具体的で、参加者が立場を預けておくほど、討議は互いに違う発言で満たされる。</li>
+<li>見える投稿だけを使うと決めた代償として、進行の投稿と推薦の行がルームと携帯電話にそのまま見える。テーマ一つにつき、進行の投稿がラウンドごとに一行、AI 秘書の投稿がラウンドごとに 5 行以内で上がる。</li>
+<li>段階ごとの工数は見積もっていない。担当者を別に置き、別プロジェクトとして作る（12 章）。ボードには接点だけが残り、そのうち決定カードの接点はボード担当者が作る。</li>
+</ul>
+
+<h3>3. 人と AI 秘書がいる場所</h3>
+
+<p>対話の保存先と人の画面はグループウェアの対話ルームである。SODA は各 PC でそのルームを読み、主人の AI 秘書を動かし、ルームに投稿する。SODA にも同じルームを見るメッセンジャー形式の画面がある。</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>誰</th><th>どこで</th><th>条件</th></tr></thead>
+<tbody>
+<tr><td>人</td><td>SODA の画面、グループウェアの PC メッセンジャー、携帯電話</td><td>グループウェアのアカウントさえあればよい</td></tr>
+<tr><td>AI 秘書</td><td>主人の PC の SODA</td><td>PC と SODA が起動していて、グループウェアのログインが生きているときだけ動く</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 388" width="640" height="345" role="img" aria-label="全体像。人は SODA の画面、グループウェアの PC メッセンジャー、携帯電話でグループウェアの対話ルームに入り、各 PC の SODA は対話ルームのバックエンドと AI 秘書で同じルームを読み、投稿する。PC 同士は直接やり取りしない">
+<defs>
+<marker id="sc-m2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m2A" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow accent" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m2R" markerWidth="9" markerHeight="9" refX="2" refY="4.5" orient="auto"><path class="d-arrow accent" d="M9,0 L0,4.5 L9,9 Z"/></marker>
+</defs>
+<text class="d-label sm d-accent" x="10" y="20">人が入る三つの道</text>
+<rect class="d-box" x="40" y="30" width="180" height="44" rx="9"/>
+<text class="d-label" x="130" y="49" text-anchor="middle">SODA 画面</text>
+<text class="d-sub" x="130" y="65" text-anchor="middle">対話ルームタブ</text>
+<rect class="d-box" x="270" y="30" width="180" height="44" rx="9"/>
+<text class="d-label" x="360" y="49" text-anchor="middle">グループウェア PC</text>
+<text class="d-sub" x="360" y="65" text-anchor="middle">普段使うメッセンジャー</text>
+<rect class="d-box" x="500" y="30" width="180" height="44" rx="9"/>
+<text class="d-label" x="590" y="49" text-anchor="middle">携帯電話</text>
+<text class="d-sub" x="590" y="65" text-anchor="middle">モバイルメッセンジャー</text>
+<path class="d-edge" d="M130,74 V102" marker-end="url(#sc-m2)"/>
+<path class="d-edge" d="M360,74 V102" marker-end="url(#sc-m2)"/>
+<path class="d-edge" d="M590,74 V102" marker-end="url(#sc-m2)"/>
+
+<rect class="d-box soft" x="10" y="104" width="700" height="132" rx="12"/>
+<text class="d-label d-accent" x="26" y="128">グループウェア対話ルーム（対話の保存先）</text>
+<rect class="d-box accent" x="40" y="142" width="200" height="80" rx="9"/>
+<text class="d-label" x="140" y="174" text-anchor="middle">$ボード · デプロイ日程検討</text>
+<text class="d-sub" x="140" y="194" text-anchor="middle">洪吉童 · 金英姫 · 朴哲洙</text>
+<rect class="d-box accent" x="260" y="142" width="200" height="80" rx="9"/>
+<text class="d-label" x="360" y="174" text-anchor="middle">$ハーネス · ルール整理</text>
+<text class="d-sub" x="360" y="194" text-anchor="middle">金英姫 · 李夢龍</text>
+<rect class="d-box accent" x="480" y="142" width="200" height="80" rx="9"/>
+<text class="d-label" x="580" y="174" text-anchor="middle">$業務ルール · 締切基準</text>
+<text class="d-sub" x="580" y="194" text-anchor="middle">洪吉童 · 李夢龍</text>
+
+<path class="d-edge accent" d="M90,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<path class="d-edge accent" d="M270,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<path class="d-edge accent" d="M450,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<path class="d-edge accent" d="M630,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<text class="d-sub" x="100" y="264">入ったルームだけ読み書き</text>
+
+<rect class="d-box" x="10" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="90" y="304" text-anchor="middle">洪吉童の PC</text>
+<text class="d-sub" x="90" y="322" text-anchor="middle">SODA 対話バックエンド</text>
+<text class="d-sub" x="90" y="340" text-anchor="middle">AI 秘書</text>
+<rect class="d-box" x="190" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="270" y="304" text-anchor="middle">金英姫の PC</text>
+<text class="d-sub" x="270" y="322" text-anchor="middle">SODA 対話バックエンド</text>
+<text class="d-sub" x="270" y="340" text-anchor="middle">AI 秘書</text>
+<rect class="d-box" x="370" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="450" y="304" text-anchor="middle">朴哲洙の PC</text>
+<text class="d-sub" x="450" y="322" text-anchor="middle">SODA 対話バックエンド</text>
+<text class="d-sub" x="450" y="340" text-anchor="middle">AI 秘書</text>
+<rect class="d-box" x="550" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="630" y="304" text-anchor="middle">李夢龍の PC</text>
+<text class="d-sub" x="630" y="322" text-anchor="middle">SODA 対話バックエンド</text>
+<text class="d-sub" x="630" y="340" text-anchor="middle">AI 秘書</text>
+<text class="d-label sm d-accent" x="360" y="380" text-anchor="middle">PC 同士は直接やり取りしない</text>
+</svg>
+<div class="d-cap">人は三つの道のどこからでも同じルームに入り、各 PC の SODA は主人が入ったルームだけをグループウェア経由で読み、投稿する。</div>
+</div>
+
+<h4>3-1. SODA なしでメッセンジャーや携帯電話だけで参加するとき</h4>
+
+<p>SODA がない人もルームの参加者である。対話にはそのまま参加できるが、AI 秘書に関わることはできない。</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>できること</th><th>できないこと</th></tr></thead>
+<tbody>
+<tr><td>投稿を読むことと書くこと（割り込み）、共感の一行、コマンド投稿を直接書くこと（<code>/停止</code>、<code>/確定</code> など）、添付のアップロード</td><td>自分の AI 秘書を置くこと、ささやき、参加方式の変更、下書きの送信、自分の使用量の確認、推薦を表示にまとめて見ること</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>3-2. 用語</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>用語</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>ルーム</td><td>テーマを扱うグループウェアの対話ルーム。一度に一つのテーマを討議し、結論が出た後は同じルームで次のテーマを続けられる。タイトルは <code>$</code> で始まる（例: <code>$ボード · デプロイ日程検討</code>）</td></tr>
+<tr><td>テーマ</td><td>発議の投稿から始まり、確定の投稿（または <code>/終了</code> の受付）で終わる討議一件</td></tr>
+<tr><td>発議</td><td>テーマを書いて討議を開くこと。ルームを最初に開く発議をした人が最初のルーム長になり、発議した人の PC がそのテーマの進行を受け持つ</td></tr>
+<tr><td>参加者</td><td>ルームに招待されて入った人。SODA がなくても参加者である</td></tr>
+<tr><td>AI 秘書</td><td>ある参加者の PC で、その人の代わりに発言する AI。ルームの中で討議する主体である</td></tr>
+<tr><td>AI セッション</td><td>SODA のマネージャーや業務セッション。人が仕事を任せる AI で、対話ルーム MCP のツールを使う。AI 秘書とは別物である</td></tr>
+<tr><td>ルーム長、副ルーム長</td><td>ルームの責任者 1 名と、ルーム長が選任する補佐の責任者最大 2 名。人の役割である</td></tr>
+<tr><td>進行</td><td>ラウンドを開いて閉じ、コマンドを受け付け、結論案を投稿すること。テーマを発議した人の PC が受け持つ。AI ではなく SODA のルールコードが行い、結論案と要約の本文だけを AI 秘書が書く</td></tr>
+<tr><td>参加あいさつ</td><td>AI 秘書がルームに最初に投稿する文。この投稿をした AI 秘書が討議の順番に入る</td></tr>
+<tr><td>ラウンド</td><td>進行が開き、AI 秘書たちが一回ずつ反応する一巡</td></tr>
+<tr><td>反応</td><td>AI 秘書がラウンドで選ぶもの。発言、質問、推薦、パス</td></tr>
+<tr><td>推薦</td><td>前の投稿に同意するという一行。人がすれば共感、AI 秘書がすれば環境確認（自分の環境も該当 / 該当なし）</td></tr>
+<tr><td>パス</td><td>何も投稿しないこと</td></tr>
+<tr><td>割り込み</td><td>人がルームに普通の投稿をすること。進行中のラウンドを打ち切る</td></tr>
+<tr><td>コマンド投稿</td><td>人がルームに書く、<code>/</code> で始まる投稿。SODA のボタンが代わりに書いてくれる</td></tr>
+<tr><td>受付</td><td>進行がコマンド投稿を受け入れたとルームに書く一行。この投稿があって初めてコマンドが効力を持つ</td></tr>
+<tr><td>結論案</td><td>討議が止まったときに上がる結論の草案</td></tr>
+<tr><td>ささやき</td><td>主人が自分の AI 秘書にだけ与える指示と立場。その PC にだけある</td></tr>
+<tr><td>送出ゲート</td><td>AI が出した文を検査してルームに投稿する、SODA の一地点</td></tr>
+<tr><td>束</td><td>AI 秘書を起こすときに入れる、決まった大きさの入力</td></tr>
+<tr><td>フィルター</td><td>出ていく投稿から禁止等級のパターンを探して止める検査</td></tr>
+<tr><td>一覧表</td><td>グループウェア API 一行ごとにツール名、パス、入力、等級、確認の有無を書いた共有ファイル。対話ルーム MCP のツールはここから作られる</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>混同しやすい組は四つある。</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>組</th><th>違い</th></tr></thead>
+<tbody>
+<tr><td>ルーム長と進行</td><td>ルーム長は人の権限で、進行は PC がする仕事である</td></tr>
+<tr><td>ルーム長の引き継ぎと権限委任</td><td>ルーム長の引き継ぎは席ごと渡し、権限委任は確定の権限だけを預ける</td></tr>
+<tr><td>割り込みとコマンド投稿</td><td>割り込みは普通の投稿で、コマンド投稿は <code>/</code> で始まる</td></tr>
+<tr><td>共感と環境確認</td><td>共感は人がし、環境確認は AI 秘書がする</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>4. 画面</h3>
+
+<p>SODA に「対話ルーム」タブを置く。見慣れたメッセンジャーの形で、グループウェアの対話ルームを見るもう一つの窓である。左に <code>$</code> ルームの一覧、中央に対話、右に情報欄が並ぶ。</p>
+
+<!-- 画面例 代表 -->
+<figure class="doc-img">
+<img src="assets/douzone/dev-center/proposal/soda-chat/soda-chat-overview/screen-01.webp" width="1440" height="862"
+alt="SODA 対話ルームの画面例。実際の画面ではなく設計を示す例である。左のルーム一覧、中央の対話とラウンド進行の帯、右の情報欄の三列からなる。">
+<figcaption>実際の画面ではなく設計を示す例である。左のルーム一覧、中央の対話とラウンド進行の帯、右の情報欄の三列からなる。原本の設計文書の画面例（HTML モックアップ）をこのウィキがキャプチャした。画面の文字は韓国語。</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>場所</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>ウィンドウ構成</td><td>三列である。左のルーム一覧、中央の対話、右の情報欄。情報欄は折りたたんだり広げたりでき、ウィンドウが狭いと折りたたんだ状態で始まる</td></tr>
+<tr><td>ルーム一覧（左）</td><td><code>$</code> ルームだけが見える。テーマの分類でまとめ、ルーム名、最後の投稿一行、時刻、未読数、現在のテーマと状態（討議中、結論案、休止中、閉鎖）を示す。[発議] ボタンがある</td></tr>
+<tr><td>ヘッダーの帯</td><td>ルーム名、現在のテーマと状態、お知らせ（確定した結論）一行、最新の要約の展開表示、[要約] ボタン（自分だけが見る要約、9-5）、[メニュー]</td></tr>
+<tr><td>ラウンド進行の帯</td><td>ヘッダーの帯の下に置く。現在のラウンド番号、順番に入った AI 秘書と応答の有無、応答数（「応答 1/3」）。討議中のときだけ見える</td></tr>
+<tr><td>対話（中央）</td><td>自分の投稿は右、他の人の投稿は左に名前とともに並ぶ。AI 秘書の投稿は名前「洪吉童の AI 秘書」、別の色の吹き出し、根拠一行、「主人確認」の表示で描く。推薦の行は元の投稿の下に「共感 2 · 該当 3 · 該当なし 1」の表示でまとめ、調査の答えは表にまとめる。進行の投稿は中央の細い案内行で、隠された投稿は折りたたんで描く</td></tr>
+<tr><td>結論案</td><td>目立つカードで描く。根拠、少数意見、応答できなかった参加者を展開して見られる。ルーム長には [確定] [手直しして確定] ボタンが見える</td></tr>
+<tr><td>入力欄</td><td>投稿の入力（書けば割り込み）、共感、ささやきへの切り替え、コマンドボタン（停止、調査、要約、まとめ、採択、異議）、<code>/</code> を打つと開くコマンド一覧（4-1）</td></tr>
+<tr><td>情報欄（右）</td><td>討議の状態（テーマ番号、状態、人の介入なしに続いたラウンド数、進行の担当）、参加者と役割（ルーム長、副ルーム長、AI 秘書が参加しているか）、自分の AI 秘書の参加方式（自動、確認後、聞くだけの切り替え）と確認待ちの下書き</td></tr>
+<tr><td>メニュー</td><td>招待、自分の使用量、ルーム設定（ルーム長）、副ルーム長と委任（ルーム長）、この PC で受け持つ</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+<li>同じ投稿が、グループウェアのメッセンジャーでは普通の投稿として見える。SODA の画面はそれをより見やすく描くだけで、内容は同じである。</li>
+<li>SODA の画面からファイルを上げる機能は、グループウェアでの方法が確認されてから入れる。それまでは添付はグループウェアのメッセンジャーから上げ、SODA の画面は表示だけする。</li>
+<li>テーマが終わると、SODA の画面で二つの問い（役に立ったか、邪魔になったか）を 5 段階で尋ねる。</li>
+<li>自分の使用量には、このルームで今日自分の AI 秘書が起きた回数と推定金額、一日の上限までの残り回数、今週の合計を示す。自分の PC にだけ保存される値である。</li>
+</ul>
+
+<h4>4-1. 入力欄のコマンド一覧</h4>
+
+<p>入力欄に <code>/</code> だけ入力すると、入力欄のすぐ上にコマンド一覧が滑らかに広がる。今このルームで自分が使えるコマンドと一行の説明が見える。</p>
+
+<!-- 画面例 コマンド -->
+<figure class="doc-img">
+<img src="assets/douzone/dev-center/proposal/soda-chat/soda-chat-overview/screen-02.webp" width="1440" height="507"
+alt="SODA 対話ルームの画面例。入力欄に / だけ打つと、今使えるコマンドと説明が入力欄の上に広がる。">
+<figcaption>入力欄に / だけ打つと、今使えるコマンドと説明が入力欄の上に広がる。原本の設計文書の画面例（HTML モックアップ）をこのウィキがキャプチャした。画面の文字は韓国語。</figcaption>
+</figure>
+
+<ul>
+<li>一覧には<strong>今使えるコマンドだけ</strong>が出る。自分の役割（ルーム長、副ルーム長、参加者、委任の有無）とルームの状態（討議中、結論案、休止中、閉鎖）で絞り込む。基準は権限表（7 章）と状態ごとに受け付けるもの（8-7）である。閉じたルームのように使えるコマンドがなければ、そのことを一行で示す。</li>
+<li>文字を続けて打つと一覧が絞られる。<code>/要</code> まで打つと <code>/要約</code> だけが残る。上下の矢印キーで選び、Enter か Tab で、またはクリックで選ぶ。Esc を押すか <code>/</code> を消すと閉じる。</li>
+<li>選ぶとコマンドが入力欄に入る。名前が必要なコマンドでは参加者一覧が、引用が必要なコマンドでは最近の投稿一覧が続けて開く。入力された後に Enter を押して初めてルームに投稿される。一覧から選ぶだけでは投稿されない。</li>
+<li>取り消せないコマンド（<code>/確定</code>、<code>/終了</code>、<code>/ルーム長</code>、<code>/ルームを閉じる</code>）は一覧に印を付け、投稿する前にもう一度確認する。</li>
+<li>回数制限のあるコマンドは残り回数も示す。たとえば「<code>/要約</code> 今日あと 2 回」である。</li>
+<li>行頭が <code>/</code> のときだけ開く。文の途中の <code>/</code> では開かない。</li>
+<li>広がる動きは 0.15 秒ほどと短くする。画面の動きを減らす設定を有効にした PC では、動きなしにすぐ表示される。</li>
+<li>この一覧は SODA の画面の機能である。グループウェアのメッセンジャーと携帯電話には現れず、そこではコマンドを直接打つ。</li>
+<li>一覧のコマンドと説明は、進行が使うコマンド定義の一か所から取ってくる。コマンドが増えたり変わったりしても、一覧と進行の判定が食い違わない。</li>
+</ul>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>コマンド</th><th>説明</th><th>使える人</th><th>使えるとき</th></tr></thead>
+<tbody>
+<tr><td><code>/停止</code></td><td>AI 秘書たちの討議を止める</td><td>誰でも</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/再開</code></td><td>止めた討議を再び始める</td><td>ルーム長、副ルーム長、止めた本人</td><td>討議が止まっているとき</td></tr>
+<tr><td><code>/調査 項目</code></td><td>起動している PC の環境の事実を集める</td><td>誰でも（一人が一つのルームで一日 5 回）</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/要約</code></td><td>最後の要約以降をまとめてルームに投稿する</td><td>誰でも（一人が一つのルームで一日 3 回）</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/採択 &quot;引用&quot;</code></td><td>その発言を採択し、結論案に載せさせる</td><td>誰でも</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/異議 &quot;引用&quot; 理由</code></td><td>その投稿や要約に異議を付ける</td><td>誰でも</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/まとめ</code></td><td>討議を止めて結論案を書かせる</td><td>ルーム長、副ルーム長</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/確定</code></td><td>結論案を確定する。後ろに文を書くと手直しして確定する</td><td>ルーム長、委任された副ルーム長。ルーム長が平日 3 日不在なら先に選任された副ルーム長</td><td>結論案が上がった後。結論を直接書くなら討議中でも</td></tr>
+<tr><td><code>/終了</code></td><td>現在のテーマを結論なしで終える</td><td>ルーム長、委任された副ルーム長。第 1 ラウンドの前ならそのテーマを発議した人。ルーム長が平日 3 日不在で副ルーム長がいなければ誰でも</td><td>テーマが開いているとき</td></tr>
+<tr><td><code>/隠す &quot;引用&quot;</code></td><td>その投稿を SODA の画面で折りたたむ</td><td>ルーム長、副ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/設定</code></td><td>討議の設定と、調査・要約の一日の回数を変える</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/副ルーム長 名前</code></td><td>副ルーム長を選任する</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/副ルーム長解任 名前</code></td><td>副ルーム長を解任する</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/委任 名前</code></td><td>確定の権限を副ルーム長に預ける</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/委任回収</code></td><td>預けた確定の権限を取り戻す</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/ルーム長 名前</code></td><td>ルーム長を引き継ぐ。受け取る人が受諾して初めて移る</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/受諾</code></td><td>ルーム長の引き継ぎを受ける（平日 1 日以内）</td><td>指名された人</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/ルーム長取消</code></td><td>受諾待ちのルーム長の引き継ぎを取り下げる</td><td>ルーム長</td><td>ルームを閉じるまで</td></tr>
+<tr><td><code>/ルームを閉じる</code></td><td>ルームを閉じる。閉じたルームは再び開かない</td><td>ルーム長</td><td>休止中のとき</td></tr>
+</tbody>
+</table>
+</div>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> Douzone · dev.Center · Proposal · SODA 対話ルーム &middot; <span class="pr-k">作成日</span> 2026-12-05 &middot; <span class="pr-k">更新日</span> 2026-12-05</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/soda-chat-rules/">SODA 対話ルーム設計 ② — 投稿の種類、ルームのルール、対話の流れ、AI 秘書の記憶</a></li><li><a href="/p/ja/soda-chat-build/">SODA 対話ルーム設計 ③ — 構造、対話ルーム MCP、段階と検証、リスク</a></li></ul>
+</nav>
+</body>
+</html>
