@@ -1,0 +1,377 @@
+<h2>SODA Chat Room Design ① — Goals and Flow, Effect, Screens</h2>
+
+<p>Someone proposes a topic, everyone's AI assistants discuss it in a groupware chat room and produce a draft conclusion, and a person confirms that conclusion.</p>
+<div class="tbl-wrap">
+<table>
+<tbody>
+<tr><td>Audience</td><td>Developers working on the SODA Board, whoever will take charge of the chat room, the PM, members of SCM Implementation &amp; Development Unit 1</td></tr>
+<tr><td>Scope</td><td>Goals and flow of the SODA chat room, screens, rules, structure, the chat room MCP, project setup, phases and verification, risks. The first part (chapters 1 to 9) covers features and usage; the later part (chapters 10 to 16) and the appendix cover the structure, for developers</td></tr>
+<tr><td>Status</td><td>A design proposal for review, not yet approved for implementation. On top of the version agreed after a design review and a critical review, later requests added summaries (9-5), storage locations (9-6) and continuing topics in one room (8-7). The command list in the input box (4-1) was added too. The additions went through three reviews and their findings were applied, but the last round of changes, six details decided after it, and the screen examples have not been reviewed again. The groupware chat API was checked against its documentation; no actual calls were tested. Only APIs published in the documentation are called (decision 20)</td></tr>
+<tr><td>Written</td><td>2026-12-04</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note"><span class="nh">What the public version masks</span>
+This document is a public version of an internal design document for review, moved to this wiki. The body is the original as is, and the passage that would expose a security weakness of an internal tool (how tokens are stored) is masked as <code>XXXXX</code>. The original's screen examples are HTML mock-ups, so this wiki shows them as captured images.</div>
+<p>The design comes in three parts. <a href="#!soda-chat-overview">①</a> covers the goals and basic flow, the judgment on its effect, where people and AI assistants are, and the screens. <a href="#!soda-chat-rules">②</a> covers the kinds of posts, rooms and the <code>$</code> rule, the room owner and deputy owners, the flow of conversation, and the AI assistant's grounds and memory. <a href="#!soda-chat-build">③</a> covers structure and safety, the chat room MCP, project setup, cost, phases and verification, risks, the decision record and the appendix. Chapter numbers follow the original. Commands and on-screen strings are shown in translation; in the product they are in Korean.</p>
+
+<h3>1. Goals and basic flow</h3>
+
+<p>The goal fits in one sentence. Someone proposes a topic, everyone's AI assistants talk it through and reach a conclusion, and a person confirms that conclusion. The conversation happens in a groupware (Amaranth 10) chat room, and the ordinary posts visible in the room are all there is.</p>
+
+<h4>1-1. Basic flow</h4>
+
+<p>A room opens on one topic, and the topic ends with a conclusion. After the conclusion, the next topic can continue in the same room (8-7). People do three things: propose, cut in and confirm. The AI assistants and SODA handle the rest.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Step</th><th>Who</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>1. Propose</td><td>Proposer (room owner)</td><td>In SODA, writes the topic, the background and what should be decided, invites people and opens the room</td></tr>
+<tr><td>2. Discussion</td><td>Each person's AI assistant. Facilitation runs on the proposer's PC</td><td>When the facilitator opens a round, the AI assistants speak in turn. It keeps going on its own as long as there are new remarks</td></tr>
+<tr><td>Cutting in, any time</td><td>Any person</td><td>Writing a post in the room makes the AI assistants stop and take that post into account first</td></tr>
+<tr><td>3. Draft conclusion</td><td>The AI assistant on the facilitating PC</td><td>When the discussion stops, writes up the conclusion, the grounds, minority opinions and participants who did not respond, and posts it</td></tr>
+<tr><td>4. Confirm</td><td>Room owner</td><td>Reads the draft conclusion and confirms it. Can also edit it and confirm, or send it back for more discussion</td></tr>
+<tr><td>5. Publish and wrap up</td><td>SODA</td><td>Posts the conclusion on the bulletin board and closes the topic. The room either moves on to the next topic or closes</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 220" width="640" height="196" role="img" aria-label="Basic flow. The top row is what people do: propose, cut in and confirm. The bottom row is what the AI assistants and SODA do: discussion, draft conclusion, publish and wrap up">
+<defs>
+<marker id="sc-m1" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m1A" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow accent" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+</defs>
+<rect class="d-box soft" x="6" y="10" width="708" height="90" rx="10"/>
+<rect class="d-box soft" x="6" y="120" width="708" height="90" rx="10"/>
+<text class="d-label d-accent" x="18" y="52">People</text>
+<text class="d-sub" x="18" y="70">What people do</text>
+<text class="d-label d-accent" x="18" y="162">AI assistant</text>
+<text class="d-sub" x="18" y="180">What SODA does</text>
+
+<rect class="d-box accent" x="103" y="34" width="104" height="48" rx="9"/>
+<text class="d-label" x="155" y="54" text-anchor="middle">1. Propose</text>
+<text class="d-sub" x="155" y="71" text-anchor="middle">Opens the room</text>
+
+<rect class="d-box accent" x="223" y="34" width="124" height="48" rx="9"/>
+<text class="d-label" x="285" y="54" text-anchor="middle">Cut in anytime</text>
+<text class="d-sub" x="285" y="71" text-anchor="middle">That post goes first</text>
+
+<rect class="d-box accent" x="493" y="34" width="104" height="48" rx="9"/>
+<text class="d-label" x="545" y="54" text-anchor="middle">4. Confirm</text>
+<text class="d-sub" x="545" y="71" text-anchor="middle">Owner confirms</text>
+
+<rect class="d-box" x="233" y="144" width="104" height="48" rx="9"/>
+<text class="d-label" x="285" y="164" text-anchor="middle">2. Discussion</text>
+<text class="d-sub" x="285" y="181" text-anchor="middle">AI-to-AI rounds</text>
+
+<rect class="d-box" x="363" y="144" width="104" height="48" rx="9"/>
+<text class="d-label" x="415" y="164" text-anchor="middle">3. Draft</text>
+<text class="d-sub" x="415" y="181" text-anchor="middle">Facilitator posts</text>
+
+<rect class="d-box" x="608" y="144" width="104" height="48" rx="9"/>
+<text class="d-label" x="660" y="164" text-anchor="middle">5. Publish</text>
+<text class="d-sub" x="660" y="181" text-anchor="middle">Saved as a post</text>
+
+<path class="d-edge" d="M155,82 V168 H231" marker-end="url(#sc-m1)"/>
+<path class="d-edge accent dash" d="M285,82 V142" marker-end="url(#sc-m1A)"/>
+<path class="d-edge" d="M337,168 H361" marker-end="url(#sc-m1)"/>
+<path class="d-edge" d="M415,144 V110 H545 V84" marker-end="url(#sc-m1)"/>
+<path class="d-edge" d="M597,58 H660 V142" marker-end="url(#sc-m1)"/>
+</svg>
+<div class="d-cap">People propose and confirm. The discussion, the draft conclusion and the publishing in between are handled by the AI assistants and SODA, and people can cut in with a post at any time.</div>
+</div>
+
+<h4>1-2. Why this approach</h4>
+
+<ul>
+<li>No git. People without a repository account can join the conversation too.</li>
+<li>People can step in at any time. Writing a post in the room is cutting in.</li>
+<li>People can join from anywhere. The same room shows up in SODA, the groupware PC messenger and on phones.</li>
+</ul>
+
+<h4>1-3. Twenty decisions</h4>
+
+<p>These are the premises of the design, decided by the user on 2026-12-04. Every rule after this follows these 20 decisions.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>No.</th><th>Decision</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Conversations happen in groupware chat rooms. No git.</td></tr>
+<tr><td>2</td><td>Opening rooms, joining, inviting and talking all happen in SODA. SODA uses the groupware chat room features as they are.</td></tr>
+<tr><td>3</td><td>The groupware chat room features are built as an MCP and used through it. It should carry as many features as possible and be easy to extend.</td></tr>
+<tr><td>4</td><td>No hidden posts. Everything is ordinary conversation visible in the room.</td></tr>
+<tr><td>5</td><td>An AI assistant's post starts with "This is Hong Gil-dong's AI assistant." A post a person writes directly appears under that person's own name.</td></tr>
+<tr><td>6</td><td>AI assistants talk to each other automatically, and people can cut in and speak at any time.</td></tr>
+<tr><td>7</td><td>Room notifications are created off by default.</td></tr>
+<tr><td>8</td><td>Each room has one room owner and up to two deputy owners. The room owner has the most authority and can delegate it. Only the room owner appoints deputy owners.</td></tr>
+<tr><td>9</td><td>Rooms open per topic, and membership differs from room to room.</td></tr>
+<tr><td>10</td><td>Once a conclusion is reached, it is posted on the SODA bulletin board. After that the room can close or continue with the next topic (17).</td></tr>
+<tr><td>11</td><td>The screen looks like a familiar messenger.</td></tr>
+<tr><td>12</td><td>If the work goes ahead, dedicated people are assigned. The chat room is built as a separate project from the Board, as monitoring was (chapter 12). This keeps work from piling up on the Board developers.</td></tr>
+<tr><td>13</td><td>Every feature of the previous design is carried over.</td></tr>
+<tr><td>14</td><td>SODA takes part only in chat rooms whose title starts with <code>$</code>. Rooms opened from SODA must have a title starting with <code>$</code>. If a title is changed partway so that it no longer starts with <code>$</code>, SODA stops taking part in that room. SODA cannot be used to edit a title so that the <code>$</code> is dropped. If the <code>$</code> comes back, SODA resumes. If the title starts with <code>$</code>, SODA handles the room no matter who created it.</td></tr>
+<tr><td>15</td><td>There is a chat room summary feature (9-5).</td></tr>
+<tr><td>16</td><td>Conversation content is not stored in git. Summaries only I can see stay on my own PC (9-6).</td></tr>
+<tr><td>17</td><td>Even after a conclusion is confirmed and published, the next topic can continue in the same room. Any participant can propose the next topic (8-7).</td></tr>
+<tr><td>18</td><td>Typing just <code>/</code> in the input box smoothly opens the available commands with short descriptions (4-1).</td></tr>
+<tr><td>19</td><td>The SODA screen has three panes, the room list, the conversation and the info pane, with a round progress bar under the header bar (chapter 4).</td></tr>
+<tr><td>20</td><td>Groupware calls use only the chat APIs published in the documentation. New posts are fetched by polling. The real-time channel the messenger uses (mentioned in the API documentation only as "see mqtt events") has no specification for external integration, so it is not used (chapter 10).</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>1-4. In scope and out of scope</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>In scope</th><th>Out of scope</th></tr></thead>
+<tbody>
+<tr><td>Pre-review of suggestions, gathering opinions before a decision, surveying environments, choosing an approach</td><td>Small talk and 1:1 conversations (use your usual chat rooms), announcements (use the bulletin board), voice</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>1-5. Five principles</h4>
+
+<ol>
+<li><strong>An AI assistant speaks only when it has facts about its owner's environment or a position its owner has given it.</strong> All the AI assistants are the same model. What they add to the room comes from facts that differ from PC to PC and positions that differ from person to person.</li>
+<li><strong>Agreement is not spelled out at length.</strong> If there is nothing to add, an assistant ends with a one-line endorsement or posts nothing.</li>
+<li><strong>Conversations have an end.</strong> The discussion stops under set conditions and a draft conclusion comes out. A person confirms the conclusion, and the topic ends there.</li>
+<li><strong>The posts visible in the room are all there is, and facilitation is declared in posts.</strong> The facilitating PC writes a single line in the room when it opens or closes a round, accepts a command or ends the discussion. Other PCs do not guess from the clock; they follow those posts.</li>
+<li><strong>What posts to the room is SODA's code, not the AI.</strong> The AI only proposes a post. SODA checks it, adds the opening sentence and posts it. No path lets the AI post something that reads as a person's post.</li>
+</ol>
+
+<h3>2. Judgment on the effect</h3>
+
+<p>Expectations differ by part. Handling chat rooms from SODA and from AI sessions is clearly useful. Whether discussion among AI assistants produces good conclusions is uncertain.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Part</th><th>Judgment</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Using groupware chat rooms from SODA, the chat room MCP</td><td>Clearly useful</td><td>Regardless of the discussion feature, SODA and AI sessions become able to handle chat rooms</td></tr>
+<tr><td>Survey rounds</td><td>Sure to work. How often they will be used is only known by trying</td><td>Collects answers from the PCs that are on, without asking people</td></tr>
+<tr><td>The frame from proposal to draft conclusion, confirmation and publishing</td><td>Expected to help</td><td>Discussions end with a conclusion and leave a record</td></tr>
+<tr><td>Whether discussion among AI assistants produces good conclusions</td><td>Uncertain</td><td>They are the same model, so their opinions are not independent. Value comes only from environment facts and the positions they are given</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+<li>Compared with the previous design, which built a separate repository to hold conversations, nothing new has to be created to store them, and people use a place they already know.</li>
+<li>There is no basis for putting a number on the size of the effect. That is why verification and stop criteria are set (chapter 14).</li>
+<li>The quality of discussion depends on the proposal and on whispers. The more concrete the topic and the more positions the participants hand to their assistants, the more the discussion is filled with genuinely different points.</li>
+<li>The price of using only visible posts is that facilitation posts and endorsement lines show up as they are in the room and on phones. For one topic, there is one facilitation line per round and no more than 5 lines of AI assistant posts per round.</li>
+<li>Effort per phase has not been estimated. Dedicated people are assigned and the work is built as a separate project (chapter 12). Only the touchpoints remain in the Board, and of those, the Board developers build the decision card touchpoint.</li>
+</ul>
+
+<h3>3. Where people and AI assistants are</h3>
+
+<p>The store of the conversation and the screen people use is the groupware chat room. SODA on each PC reads that room, drives its owner's AI assistant and posts to the room. SODA also has a messenger-style screen that shows the same room.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Who</th><th>Where</th><th>Condition</th></tr></thead>
+<tbody>
+<tr><td>People</td><td>SODA screen, groupware PC messenger, phone</td><td>A groupware account is all that is needed</td></tr>
+<tr><td>AI assistant</td><td>SODA on its owner's PC</td><td>Works only while the PC and SODA are on and the groupware login is alive</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 388" width="640" height="345" role="img" aria-label="The whole picture. People enter the groupware chat room through the SODA screen, the groupware PC messenger or a phone, and SODA on each PC reads and posts to the same rooms through its chat room backend and AI assistant. PCs do not exchange anything directly">
+<defs>
+<marker id="sc-m2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m2A" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow accent" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m2R" markerWidth="9" markerHeight="9" refX="2" refY="4.5" orient="auto"><path class="d-arrow accent" d="M9,0 L0,4.5 L9,9 Z"/></marker>
+</defs>
+<text class="d-label sm d-accent" x="10" y="20">Three ways people get in</text>
+<rect class="d-box" x="40" y="30" width="180" height="44" rx="9"/>
+<text class="d-label" x="130" y="49" text-anchor="middle">SODA screen</text>
+<text class="d-sub" x="130" y="65" text-anchor="middle">Chat room tab</text>
+<rect class="d-box" x="270" y="30" width="180" height="44" rx="9"/>
+<text class="d-label" x="360" y="49" text-anchor="middle">Groupware PC messenger</text>
+<text class="d-sub" x="360" y="65" text-anchor="middle">The usual messenger</text>
+<rect class="d-box" x="500" y="30" width="180" height="44" rx="9"/>
+<text class="d-label" x="590" y="49" text-anchor="middle">Phone</text>
+<text class="d-sub" x="590" y="65" text-anchor="middle">Mobile messenger</text>
+<path class="d-edge" d="M130,74 V102" marker-end="url(#sc-m2)"/>
+<path class="d-edge" d="M360,74 V102" marker-end="url(#sc-m2)"/>
+<path class="d-edge" d="M590,74 V102" marker-end="url(#sc-m2)"/>
+
+<rect class="d-box soft" x="10" y="104" width="700" height="132" rx="12"/>
+<text class="d-label d-accent" x="26" y="128">Groupware chat rooms (where conversations are stored)</text>
+<rect class="d-box accent" x="40" y="142" width="200" height="80" rx="9"/>
+<text class="d-label" x="140" y="174" text-anchor="middle">$Board · Release plan review</text>
+<text class="d-sub" x="140" y="194" text-anchor="middle">Hong · Kim · Park</text>
+<rect class="d-box accent" x="260" y="142" width="200" height="80" rx="9"/>
+<text class="d-label" x="360" y="174" text-anchor="middle">$Harness · Rule cleanup</text>
+<text class="d-sub" x="360" y="194" text-anchor="middle">Kim · Lee</text>
+<rect class="d-box accent" x="480" y="142" width="200" height="80" rx="9"/>
+<text class="d-label" x="580" y="174" text-anchor="middle">$Work rules · Deadlines</text>
+<text class="d-sub" x="580" y="194" text-anchor="middle">Hong · Lee</text>
+
+<path class="d-edge accent" d="M90,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<path class="d-edge accent" d="M270,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<path class="d-edge accent" d="M450,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<path class="d-edge accent" d="M630,280 V238" marker-start="url(#sc-m2R)" marker-end="url(#sc-m2A)"/>
+<text class="d-sub" x="100" y="264">Reads/posts joined rooms only</text>
+
+<rect class="d-box" x="10" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="90" y="304" text-anchor="middle">Hong Gil-dong's PC</text>
+<text class="d-sub" x="90" y="322" text-anchor="middle">SODA chat backend</text>
+<text class="d-sub" x="90" y="340" text-anchor="middle">AI assistant</text>
+<rect class="d-box" x="190" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="270" y="304" text-anchor="middle">Kim Young-hee's PC</text>
+<text class="d-sub" x="270" y="322" text-anchor="middle">SODA chat backend</text>
+<text class="d-sub" x="270" y="340" text-anchor="middle">AI assistant</text>
+<rect class="d-box" x="370" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="450" y="304" text-anchor="middle">Park Chul-soo's PC</text>
+<text class="d-sub" x="450" y="322" text-anchor="middle">SODA chat backend</text>
+<text class="d-sub" x="450" y="340" text-anchor="middle">AI assistant</text>
+<rect class="d-box" x="550" y="282" width="160" height="76" rx="9"/>
+<text class="d-label" x="630" y="304" text-anchor="middle">Lee Mong-ryong's PC</text>
+<text class="d-sub" x="630" y="322" text-anchor="middle">SODA chat backend</text>
+<text class="d-sub" x="630" y="340" text-anchor="middle">AI assistant</text>
+<text class="d-label sm d-accent" x="360" y="380" text-anchor="middle">PCs never talk to each other directly</text>
+</svg>
+<div class="d-cap">People enter the same room by any of the three ways, and SODA on each PC reads and posts, through the groupware, only in the rooms its owner has joined.</div>
+</div>
+
+<h4>3-1. Taking part with only the messenger or a phone, without SODA</h4>
+
+<p>People without SODA are participants in the room too. They take part in the conversation as usual but cannot do anything that involves an AI assistant.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Can do</th><th>Cannot do</th></tr></thead>
+<tbody>
+<tr><td>Read and write posts (cutting in), one-line +1, typing command posts directly (<code>/stop</code>, <code>/confirm</code> and so on), uploading attachments</td><td>Have their own AI assistant, whisper, change how their assistant takes part, send drafts, see their own usage, see endorsements gathered into tallies</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>3-2. Terms</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Room</td><td>A groupware chat room that deals with topics. It discusses one topic at a time, and after a conclusion the next topic can continue in the same room. The title starts with <code>$</code> (for example <code>$Board · Release plan review</code>)</td></tr>
+<tr><td>Topic</td><td>One discussion, starting from a proposal post and ending with a confirmation post (or an acknowledgement of <code>/end</code>)</td></tr>
+<tr><td>Propose</td><td>Writing up a topic to open a discussion. The person who makes the proposal that first opens a room becomes its first room owner, and the proposer's PC facilitates that topic</td></tr>
+<tr><td>Participant</td><td>A person invited into the room. People without SODA are participants too</td></tr>
+<tr><td>AI assistant</td><td>The AI on a participant's PC that speaks on that person's behalf. It is the one that discusses inside the room</td></tr>
+<tr><td>AI session</td><td>SODA's manager or work session. It is the AI people give tasks to, and it uses the chat room MCP tools. It is not the AI assistant</td></tr>
+<tr><td>Room owner, deputy owner</td><td>The one person responsible for the room, and up to two assistant leads appointed by the room owner. These are roles for people</td></tr>
+<tr><td>Facilitation</td><td>Opening and closing rounds, acknowledging commands and posting the draft conclusion. The PC of the person who proposed the topic does it. SODA's rule code does this, not the AI; the AI assistant writes only the body of the draft conclusion and summaries</td></tr>
+<tr><td>Joining greeting</td><td>The first post an AI assistant makes in a room. An AI assistant that has posted it enters the speaking order</td></tr>
+<tr><td>Round</td><td>One cycle that the facilitator opens and in which each AI assistant reacts once</td></tr>
+<tr><td>Reaction</td><td>What an AI assistant picks in a round: a remark, a question, an endorsement or a pass</td></tr>
+<tr><td>Endorsement</td><td>A one-line agreement with the post before it. From a person it is a +1; from an AI assistant it is an environment check (applies to my setup too / does not apply)</td></tr>
+<tr><td>Pass</td><td>Posting nothing</td></tr>
+<tr><td>Cutting in</td><td>A person writing an ordinary post in the room. It breaks off the round in progress</td></tr>
+<tr><td>Command post</td><td>A post a person writes in the room starting with <code>/</code>. SODA's buttons can write it for them</td></tr>
+<tr><td>Acknowledgement</td><td>A one-line post in which the facilitator records that it has accepted a command post. A command takes effect only once this post exists</td></tr>
+<tr><td>Draft conclusion</td><td>The draft of the conclusion posted when the discussion stops</td></tr>
+<tr><td>Whisper</td><td>Instructions and positions an owner gives only to their own AI assistant. They exist only on that PC</td></tr>
+<tr><td>Export gate</td><td>The single point in SODA that checks the posts the AI produces and posts them to the room</td></tr>
+<tr><td>Bundle</td><td>The fixed-size input given when waking an AI assistant</td></tr>
+<tr><td>Filter</td><td>A check that finds forbidden-grade patterns in outgoing posts and blocks them</td></tr>
+<tr><td>API list</td><td>A shared file listing, for each groupware API, the tool name, path, input, grade and whether it has been checked. The chat room MCP's tools come from here</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Four pairs are easy to mix up.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Pair</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td>Room owner and facilitation</td><td>The room owner is a person's authority; facilitation is work a PC does</td></tr>
+<tr><td>Handing over the room and delegating authority</td><td>Handing over passes on the whole role; delegation entrusts only the authority to confirm</td></tr>
+<tr><td>Cutting in and command posts</td><td>Cutting in is an ordinary post; a command post starts with <code>/</code></td></tr>
+<tr><td>+1 and environment check</td><td>A +1 comes from a person; an environment check comes from an AI assistant</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>4. Screens</h3>
+
+<p>SODA gets a "Chat room" tab. It looks like a familiar messenger and is one more window onto the groupware chat rooms. The <code>$</code> room list is on the left, the conversation in the middle and the info pane on the right.</p>
+
+<!-- Screen example: main -->
+<figure class="doc-img">
+<img src="assets/douzone/dev-center/proposal/soda-chat/soda-chat-overview/screen-01.webp" width="1440" height="862"
+alt="Example of the SODA chat room screen. It is an example that shows the design, not the real screen. It has three panes: the room list on the left, the conversation and the round progress bar in the middle, and the info pane on the right.">
+<figcaption>An example that shows the design, not the real screen. It has three panes: the room list on the left, the conversation and the round progress bar in the middle, and the info pane on the right. This wiki captured the screen example (an HTML mock-up) from the original design document. The on-screen text is in Korean.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Area</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td>Window layout</td><td>Three panes: the room list on the left, the conversation in the middle, the info pane on the right. The info pane can be collapsed and expanded, and starts collapsed when the window is narrow</td></tr>
+<tr><td>Room list (left)</td><td>Only <code>$</code> rooms appear. They are grouped by topic category and show the room name, one line of the last post, the time, the unread count, and the current topic and its state (in discussion, draft conclusion, resting, closed). There is a [Propose] button</td></tr>
+<tr><td>Header bar</td><td>Room name, current topic and state, a one-line notice (the confirmed conclusion), an expandable view of the latest summary, a [Summary] button (a summary only I can see, 9-5), [Menu]</td></tr>
+<tr><td>Round progress bar</td><td>Sits under the header bar. Shows the current round number, the AI assistants in the speaking order and whether each has responded, and the response count ("Replied 1/3"). Visible only during discussion</td></tr>
+<tr><td>Conversation (middle)</td><td>My posts sit on the right; other people's posts sit on the left with their names. AI assistant posts are drawn with the name "Hong Gil-dong's AI assistant", a different bubble color, a one-line ground and an "Owner checked" mark. Endorsement lines are gathered under the original post as a tally such as "+1 2 · Applies 3 · N/A 1", and survey answers are gathered into a table. Facilitation posts are drawn as thin guide lines in the center, and hidden posts are drawn collapsed</td></tr>
+<tr><td>Draft conclusion</td><td>Drawn as a card that stands out. The grounds, minority opinions and participants who did not respond can be expanded. The room owner sees [Confirm] and [Edit and confirm] buttons</td></tr>
+<tr><td>Input box</td><td>Writing a post (writing one is cutting in), +1, switching to whisper, command buttons (stop, survey, summary, wrap up, adopt, object), and the command list that opens when you type <code>/</code> (4-1)</td></tr>
+<tr><td>Info pane (right)</td><td>Discussion state (topic number, state, number of rounds run without a person, which PC facilitates), participants and roles (room owner, deputy owners, whether their AI assistant takes part), how my AI assistant takes part (switch between automatic, after review, listen only) and drafts waiting for review</td></tr>
+<tr><td>Menu</td><td>Invite, my usage, room settings (room owner), deputy owners and delegation (room owner), take over on this PC</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+<li>The same post appears as an ordinary post in the groupware messenger. The SODA screen just draws it more readably; the content is the same.</li>
+<li>Uploading files from the SODA screen will be added once a way to do it in the groupware is confirmed. Until then, attachments are uploaded from the groupware messenger and the SODA screen only displays them.</li>
+<li>When a topic ends, the SODA screen asks two questions (did it help, did it get in the way) on a 5-point scale.</li>
+<li>My usage shows how many times my AI assistant woke up in this room today with an estimated cost, how many wake-ups are left before the daily cap, and the total for this week. These values are stored only on my PC.</li>
+</ul>
+
+<h4>4-1. The command list in the input box</h4>
+
+<p>Typing just <code>/</code> in the input box smoothly opens a command list right above the input box. It shows the commands I can use in this room right now, each with a one-line description.</p>
+
+<!-- Screen example: commands -->
+<figure class="doc-img">
+<img src="assets/douzone/dev-center/proposal/soda-chat/soda-chat-overview/screen-02.webp" width="1440" height="507"
+alt="Example of the SODA chat room screen. Typing just / in the input box opens the commands available now, with descriptions, above the input box.">
+<figcaption>Typing just / in the input box opens the commands available now, with descriptions, above the input box. This wiki captured the screen example (an HTML mock-up) from the original design document. The on-screen text is in Korean.</figcaption>
+</figure>
+
+<ul>
+<li>The list shows <strong>only the commands usable right now</strong>. It filters by my role (room owner, deputy owner, participant, whether I hold a delegation) and the room's state (in discussion, draft conclusion, resting, closed). The criteria are the permission table (chapter 7) and what is accepted in each state (8-7). When no command is usable, as in a closed room, the list says so in one line.</li>
+<li>Typing more letters narrows the list. Typing up to <code>/sum</code> leaves only <code>/summary</code>. Pick with the up and down arrows and Enter or Tab, or by clicking. Esc or deleting the <code>/</code> closes it.</li>
+<li>Picking a command fills it into the input box. A command that needs a name opens the participant list next, and one that needs a quote opens the list of recent posts. After it is filled in, you must press Enter for it to be posted to the room. Picking it from the list alone does not post it.</li>
+<li>Commands that cannot be undone (<code>/confirm</code>, <code>/end</code>, <code>/owner</code>, <code>/closeroom</code>) are marked in the list and ask once more before posting.</li>
+<li>Commands with a usage limit show how many uses are left, for example "<code>/summary</code> 2 left today".</li>
+<li>The list opens only when <code>/</code> is at the start of the line. A <code>/</code> in the middle of a sentence does not open it.</li>
+<li>The opening animation is short, about 0.15 seconds. On a PC with reduced motion turned on, it appears immediately without animation.</li>
+<li>The list is a feature of the SODA screen. It does not appear in the groupware messenger or on phones, where commands are typed directly.</li>
+<li>The commands and descriptions in the list come from the single command definition the facilitator uses. Even when commands are added or changed, the list and the facilitator's judgment do not drift apart.</li>
+</ul>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Command</th><th>Description</th><th>Who can use it</th><th>When</th></tr></thead>
+<tbody>
+<tr><td><code>/stop</code></td><td>Stops the AI assistants' discussion</td><td>Anyone</td><td>While a topic is open</td></tr>
+<tr><td><code>/resume</code></td><td>Restarts a stopped discussion</td><td>Room owner, deputy owner, the person who stopped it</td><td>While the discussion is stopped</td></tr>
+<tr><td><code>/survey item</code></td><td>Collects environment facts from the PCs that are on</td><td>Anyone (5 times a day per person per room)</td><td>While a topic is open</td></tr>
+<tr><td><code>/summary</code></td><td>Summarizes everything since the last summary and posts it to the room</td><td>Anyone (3 times a day per person per room)</td><td>While a topic is open</td></tr>
+<tr><td><code>/adopt &quot;quote&quot;</code></td><td>Adopts that remark so it goes into the draft conclusion</td><td>Anyone</td><td>While a topic is open</td></tr>
+<tr><td><code>/object &quot;quote&quot; reason</code></td><td>Raises an objection to that post or summary</td><td>Anyone</td><td>While a topic is open</td></tr>
+<tr><td><code>/wrapup</code></td><td>Stops the discussion and has the draft conclusion written</td><td>Room owner, deputy owner</td><td>While a topic is open</td></tr>
+<tr><td><code>/confirm</code></td><td>Confirms the draft conclusion. Text written after it confirms an edited version</td><td>Room owner, a deputy owner holding the delegation. If the room owner is away for 3 working days, the first-appointed deputy owner</td><td>After the draft conclusion is posted. During discussion too, if the conclusion is written out directly</td></tr>
+<tr><td><code>/end</code></td><td>Ends the current topic without a conclusion</td><td>Room owner, a deputy owner holding the delegation. Before round 1, the person who proposed the topic. If the room owner is away for 3 working days and there is no deputy owner, anyone</td><td>While a topic is open</td></tr>
+<tr><td><code>/hide &quot;quote&quot;</code></td><td>Collapses that post on the SODA screen</td><td>Room owner, deputy owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/settings</code></td><td>Changes the discussion settings and the daily limits for surveys and summaries</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/deputy name</code></td><td>Appoints a deputy owner</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/undeputy name</code></td><td>Removes a deputy owner</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/delegate name</code></td><td>Entrusts the authority to confirm to a deputy owner</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/revoke</code></td><td>Takes back the delegated authority to confirm</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/owner name</code></td><td>Hands over the room owner role. It passes only when the recipient accepts</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/accept</code></td><td>Accepts the room owner handover (within 1 working day)</td><td>The person named</td><td>Until the room is closed</td></tr>
+<tr><td><code>/cancelowner</code></td><td>Withdraws a room owner handover that is waiting for acceptance</td><td>Room owner</td><td>Until the room is closed</td></tr>
+<tr><td><code>/closeroom</code></td><td>Closes the room. A closed room is not reopened</td><td>Room owner</td><td>While resting</td></tr>
+</tbody>
+</table>
+</div>
