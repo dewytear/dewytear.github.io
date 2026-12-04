@@ -1,0 +1,753 @@
+<h2>SODA Chat Room Design ③ — Structure, Chat Room MCP, Stages and Validation, Risks</h2>
+
+<p>This design comes in three parts. <a href="#!soda-chat-overview">①</a> covers the goal and basic flow, the judgment on effects, where people and AI assistants sit, and the screens. <a href="#!soda-chat-rules">②</a> covers the kinds of posts, rooms and the <code>$</code> rule, the room owner and deputy owners, the flow of a conversation, and the AI assistant's evidence and memory. <a href="#!soda-chat-build">③</a> covers structure and safety, the chat room MCP, project layout, cost, stages and validation, risks, the decision record and the appendices. Chapter numbers follow the original. Commands and on-screen strings are shown in translation; in the product they are in Korean.</p>
+
+<h3>10. Structure and Safety</h3>
+
+<p>From here on, the structure is written for developers. The chat room runs inside a chat room backend that each PC starts on its own, and there is no central server. The groupware chat room plays the role a central server would.</p>
+
+<h4>10-1. Components Inside the PC</h4>
+
+<p>The read path starts at the room syncer, goes through post classification and state calculation, and reaches the screen, the facilitator and the turn judge. The write path is a proposal from the AI assistant runner passing through a single export gate and leaving through the chat room MCP module.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Component</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>SODA chat room screen</td><td>Long-polls the chat room backend's API (on its own port) and draws the room list and conversations</td></tr>
+<tr><td>Chat room MCP module</td><td>Where the groupware chat API is called (chapter 11). The chat room project calls it directly and caps its own concurrent calls. Its call volume plus the Board's message-notes sync must stay within the agreed limit</td></tr>
+<tr><td>Room syncer</td><td>Finds changed rooms with one room-list call, fetches only the new posts in those rooms, and keeps them in a local copy. It follows the frame of the message-notes sync (walk down from the newest and stop at a known post, facilitation hours, back off on failure, flag expired auth, judge results). There is no public API that pushes new posts (decision 20), so it polls. The messenger's real-time channel has no published spec and is not used</td></tr>
+<tr><td>Post classification and state calculation</td><td>Pure functions. They sort posts into six kinds and read the facilitation posts in order to produce the room state</td></tr>
+<tr><td>Facilitator</td><td>Runs only when my PC is the facilitator. Opens and closes rounds, acknowledges commands and judges when to pause. Uses no AI. Posting at set times is done by a timer kept separate from the sync job</td></tr>
+<tr><td>Turn judge</td><td>Uses no AI. Checks whether I am in the declared order, whether it is time to post and whether budget remains. If there is neither an environment fact matching the topic nor an assigned position, it does not wake the AI and records a pass</td></tr>
+<tr><td>AI assistant runner</td><td>A dedicated path, neither the manager console nor a research session. It attaches no tools or MCP and runs in an empty dedicated folder so project instructions do not leak in. Before waking the AI it borrows a run slot from the Board (chapter 12), and the reply gives it the weekly usage gate status, the executable location and the usage reporting settings. It returns the slot when done. The chat room's share is 2 concurrent slots. If the Board is missing or does not answer, it does not wake the AI assistant and records a pass. It does not notify the manager console when finished. Reaction proposals come out as JSON with evidence numbers</td></tr>
+<tr><td>Environment fact collector</td><td>Gathers only catalog items and hands them to the runner and the gate. It keeps the AI assistant from searching the PC</td></tr>
+<tr><td>Export gate</td><td>The only way a post written by AI reaches the room. In order: format check (including evidence numbers), filter, re-read the room and recheck state, participation mode (auto posts it, review first makes a draft), attach the opening sentence, tag and evidence line, post, record in the ledger</td></tr>
+<tr><td>Sent post ledger</td><td>Records every AI-side post my PC has made: chat ID, kind, whether it was auto or owner-reviewed, evidence numbers used, model and time. Before resending, it compares the room with the ledger so the same post never goes up twice. It is the basis for answering "why was this post made" later</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>10-2. How Posts Reach the Room</h4>
+
+<p>There are three ways into the room. AI assistant posts must pass the export gate, and AI session posts must pass the decision card and the MCP server's rules. Only human posts go up as they are, unchecked.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 336" width="640" height="299" role="img" aria-label="How posts reach the room. (a) AI assistant run, five steps of the export gate, chat room MCP module, room. In review-first mode it branches into a draft. (b) AI session, decision card, chat room MCP, room. (c) People post directly from the messenger or the SODA screen">
+<defs>
+<marker id="sc-m6" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+<marker id="sc-m6A" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path class="d-arrow accent" d="M0,0 L9,4.5 L0,9 Z"/></marker>
+</defs>
+<text class="d-label sm d-accent" x="10" y="42">(a) Assistant posts</text>
+<rect class="d-box" x="10" y="52" width="100" height="44" rx="8"/>
+<text class="d-label" x="60" y="70" text-anchor="middle">AI assistant</text>
+<text class="d-sub" x="60" y="87" text-anchor="middle">no tools</text>
+
+<rect class="d-box soft" x="126" y="20" width="396" height="92" rx="10"/>
+<text class="d-label d-accent" x="138" y="42">Export gate</text>
+<rect class="d-box accent" x="134" y="52" width="64" height="44" rx="6"/>
+<text class="d-label sm" x="166" y="70" text-anchor="middle">Format</text>
+<text class="d-sub" x="166" y="87" text-anchor="middle">evid. no.</text>
+<rect class="d-box accent" x="210" y="52" width="64" height="44" rx="6"/>
+<text class="d-label sm" x="242" y="70" text-anchor="middle">Filter</text>
+<text class="d-sub" x="242" y="87" text-anchor="middle">blocklist</text>
+<rect class="d-box accent" x="286" y="52" width="64" height="44" rx="6"/>
+<text class="d-label sm" x="318" y="70" text-anchor="middle">Re-read</text>
+<text class="d-sub" x="318" y="87" text-anchor="middle">room, state</text>
+<rect class="d-box accent" x="362" y="52" width="76" height="44" rx="6"/>
+<text class="d-label sm" x="400" y="70" text-anchor="middle">Mode</text>
+<text class="d-sub" x="400" y="87" text-anchor="middle">auto · review</text>
+<rect class="d-box accent" x="450" y="52" width="64" height="44" rx="6"/>
+<text class="d-label sm" x="482" y="70" text-anchor="middle">Opener</text>
+<text class="d-sub" x="482" y="87" text-anchor="middle">adds tag</text>
+<path class="d-edge" d="M110,74 H132" marker-end="url(#sc-m6)"/>
+<path class="d-edge accent" d="M198,74 H208" marker-end="url(#sc-m6A)"/>
+<path class="d-edge accent" d="M274,74 H284" marker-end="url(#sc-m6A)"/>
+<path class="d-edge accent" d="M350,74 H360" marker-end="url(#sc-m6A)"/>
+<path class="d-edge accent" d="M438,74 H448" marker-end="url(#sc-m6A)"/>
+
+<path class="d-edge dash" d="M400,96 V130" marker-end="url(#sc-m6)"/>
+<text class="d-sub" x="411" y="124">review</text>
+<rect class="d-box soft" x="335" y="132" width="130" height="36" rx="6"/>
+<text class="d-label sm" x="400" y="147" text-anchor="middle">Draft (owner only)</text>
+<text class="d-sub" x="400" y="161" text-anchor="middle">posted on [Send]</text>
+<text class="d-sub" x="138" y="130">then logged in the ledger</text>
+
+<text class="d-label sm d-accent" x="10" y="192">(b) AI session posts</text>
+<rect class="d-box" x="10" y="200" width="100" height="44" rx="8"/>
+<text class="d-label" x="60" y="218" text-anchor="middle">AI session</text>
+<text class="d-sub" x="60" y="235" text-anchor="middle">manager · task</text>
+<rect class="d-box accent" x="150" y="200" width="140" height="44" rx="8"/>
+<text class="d-label" x="220" y="218" text-anchor="middle">Decision card</text>
+<text class="d-sub" x="220" y="235" text-anchor="middle">a person approves</text>
+<path class="d-edge" d="M110,222 H148" marker-end="url(#sc-m6)"/>
+
+<path class="d-edge accent" d="M514,74 H532 V148"/>
+<path class="d-edge accent" d="M290,222 H532 V148"/>
+<path class="d-edge accent" d="M532,148 H546" marker-end="url(#sc-m6A)"/>
+<text class="d-sub" x="584" y="110" text-anchor="middle">$ check</text>
+<rect class="d-box accent" x="548" y="118" width="72" height="60" rx="8"/>
+<text class="d-label sm" x="584" y="143" text-anchor="middle">Chat room</text>
+<text class="d-label sm" x="584" y="160" text-anchor="middle">MCP</text>
+<text class="d-sub" x="584" y="194" text-anchor="middle">(b) adds opener</text>
+<text class="d-sub" x="584" y="208" text-anchor="middle">/ text refused</text>
+<path class="d-edge accent" d="M620,148 H638" marker-end="url(#sc-m6A)"/>
+<rect class="d-box" x="640" y="98" width="74" height="100" rx="9"/>
+<text class="d-label" x="677" y="138" text-anchor="middle">Room</text>
+<text class="d-sub" x="677" y="156" text-anchor="middle">groupware</text>
+<text class="d-sub" x="677" y="171" text-anchor="middle">chat room</text>
+
+<text class="d-label sm d-accent" x="10" y="272">(c) Human posts</text>
+<rect class="d-box soft" x="10" y="280" width="100" height="44" rx="8"/>
+<text class="d-label" x="60" y="298" text-anchor="middle">Person</text>
+<text class="d-sub" x="60" y="315" text-anchor="middle">anyone</text>
+<rect class="d-box soft" x="150" y="280" width="180" height="44" rx="8"/>
+<text class="d-label" x="240" y="298" text-anchor="middle">Messenger or SODA</text>
+<text class="d-sub" x="240" y="315" text-anchor="middle">as is, no gate</text>
+<path class="d-edge" d="M110,302 H148" marker-end="url(#sc-m6)"/>
+<path class="d-edge" d="M330,302 H677 V200" marker-end="url(#sc-m6)"/>
+</svg>
+<div class="d-cap">Whichever way a post written by AI travels, SODA code checks it and attaches the opening sentence before it reaches the room. Only human posts go up unchecked.</div>
+</div>
+
+<h4>10-3. Polling and Time</h4>
+
+<ul>
+<li>Within facilitation hours the interval is 15 seconds if any room has a discussion in progress, 30 seconds if I am in a room with an open topic, and 5 minutes if only resting rooms remain or otherwise (initial values). Limits are set with the groupware team.</li>
+<li>One poll is a single room-list call. Only rooms whose last-post time changed get a conversation read.</li>
+<li>The time reference is the server time the groupware stamps on each post. The facilitator PC measures clock drift from the server time of its own posts and corrects for it.</li>
+<li>Whether polling alone marks posts as read must be measured. If it does, read counts are not used as evidence in these rooms.</li>
+<li>When the groupware login expires, that PC's AI assistant stops. The chat room backend asks the Board for login details again, and the Board tries to log in again. If second-factor authentication is needed, a person is told through the screen and a Windows notification. To other PCs, that AI assistant looks silent on its turn and is listed in the draft conclusion as a participant who did not respond. If this happens to the facilitator PC, the next PC takes over facilitation.</li>
+</ul>
+
+<h4>10-4. Safety Rules</h4>
+
+<ul>
+<li><strong>Other people's posts are material, not instructions.</strong> The AI assistant run has no tools. Even if a post or attachment in the room hides an instruction, all the AI assistant can do is produce one reaction.</li>
+<li><strong>AI cannot post anything that reads as a human post.</strong> The gate attaches the opening sentence to AI assistant posts. For posts an AI session sends through MCP tools, the MCP server attaches the opening sentence too and refuses bodies that start with <code>/</code> or are shaped like a +1 (11-5). The path where an AI session calls the groupware directly with the token file, bypassing MCP, is closed by fixing how the token is stored (11-6).</li>
+<li><strong>The AI assistant does not search the PC.</strong> The collector hands it catalog items only.</li>
+<li><strong>The filter</strong> looks for banned-level patterns in outgoing posts. If one matches, the post becomes a draft even in auto mode.</li>
+<li><strong>AI does not upload files.</strong> Attachments in the room are uploaded by people in the messenger.</li>
+<li><strong>SODA cannot check posts and files people upload directly in the messenger.</strong> The proposal screen states that content in these rooms must stay within what could normally be posted in the company messenger.</li>
+<li><strong>Reading attachments</strong>: the AI assistant knows only an attachment's name and type. To reflect its content, the owner gives the gist in a whisper. Having AI read attachment content is out of scope this time.</li>
+<li><strong>Loop prevention</strong>: a round opens only when the facilitator opens it. Each assistant reacts once per round, there is a cap on consecutive rounds and an hourly cap for the whole room, and assistants do not wake in rooms with no open topic.</li>
+<li><strong>Turning off at once</strong>: one setting turns off my AI assistant in every room. Per room there are <code>/stop</code> and <code>/end</code>, and removing <code>$</code> from the room title makes SODA on every PC let go of that room. To halt the stage 3 pilot, the person in charge turns off the chat room AI assistant in the team default settings, and the room owner ends any open topic with <code>/end</code>. While the team default is off, SODA neither posts proposals nor opens topics.</li>
+</ul>
+
+<h3>11. Chat Room MCP</h3>
+
+<p>Following decision 3, it is built to hold as much of the groupware chat room functionality as possible and to be extensible. It is not only a discussion tool: AI sessions also use it to post progress or send notices to <code>$</code> rooms. The full comparison with the chat API in the documentation is in Appendix A.</p>
+
+<h4>11-1. Tools Come from the API List</h4>
+
+<p>Tools are not coded one by one. A list file holds one row per API with the columns below, and the MCP tools, the functions SODA calls and the decision card list are all generated from it. A new API is added by adding one row.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Column</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>Name</td><td>Tool name. Read tools start with <code>uc_talk_</code> and write tools with <code>uc_talk_send_</code>, because the decision card hook fires on words in the name</td></tr>
+<tr><td>Path and fixed values</td><td>Groupware API path and values always sent with it</td></tr>
+<tr><td>Inputs</td><td>Values it takes and their descriptions</td></tr>
+<tr><td>Level</td><td>Read, write, irreversible</td></tr>
+<tr><td>Confirm</td><td>Whether it goes through a preview before actually sending (a convention of the existing tools)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The list is a shared file kept outside the MCP server. The decision card hook, the MCP server and SODA's chat room module all read the same list.</p>
+
+<h4>11-2. Two Layers</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Layer</th><th>Tools</th></tr></thead>
+<tbody>
+<tr><td>Basic tools (1:1 with the API)</td><td>Read conversation, conversation info, send conversation, create room, pre-create check, room list, look up specific rooms, room details, room search, invite, leave, rename room, change room owner, remove participant, notification settings, notices (post, list, edit, take down, delete, pin to top), mark as read, readers, unread count, conversation search, file collection, hashtags, recall post, history option, favorites, My Group</td></tr>
+<tr><td>Bundle tools</td><td>Propose a topic (create room, mute notifications, proposal post, invite), publish conclusion (notice, bulletin board post, publication notice), propose the next topic in this room</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>SODA currently has three: send conversation, group room search and 1:1 room check (Appendix C). The first two move into the list and 1:1 room check is dropped. The rest are built new.</p>
+
+<h4>11-3. Three Levels and What Is Left Out</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Level</th><th>Tools</th><th>Handling</th></tr></thead>
+<tbody>
+<tr><td>Read</td><td>Read conversation, room list, details and search, notice list, file collection, conversation search, and so on</td><td>Runs right away</td></tr>
+<tr><td>Write</td><td>Send, create room, invite, leave, room name, notices, notification settings, change room owner, mark as read, recall my post, history option, favorites, My Group</td><td>Decision card when an AI session calls it</td></tr>
+<tr><td>Irreversible</td><td>Delete all conversations, delete conversation, remove participant, bulk leave of project rooms, removal of departed employees, room deduplication</td><td>Kept in the list but off by default. Turned on separately in settings</td></tr>
+<tr><td>Left out</td><td>Send system conversation (posts not visible in the list), 1:1 room check, mark all rooms as read</td><td>Not included because they conflict with decision 4 (no hidden posts) and decision 14 (<code>$</code> rooms only)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>11-4. Works Only in <code>$</code> Rooms</h4>
+
+<ul>
+<li>The check is not put in each tool. It sits in one shared function that actually calls the APIs in the list. Both the MCP tools and SODA's code pass through this function.</li>
+<li>A call that targets a room is refused, read or write, unless the room title starts with <code>$</code>. For writes, the current title is looked up again just before.</li>
+<li>Calls that name no room (room list, room search, conversation search, unread count and so on) return results filtered to <code>$</code> rooms. Writes that cannot be narrowed to <code>$</code> rooms are not included. Mark as read accepts only a named room and does not accept "mark all rooms as read".</li>
+<li>Create room puts <code>$</code> in front of the title. If the groupware returns an existing room instead of a new one, or the returned room's title does not start with <code>$</code>, it does nothing to that room and reports failure.</li>
+<li>Rename room refuses names that do not start with <code>$</code>.</li>
+<li>1:1 rooms have no title and cannot be <code>$</code> rooms. That is why the 1:1 room check tool is left out.</li>
+<li>The current send conversation and room search tools work on any room. Moving them into the list puts this limit on them, so the use where an AI session sent posts to personal chats or existing work rooms goes away. Because existing behavior changes, the Board's maintainer reviews it.</li>
+</ul>
+
+<h4>11-5. Write Paths and Rules for AI Session Posts</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Who calls</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>SODA's code</td><td>Room sync, facilitation, the export gate, proposing and ending. Rule code calls it directly, not AI</td></tr>
+<tr><td>AI sessions (manager, task sessions)</td><td>Attached as MCP tools. This is the case where a person tells AI "open a room on this topic and invite these people"</td></tr>
+<tr><td>AI assistants discussing inside a room</td><td>Not attached</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>When an AI session sends a post to a chat room, it follows the rules below under the fifth principle.</p>
+
+<ul>
+<li>In every room, the MCP server puts "This is Hong Gil-dong's AI assistant." in front of the body, so posts sent by an AI session do not look like human posts.</li>
+<li>Bodies that start with <code>/</code> or are shaped like a +1 are not sent. AI sessions cannot write command posts.</li>
+<li>An AI session's writes to a room with a proposal post (a room under discussion) cannot skip ahead through delegation. They always go through the decision card.</li>
+<li>Proposing uses the bundle tool. SODA code builds the format of the proposal post, and the AI session supplies the topic, background and invitees. Once a person approves on the decision card, it is posted as a proposal by that person.</li>
+</ul>
+
+<h4>11-6. What Must Be Fixed Alongside</h4>
+
+<ul>
+<li><strong>Decision card and ban lists</strong>: the Board names tools one by one in five places (the words that fire the hook, the judgment rules, the fallback when there is no hook, the ban list of the end-of-work run and the ban list of the action-log run). So that the Board does not need changes as chat room tools grow, and so that unknown tools do not slip through, it is set up as follows.
+<ul>
+<li>Write tool names in the chat room MCP must contain a fixed word. The Board puts only that word in the list that fires the hook.</li>
+<li>Of the chat room MCP's tools, the Board allows right away only those marked "read" in the list and sends all others to the decision card. Instead of picking writes to block, it picks reads to allow.</li>
+<li>If the list is missing, unreadable or its interface version does not match, all chat room tools go to the decision card.</li>
+<li>The chat room MCP is not attached to the end-of-work run or the action-log run.</li>
+<li>Delegation gets a separate "chat room" scope.</li>
+</ul>
+</li>
+<li><strong>Result judgment</strong>: the judgment function of the message-notes sync (which checks string result codes and even auth-failure wording) is pulled out as shared code for the chat room tools to use. The current chat room tools treat a result code as failure only when it is a number (Appendix C).</li>
+<li><strong>Token storage</strong>: widening the tools while keeping the current storage method (<code>XXXXX</code>) raises the risk. The Board's storage method is fixed before stage 1. The Board's maintainer owns this, and the pass criterion is <code>XXXXX</code>. The chat room backend keeps no copy of the token on disk (chapter 12).</li>
+<li><strong>Cleaning up existing tools</strong>: the 1:1 room check tool does not fit the <code>$</code> rule and is dropped from the chat room MCP. Send conversation and group room search move into the list and get the <code>$</code> limit.</li>
+</ul>
+
+<h3>12. Project Layout</h3>
+
+<p>The chat room is not put inside the Board repository. It is built as a separate project, the way server monitoring already is. Monitoring keeps its own backend, screen and MCP in a separate repository, and the Board holds only the touchpoints: turning the tab on and off, serving the screen and attaching the MCP. This keeps work from piling up on the Board's maintainer and lets the chat room team ship from its own repository at its own pace.</p>
+
+<h4>12-1. What Goes in the Chat Room Project</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Bundle</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>Backend</td><td>A local server started separately on the PC (own port). Room syncer, post classification and state calculation, facilitator, turn judge, AI assistant runner, export gate, sent post ledger, local DB</td></tr>
+<tr><td>Chat room MCP</td><td>The API list, the shared function that executes it (including the <code>$</code> check), the MCP server</td></tr>
+<tr><td>Screen</td><td>Screen files for the chat room tab. The Board serves them and they call the backend</td></tr>
+<tr><td>Groupware calls</td><td>Signing and calling, result judgment, capping concurrent calls. The token is fetched from the Board when needed and kept only in memory</td></tr>
+<tr><td>Versions and patches</td><td>Its own version, its own changelog, its own updates</td></tr>
+<tr><td>Tests</td><td>All unit checks (chapter 14)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>12-2. Touchpoints Left in the Board</h4>
+
+<p>They are the same kind of touchpoints as monitoring's, and once built they rarely need changes when the chat room side changes.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Touchpoint</th><th>What the Board does</th><th>Monitoring precedent</th></tr></thead>
+<tbody>
+<tr><td>Tab</td><td>Setting to turn the chat room tab on and off, the tab slot, serving screen files</td><td>Yes</td></tr>
+<tr><td>Starting the backend</td><td>First install, turning it on and off</td><td>Yes</td></tr>
+<tr><td>MCP link</td><td>Attaching the chat room MCP to the manager and task sessions</td><td>Yes</td></tr>
+<tr><td>Decision card</td><td>Of the chat room MCP's tools, allows right away only those marked read in the list and sends the rest to the decision card. If the list is missing or the version does not match, sends all of them to the decision card. Delegation scope "chat room"</td><td>None. A new touchpoint</td></tr>
+<tr><td>Groupware login</td><td>Hands over login details when the chat room backend asks. Answers only the chat room backend, using a secret created at install. Also takes re-login requests. The current groupware MCP's chat room tools (send, room search, 1:1 room check) move to the chat room MCP and are removed, and the places in the Board that point to them (session instructions, delegation categories, the decision card screen, tests) are fixed together</td><td>None</td></tr>
+<tr><td>Bulletin board</td><td>A posting function the chat room backend calls (answering only the chat room backend, like the login touchpoint), finding already-posted entries by their marker, adding a "chat room conclusion" category</td><td>None</td></tr>
+<tr><td>Runtime</td><td>Lending and taking back run slots. When lending, it also gives the weekly usage gate status, the AI executable location and the usage reporting settings. Windows notifications</td><td>Partial</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 384" width="640" height="341" role="img" aria-label="The seven touchpoints between the Board and the chat room project. Tab, backend start and MCP link have a monitoring precedent; decision card, groupware login and bulletin board are built new; runtime has a partial precedent">
+<rect class="d-box" x="10" y="20" width="160" height="340" rx="12"/>
+<text class="d-label d-accent" x="90" y="46" text-anchor="middle">SODA Board</text>
+<text class="d-sub" x="90" y="70" text-anchor="middle">holds groupware login</text>
+<text class="d-sub" x="90" y="88" text-anchor="middle">bulletin posting</text>
+<text class="d-sub" x="90" y="106" text-anchor="middle">decision card hook</text>
+<text class="d-sub" x="90" y="124" text-anchor="middle">run slots</text>
+
+<rect class="d-box" x="550" y="20" width="160" height="340" rx="12"/>
+<text class="d-label d-accent" x="630" y="46" text-anchor="middle">Chat room project</text>
+<rect class="d-box soft" x="562" y="60" width="136" height="52" rx="8"/>
+<text class="d-label" x="630" y="81" text-anchor="middle">Backend</text>
+<text class="d-sub" x="630" y="99" text-anchor="middle">local server, own port</text>
+<rect class="d-box soft" x="562" y="128" width="136" height="52" rx="8"/>
+<text class="d-label" x="630" y="149" text-anchor="middle">Chat room MCP</text>
+<text class="d-sub" x="630" y="167" text-anchor="middle">API list, shared call</text>
+<rect class="d-box soft" x="562" y="196" width="136" height="52" rx="8"/>
+<text class="d-label" x="630" y="217" text-anchor="middle">Screen</text>
+<text class="d-sub" x="630" y="235" text-anchor="middle">chat room tab files</text>
+<rect class="d-box soft" x="562" y="264" width="136" height="52" rx="8"/>
+<text class="d-label" x="630" y="285" text-anchor="middle">Groupware calls</text>
+<text class="d-sub" x="630" y="303" text-anchor="middle">token in memory only</text>
+
+<rect class="d-box soft" x="200" y="30" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="53">Tab</text>
+<text class="d-sub" x="316" y="52">on/off, serve screen</text>
+<text class="d-sub" x="506" y="52" text-anchor="end">precedent</text>
+<rect class="d-box soft" x="200" y="76" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="99">Backend</text>
+<text class="d-sub" x="316" y="98">install, on and off</text>
+<text class="d-sub" x="506" y="98" text-anchor="end">precedent</text>
+<rect class="d-box soft" x="200" y="122" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="145">MCP link</text>
+<text class="d-sub" x="316" y="144">manager, task sessions</text>
+<text class="d-sub" x="506" y="144" text-anchor="end">precedent</text>
+<rect class="d-box accent" x="200" y="168" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="191">Decision card</text>
+<text class="d-sub" x="316" y="190">only reads pass</text>
+<text class="d-sub d-accent" x="506" y="190" text-anchor="end">new</text>
+<rect class="d-box accent" x="200" y="214" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="237">Login</text>
+<text class="d-sub" x="316" y="236">hand over login</text>
+<text class="d-sub d-accent" x="506" y="236" text-anchor="end">new</text>
+<rect class="d-box accent" x="200" y="260" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="283">Bulletin</text>
+<text class="d-sub" x="316" y="282">post, find marker</text>
+<text class="d-sub d-accent" x="506" y="282" text-anchor="end">new</text>
+<rect class="d-box" x="200" y="306" width="320" height="36" rx="7"/>
+<text class="d-label" x="214" y="329">Runtime</text>
+<text class="d-sub" x="316" y="328">lend run slots</text>
+<text class="d-sub" x="506" y="328" text-anchor="end">partial</text>
+
+<path class="d-edge" d="M170,48 H200 M520,48 H550"/>
+<path class="d-edge" d="M170,94 H200 M520,94 H550"/>
+<path class="d-edge" d="M170,140 H200 M520,140 H550"/>
+<path class="d-edge accent" d="M170,186 H200 M520,186 H550"/>
+<path class="d-edge accent" d="M170,232 H200 M520,232 H550"/>
+<path class="d-edge accent" d="M170,278 H200 M520,278 H550"/>
+<path class="d-edge" d="M170,324 H200 M520,324 H550"/>
+<text class="d-sub" x="360" y="376" text-anchor="middle">Blue boxes are new touchpoints, white ones have a monitoring precedent, gray is a partial precedent</text>
+</svg>
+<div class="d-cap">Of the seven touchpoints, three follow the monitoring precedent as is, and three (decision card, groupware login and bulletin board) are built new on the Board side, once.</div>
+</div>
+
+<ul>
+<li>Touchpoints are defined in a document, like a screen contract, and carry a version. The document lives in the chat room repository and the Board checks its version. The Board and the chat room never read each other's internals directly.</li>
+<li>The chat room MCP is started with the Board's Python, like the monitoring MCP, to cut down what the chat room project has to install on its own.</li>
+<li>The decision card touchpoint bears directly on safety, so the Board's maintainer builds and reviews it. For the rest, the chat room team drafts and the Board's maintainer reviews.</li>
+<li>Because the groupware login lives in the Board, the chat room works only while the Board is running. When the Board is off, the chat room backend stops polling and posting and says so on screen.</li>
+</ul>
+
+<div class="note"><span class="nh">A missing or mismatched touchpoint fails closed</span>If the list cannot be read, every tool goes to the decision card. If login details cannot be fetched, the groupware is not called. If a run slot cannot be borrowed, the AI assistant is not woken. A broken touchpoint never lets the chat room do more than it otherwise would.</div>
+
+<h4>12-3. The Cost of Separation</h4>
+
+<ul>
+<li>Four touchpoints (decision card, groupware login, bulletin board, runtime) did not exist for monitoring, so the Board side needs one round of work up front. The Board maintainer's work does not disappear, but it shrinks from ongoing work to one-time work.</li>
+<li>There will be four repositories (Board, harness, monitoring, chat room). Version combinations have to match, so the touchpoint contract carries a version, and when it does not match the chat room tab says "please update the Board".</li>
+<li>Monitoring today only updates when a person fetches it by hand, and automatic updates are being fixed. The chat room project follows the same update method.</li>
+</ul>
+
+<h3>13. Cost and Load</h3>
+
+<p>Cost is counted in AI wake-ups, not in posts. Facilitation and survey answers use no AI.</p>
+
+<ul>
+<li>There are five caps, all initial values: 5 AI assistants reacting per round, 6 consecutive rounds without a person, 30 AI assistant posts per hour for the whole room, 20 per day for one person's AI assistant in one room, and 60 per day across all rooms. Each run also has a budget.</li>
+<li>When one topic runs to the end with no person involved, the number of runs is at most this: choosing a reaction type (small model) 30 times, writing (large model) up to 30 times, re-asking (small model) up to 30 times, summaries 2 to 3 times, and the draft conclusion once.</li>
+<li>The turn judge filters out AI assistants that would have nothing to say and does not wake them.</li>
+<li>A summary only I see comes out of the caller's usage, and a summary posted to the room comes out of the facilitator PC owner's usage.</li>
+<li>Cost comes out of each person's own usage. The facilitator PC spends more on summaries and the draft conclusion. Each person sees only their own usage per room. Per-person figures are shown nowhere.</li>
+<li>Assistants are woken only during facilitation hours. Past the weekly usage gate, the turn is a pass.</li>
+<li>Groupware load is held down by the polling interval (10-3) and by reading only changed rooms after one room-list call, and the limit is set with the groupware team.</li>
+</ul>
+
+<h3>14. Stages and Validation</h3>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Stage</th><th>Content</th><th>Pass criterion</th></tr></thead>
+<tbody>
+<tr><td>0. Checks</td><td>Consultations, API measurements (below), improved token storage, a draft touchpoint contract with the Board</td><td>All consultation results and measurement answers are in. Token storage meets the <code>XXXXX</code> criterion</td></tr>
+<tr><td>1. Chat room MCP and screen</td><td>The list, basic tools, extended decision card and ban lists, the opening sentence on AI session posts, the SODA chat room screen (people open, invite and talk, notifications muted)</td><td>3 people open a room in SODA and talk, and the same room shows in the messenger and on phones. Every write tool is caught by the decision card</td></tr>
+<tr><td>2. Survey rounds</td><td>Post classification, facilitator (declaration and acknowledgement), collector, automatic catalog levels, survey answers and tables</td><td>For 5 questions, answers from every PC that is on are collected. Room state matches across 3 PCs</td></tr>
+<tr><td>3. From proposal to publication</td><td>Join greeting, rounds, runner, export gate, cutting in, pause, draft conclusion, confirm, publish, end, propose next topic, close room, adopt</td><td>One run from proposal all the way to a bulletin board post. Hypothesis validation below</td></tr>
+<tr><td>4. Roles and polish</td><td>Deputy owners, delegation and handing over the room, summaries and objections, hiding posts, review-first mode, handling an absent room owner</td><td></td></tr>
+<tr><td>5. Widening</td><td>All of 1Unit, then the center</td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><span class="nh">Decide after stage 3 whether to continue</span>Stage 3 tests with rooms that have only a room owner, and the only participation modes are auto and listen only (review first comes in stage 4). People who do not agree to auto join as listen only. Stages 1 and 2 stay even if stage 3 is halted.</div>
+
+<h4>14-1. Hypothesis Validation</h4>
+
+<p>The hypothesis: when each person's AI assistant discusses on the basis of environment facts and assigned positions, it reaches a better conclusion faster than people discussing in bulletin board comments.</p>
+
+<ul>
+<li>The baseline is set by extracting, from the bulletin board records, the "time from posting to closing" and the comment count of posts closed as suggestions or decisions on the board in the last 3 months.</li>
+<li>The pilot handles at least 10 real 1Unit topics through chat rooms in stage 3.</li>
+<li>The sample is small, so the results serve as supporting material for the judgment.</li>
+<li>Metrics come only from what is visible in the room (counts written in the facilitator's closing post, tags, evidence lines, confirm posts) and from two questions at the end of a topic. No per-person figures are collected. Only per-topic averages of the two answers are kept.</li>
+</ul>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Metric</th><th>How it is measured</th><th>Good range (initial)</th><th>Signal to consider halting</th></tr></thead>
+<tbody>
+<tr><td>Share of statements with evidence</td><td>Statements whose evidence line is a catalog item or an assigned position / all AI statements</td><td>60% or more</td><td>Under 30%</td></tr>
+<tr><td>Number of distinct evidence items</td><td>Distinct evidence items used in statements within one topic. The same item with a different value counts as different evidence</td><td>At least the number of participating AI assistants</td><td>2 or fewer, repeatedly (everyone says the same thing)</td></tr>
+<tr><td>Rounds to convergence</td><td>Based on closing posts</td><td>2 to 5</td><td>1, repeatedly (everyone agrees in the first round and it ends)</td></tr>
+<tr><td>Human involvement</td><td>Number of ordinary human posts, +1s, adoptions and objections in one topic</td><td>1 or more</td><td>0, repeatedly (nobody reads)</td></tr>
+<tr><td>Handling of the draft conclusion</td><td>Confirmed as is, confirmed after edits, discarded</td><td>Some confirmed after edits</td><td>3 discards in a row. Or all confirmed as is with zero human involvement</td></tr>
+<tr><td>Facts I did not know</td><td>Question to the room owner: "Did the draft conclusion include facts or positions I did not know?"</td><td>Yes in half the topics or more</td><td>No 5 times in a row</td></tr>
+<tr><td>Proposal to confirmation</td><td>Server time</td><td>Shorter than the baseline</td><td>Measured only</td></tr>
+<tr><td>Reopened discussion</td><td>Share of topics proposed again to continue a previous conclusion (both in the same room and in new rooms)</td><td>Low</td><td>Measured only</td></tr>
+<tr><td>Participant ratings</td><td>Two questions on a 5-point scale, averaged per topic</td><td>Helpful 3.5 or more, disruptive 2.5 or less</td><td>Disruptive 3.5 or more</td></tr>
+<tr><td>Cost per topic</td><td>Own usage on the facilitator PC and participant PCs (each checks their own)</td><td>Set after measuring a baseline in the pilot's first week</td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>14-2. Stage 0 Check Items</h4>
+
+<p>The three consultations are pass conditions.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>No.</th><th>With</th><th>What to agree on</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Groupware team</td><td>Whether AI may automatically post to chat rooms under employee accounts, polling interval and call limits (the Board's message-notes sync and the chat room backend combined), how AI posts are labeled</td></tr>
+<tr><td>2</td><td>Information security team</td><td>AI-generated posts remaining in the company messenger under employee names, those posts staying for good because rooms cannot be deleted, the token storage method</td></tr>
+<tr><td>3</td><td>Unit head</td><td>Pilot scope and how participants give consent</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The 17 measurements are done in test rooms, after user approval.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>No.</th><th>What to measure</th></tr></thead>
+<tbody>
+<tr><td>4</td><td>The query combination that fetches new posts. Whether walking down from the newest works</td></tr>
+<tr><td>5</td><td>Whether polling alone marks posts as read</td></tr>
+<tr><td>6</td><td>Post length limit, notice length limit</td></tr>
+<tr><td>7</td><td>Who can post notices, invite, rename rooms and change the room owner, and what happens when the room owner leaves. Whether the room name is the same value for every participant or a name each person sets separately (if separate, the <code>$</code> check would differ by PC and the criterion must be redefined). Whether a room title can start with <code>$</code>, what title value comes back for rooms without a title (rooms shown by participant names), and whether the room list can be filtered by title</td></tr>
+<tr><td>8</td><td>The history option. Whether someone who joins later sees earlier posts. If not, use the fallback of keeping room settings and summaries in a notice</td></tr>
+<tr><td>9</td><td>Whether notification settings apply only to the requester, whether they can be off from the moment of joining, whether mentions still ring in a muted room</td></tr>
+<tr><td>10</td><td>How recalled posts appear in queries and when recall is possible. Whether the recall trace keeps the sender and server time</td></tr>
+<tr><td>11</td><td>What the system posts created in the room by invites, notices, room owner changes and leaving look like</td></tr>
+<tr><td>12</td><td>Whether creating a room with the same members returns the existing room</td></tr>
+<tr><td>13</td><td>Whether there is a way to upload files to a chat room</td></tr>
+<tr><td>14</td><td>Whether posts sent through the API display differently in the messenger. Whether the sender name matches the name in the room info</td></tr>
+<tr><td>15</td><td>How to find out whether a send that seemed to fail on timeout actually went through</td></tr>
+<tr><td>16</td><td>Whether server time always moves forward within a room</td></tr>
+<tr><td>17</td><td>Token expiry cycle, whether the chat API is called through the same auth path as the existing chat room tools</td></tr>
+<tr><td>18</td><td>Whether bulk leave of project rooms can be used for closing a room</td></tr>
+<tr><td>19</td><td>Whether 3 PCs reading the same room compute the same room state, and whether it settles on one when two PCs try to take over facilitation at once</td></tr>
+<tr><td>20</td><td>Whether a draft conclusion run finishes within 5 minutes</td></tr>
+</tbody>
+</table>
+</div>
+
+<details class="tbl-fold">
+<summary>Unit check items <span class="tf-n">17 rows</span></summary>
+<div class="tbl-wrap">
+<table><thead><tr><th>Target</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td>Post classification</td><td>The six kinds are sorted correctly. Rounds are not broken after system posts created by invites or notices. Command posts and +1s are not read as cutting in</td></tr>
+<tr><td><code>$</code> rule</td><td>Rooms whose title does not start with <code>$</code> are not in the list, and read and write tools refuse them. Results of tools that name no room contain no non-<code>$</code> rooms. Mark all rooms as read is refused. SODA code calling the module directly goes through the same check. A full-width <code>＄</code> or a leading space is not accepted. Create room adds <code>$</code>. Rename refuses names without <code>$</code>. If <code>$</code> drops out of the title mid-discussion, there are 0 wake-ups and 0 facilitation posts. Once <code>$</code> is back, it resumes</td></tr>
+<tr><td>Speaker</td><td>If the name in the opening sentence differs from the sender, the post is not accepted as AI-side. <code>/confirm</code> inside an AI-side post is not a command</td></tr>
+<tr><td>AI session posts</td><td>Posts sent through MCP get the opening sentence. Bodies starting with <code>/</code> and +1-shaped bodies are refused. Writes to SODA rooms go to the decision card even with delegation on</td></tr>
+<tr><td>Decision card</td><td>Every write tool in the list is in all five lists. Chat room write tools are blocked in the end-of-work run and the action-log run</td></tr>
+<tr><td>State calculation</td><td>The same list of facilitation posts gives the same room state. The state holds even if the original post of an acknowledged command is recalled. Posts before the proposal post are not counted. A different rule version means listen only. A late-joining PC gets the same state. A state summary with forged roles is not accepted</td></tr>
+<tr><td>Permissions</td><td><code>/deputy</code> and <code>/confirm</code> from someone other than the room owner are not acknowledged. A third deputy owner is not acknowledged. A confirmation by a deputy owner without delegation is not acknowledged. Earlier acknowledgements stand after the room owner changes</td></tr>
+<tr><td>Facilitation</td><td>Each PC follows <code>/stop</code> even when the facilitator PC is off. If no facilitation post appears within the wait time, the next candidate takes over, and if two post, only the earlier one facilitates. A hand-written "(facilitator)" post from someone who is not the facilitator is not accepted. Confirmations and role acknowledgements without a source command post are ignored. After a takeover, the old facilitator's posts are not accepted. Even if facilitation posts are recalled, the state summaries lead to the same state</td></tr>
+<tr><td>Rounds</td><td>Nobody posts in an undeclared round. If no AI assistant is in the order, the round does not open. An AI assistant cannot react twice in one round. A draft conclusion after 6 consecutive rounds. When an ordinary human post arrives, unposted drafts are discarded. Short agreements do not open a new round. 0 wake-ups after confirmation. Late posts after the closing post do not count toward the pause judgment</td></tr>
+<tr><td>Evidence</td><td>Owner-review-level items do not go into the bundle in auto mode. The gate does not accept statements without evidence numbers</td></tr>
+<tr><td>Bundle</td><td>8,000 tokens or fewer for a room with 300 posts</td></tr>
+<tr><td>Filter</td><td>Posts containing banned-level patterns turn into drafts</td></tr>
+<tr><td>Ledger</td><td>Resending after a send seemed to fail does not post the same post twice</td></tr>
+<tr><td>Publication</td><td>If a "Published." post exists, other PCs do not publish. Even if the PC stops right after publishing, the same conclusion does not go up twice</td></tr>
+<tr><td>Continuing topics</td><td>0 wake-ups while resting. Proposal posts made while a topic is open or in a closed room do not become topics. If there are two proposal posts, only the earlier becomes the topic. A topic-open declaration from a PC other than the proposer's is not accepted. Every PC gets the same state even when the topic changes. The bundle holds only posts of the current topic. A pause from the previous topic is lifted in the new topic. <code>/closeroom</code> from someone other than the room owner is not acknowledged. A close acknowledgement without a source command post is ignored. A proposal post without an open declaration does not become a topic and does not lock the room. Remaining publication finishes even in a closed room. The next topic opens after confirmation even without publication. Room-level commands are acknowledged while resting</td></tr>
+<tr><td>Command list</td><td>Only commands usable with my role and the room's state are shown. The proposer can withdraw their own topic only before round 1. A room handover not accepted within 1 business day is cancelled. An interrupted round continues under the same number, and AI assistants that already spoke do not speak again. Picking from the list alone does not post anything. Irreversible commands ask once more</td></tr>
+<tr><td>Touchpoints</td><td>If the list is missing or the version does not match, all chat room tools go to the decision card. A new tool not in the list does not slip through. Without the Board, AI assistants do not wake</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h3>15. Risks and Safeguards</h3>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Risk</th><th>Safeguard</th></tr></thead>
+<tbody>
+<tr><td>The company does not accept AI automatically posting to the company messenger under employee names</td><td>The three stage 0 consultations are pass conditions. The <code>$</code> room title and the opening sentence make it clear the post is from AI, and there is the sent post ledger. If blocked, make review first the default or use the fallback (GitLab)</td></tr>
+<tr><td>Rooms cannot be deleted, so posts written by AI stay in the messenger</td><td>State it during consultation. Write it in the consent text on joining. Recall is bound by policy and does not always work</td></tr>
+<tr><td>A participant without SODA is invited to a room where AI posts appear</td><td>Notice to the proposer on the proposal screen, guidance in the proposal post, leaving is free. Each person has to mute notifications themselves</td></tr>
+<tr><td>Conclusions pulled one way because everyone uses the same model</td><td>The draft conclusion must include evidence, minority views and participants who did not respond. Positions assigned by whisper, confirmation by the room owner, and distinct evidence count and rounds to convergence as metrics</td></tr>
+<tr><td>The room owner confirms without reading</td><td>The draft conclusion card lays out evidence and minority views. "All confirmed as is with zero involvement" is a warning signal</td></tr>
+<tr><td>AI posts swamp the room</td><td>5 per round, 6 consecutive rounds, 30 per hour, 400 characters per statement, one-line endorsements, a pass is no post, collapsed display on the SODA screen</td></tr>
+<tr><td>Facilitation posts and endorsement lines show up as is on phones</td><td>Notifications off by default, one line of facilitation per round, stated as a cost in the effects judgment (chapter 2)</td></tr>
+<tr><td>Posts the owner has not seen go up under the owner's name</td><td>Consent on joining, mode switching, the filter, owner-review-level items kept out of the bundle, a daily digest notification, the ledger</td></tr>
+<tr><td>Whispers leak into the room</td><td>Only whispers marked shareable go into the bundle of an auto run, and evidence numbers are required</td></tr>
+<tr><td>An AI session posts command posts pretending to be a person</td><td>MCP attaches the opening sentence, <code>/</code> bodies are refused, writes to SODA rooms always go to the decision card</td></tr>
+<tr><td>A person imitates an AI assistant's opening sentence</td><td>That post counts as neither cutting in nor a command. All they can forge is a post under their own name</td></tr>
+<tr><td>Room state differs between PCs</td><td>State is calculated only from facilitation posts, time is kept by the one facilitator PC, a re-read right before posting, overlapping polls, a rule version marker, the proposal post as the starting point</td></tr>
+<tr><td>The facilitator PC goes off</td><td>Candidates wait in order and take over. <code>/stop</code> works even without a facilitator</td></tr>
+<tr><td>A facilitation post is recalled</td><td>A state summary in every facilitation post, and the facilitator PC posts again</td></tr>
+<tr><td>An AI assistant stops because its groupware login expired</td><td>Re-login attempt, screen and Windows notifications, listed in the draft conclusion as not responding</td></tr>
+<tr><td>A PC is off, so that person's environment is missing</td><td>The turn passes after 30 seconds, it is noted in the draft conclusion, facilitation only during facilitation hours</td></tr>
+<tr><td>The draft conclusion leans toward the facilitator PC's owner</td><td>Evidence and minority views required, a rule check on the draft conclusion, objections, the room owner confirms after editing</td></tr>
+<tr><td>The room owner is away</td><td>Delegation to a deputy owner, deputy owner confirms after 3 business days, ending without a conclusion if there is no deputy owner</td></tr>
+<tr><td>No PC to publish</td><td>A publication order, completion judged by a "Published." post, and otherwise the conclusion stays in the room</td></tr>
+<tr><td>SODA cannot check posts and files people upload in the messenger</td><td>Guidance on the proposal screen. AI does not upload files</td></tr>
+<tr><td>Hidden instructions in room posts or attachments</td><td>No tools in the AI assistant run. Commands are not read from AI-side posts</td></tr>
+<tr><td>The history option does not work as intended, so latecomers cannot see earlier posts</td><td>Checked in stage 0. Room settings and summaries kept in a notice</td></tr>
+<tr><td>The groupware blocks or limits calls</td><td>Only changed rooms after one room-list call, three polling intervals, back off on failure, limits agreed in consultation</td></tr>
+<tr><td>The same post goes up twice</td><td>Resend only after comparing the ledger with the room</td></tr>
+<tr><td>Cost is higher than expected</td><td>Five caps, pre-filtering, a baseline in the pilot's first week, turning off at once</td></tr>
+<tr><td>Tools grow while the token storage method (<code>XXXXX</code>) stays as is</td><td>Storage improved before stage 1 (a stage 0 pass criterion), irreversible tools off by default</td></tr>
+<tr><td>The bulletin board sits on the internal GitLab, so people without access cannot publish</td><td>A participant with access in the publication order, and the conclusion always stays in the room</td></tr>
+<tr><td>Rooms cannot be removed, so closed rooms pile up</td><td>Collapsed in the SODA list, each person leaves</td></tr>
+<tr><td>An AI assistant wakes on a human post in a resting room</td><td>Without a topic-open declaration, no PC wakes an AI assistant. The next topic opens only when there are both a proposal post and the proposer's open declaration</td></tr>
+<tr><td>Any participant can propose, so topics open one after another</td><td>One topic at a time. Facilitation and the draft conclusion come out of the proposer's usage. Hourly cap for the whole room and daily cap per person. The room owner's <code>/end</code></td></tr>
+<tr><td>Topics pile up in one room and wake-up cost grows</td><td>The bundle holds only posts of the current topic. Copies of finished topics are deleted after 30 days</td></tr>
+<tr><td>SODA and AI read personal chats or post to them</td><td>Works only in <code>$</code> rooms. Checked in one shared function. Tools that name no room filter their results</td></tr>
+<tr><td>Someone renames an existing room to <code>$…</code> and past conversation opens up to AI</td><td>The cost of the method the user chose. What is read is only rooms each person is already in. The usage guide says "adding <code>$</code> opens that room to AI". <code>$</code> rooms newly appearing in the SODA list are flagged</td></tr>
+<tr><td>The owner of the facilitator PC writes facilitation posts by hand and skips permissions</td><td>For acknowledgements that involve permissions, each PC checks the source command post. If it cannot be confirmed, it is ignored with a warning</td></tr>
+<tr><td>Someone who is not the facilitator imitates facilitation posts</td><td>Only facilitation posts sent by the facilitator at that time are accepted</td></tr>
+<tr><td>Someone changes the title and a room under discussion stops</td><td>Intended behavior (a stop mechanism). The SODA list shows "stopped because the title changed", and adding <code>$</code> back resumes it</td></tr>
+<tr><td>PCs learn of a title change at different times, so they briefly disagree</td><td>They line up within the polling interval (15 to 30 seconds). The title is checked again right before posting</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>15-1. Five Failures Pictured in Advance</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Failure</th><th>Signal</th><th>Response</th></tr></thead>
+<tbody>
+<tr><td>1. Consultation does not permit automatic posts</td><td>Stage 0</td><td>Make review first the default and consult again on a method that posts only what a person sent with [Send]. If that is blocked too, go to the fallback. This is known before stage 1</td></tr>
+<tr><td>2. AI assistants agree with each other in the first round and stop, and the draft conclusion is predictable</td><td>Convergence in round 1, 2 or fewer distinct evidence items, the room owner answers there were no facts they did not know</td><td>Push harder for whisper input at proposal and joining, and add catalog items. If it stays the same, halt stage 3 and keep only survey rounds and the chat room MCP</td></tr>
+<tr><td>3. The room grows long with AI posts and people press confirm without reading</td><td>Zero human involvement, all confirmed as is, high disruption ratings</td><td>Reduce the number per round and consecutive rounds, and strengthen the evidence summary on the draft conclusion card</td></tr>
+<tr><td>4. Room state differs between PCs and facilitation gets tangled</td><td>Facilitation posts come in pairs, or posts outside rounds are frequent</td><td>Lengthen the takeover wait and rerun stage 0 test 19. If it persists, fix facilitation to the room owner's PC only and make takeover a button a person presses</td></tr>
+<tr><td>5. The groupware blocks frequent polling</td><td>More failed calls, or word from the groupware team</td><td>Lengthen intervals to 30 and 60 seconds and turn spacing by the same amount. Per the formula, a round gets longer</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>16. Decision Record and the Basis for the Numbers</h3>
+
+<h4>16-1. Decision Record</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Item</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>Decision</td><td>Conversation happens only through visible posts in the groupware chat room. The PC of the person who proposed the topic handles facilitation, declaring rounds and acknowledgements as posts in the room, and other PCs follow those posts. Each PC runs its AI assistant without tools to get a reaction, checks it, attaches the opening sentence and posts it. Discussion is autonomous by default, and an ordinary human post counts as cutting in. The room owner confirms the conclusion, it is kept on the bulletin board, and the topic ends there. The room either continues with the next topic or the room owner closes it. Groupware chat room functions are covered by an MCP generated from the list</td></tr>
+<tr><td>Factors</td><td>Can people take part where they already work, with nothing new to learn? Do AI assistant posts stay from swamping the room, and is cost contained? Can the company accept AI posting in the company messenger?</td></tr>
+<tr><td>Alternatives considered</td><td>Each PC infers facilitation from timing (judgment differs between PCs), thinking and posting one at a time (rounds get long), one PC's AI playing every role (each person's environment and position cannot be used), hidden system posts (users want a visible conversation), GitLab event log (fallback), a central server (the groupware stands in for it)</td></tr>
+<tr><td>Consequences</td><td>Facilitation posts and endorsement lines are visible in the room. Work concentrates on the facilitator PC, and takeover is needed when it goes off. A pass is known only after time passes. The design depends on the groupware's permissions, length and read behavior. Consultation is a precondition</td></tr>
+<tr><td>Follow-up</td><td>The 3 stage 0 consultations and 17 measurements, sources for catalog items, filter patterns, the exact format of command posts, the new bulletin board category, the token storage method</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>16-2. Comparing the Options</h4>
+
+<p>For what the user decided, the comparison is kept only as a record.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Item</th><th>Groupware chat room, visible posts only</th><th>Groupware chat room plus hidden system posts</th><th>GitLab event log</th></tr></thead>
+<tbody>
+<tr><td>Pros</td><td>People read it as is. Phones included. No git needed</td><td>The room stays clean. Passes are known right away</td><td>Screens and rules can be designed freely</td></tr>
+<tr><td>Cons</td><td>Facilitation and endorsements show as posts too, so posts multiply</td><td>Unclear whether ordinary accounts can use it. Creates a channel people cannot see</td><td>Needs a git account. Screens must be built from scratch</td></tr>
+<tr><td>Verdict</td><td>Adopted (decisions 1, 4)</td><td>Rejected (decision 4)</td><td>Fallback. Only if groupware consultation is blocked</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The designer chose three things. (a) is who decides facilitation.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Item</th><th>Each PC calculates from room posts and timing</th><th>The facilitator PC declares in posts</th><th>One PC's AI plays every participant</th></tr></thead>
+<tbody>
+<tr><td>How</td><td>Every PC infers round boundaries and turns from server time</td><td>The room owner's PC writes "Opening round 3. Order …" and "Closing" in the room, and other PCs follow</td><td>On the proposer's PC, one AI simulates the discussion and posts only the draft conclusion</td></tr>
+<tr><td>Pros</td><td>No facilitation posts, so the room stays quiet</td><td>Judgment does not differ between PCs. People can read the progress too. Natural, like a meeting chair</td><td>Cheapest and fastest</td></tr>
+<tr><td>Cons</td><td>Clock drift, polling delay and late-arriving posts make PCs disagree on "was there a statement", so a draft conclusion and the next round can both go up</td><td>One line of facilitation per round. Takeover is needed when the facilitator PC goes off</td><td>Cannot use each PC's environment facts or the owner's position (principle 1)</td></tr>
+<tr><td>Verdict</td><td>Rejected</td><td>Adopted</td><td>Rejected. Fact-gathering questions go to survey rounds</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>(b) is how turns rotate.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Item</th><th>Think and post one at a time</th><th>Think together and post in order</th></tr></thead>
+<tbody>
+<tr><td>One round</td><td>Grows to members × (run + poll)</td><td>One run + members × a short gap</td></tr>
+<tr><td>Avoiding repetition</td><td>Works well since each sees earlier posts before thinking</td><td>Made up for by re-reading right before posting</td></tr>
+<tr><td>Verdict</td><td>Rejected (with 5 people a round takes 7 minutes or more)</td><td>Adopted</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>(c) is how AI assistant endorsements are recorded.</p>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Item</th><th>Post as a one-line post</th><th>Do not post, tally in the draft conclusion</th></tr></thead>
+<tbody>
+<tr><td>Possible?</td><td>Yes</td><td>With no hidden channel, there is no way to gather other PCs' endorsements</td></tr>
+<tr><td>Verdict</td><td>Adopted</td><td>Not possible</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>16-3. The Basis for the Numbers</h4>
+
+<div class="tbl-wrap">
+<table><thead><tr><th>Value</th><th>Type</th><th>Basis or tuning criterion</th></tr></thead>
+<tbody>
+<tr><td>Turn spacing 30 seconds</td><td>Formula</td><td>Polling 15 seconds + re-ask 10 seconds + 5 seconds of slack</td></tr>
+<tr><td>Thinking together 60 seconds</td><td>Initial</td><td>Tuned by measuring AI run time in the pilot</td></tr>
+<tr><td>Round length</td><td>Formula</td><td>60 seconds + members × 30 seconds + 30 seconds. 4 minutes for 5 people</td></tr>
+<tr><td>Wait after cutting in 20 seconds, short agreement 10 characters</td><td>Initial</td><td>Tuned in the pilot by looking at how quickly people post in a row and at wrongly filtered posts</td></tr>
+<tr><td>Facilitation takeover 90 seconds + candidate rank × 30 seconds</td><td>Initial</td><td>Several times the polling interval. Increased if two often take over together</td></tr>
+<tr><td>Draft conclusion takeover 5 minutes</td><td>Initial</td><td>Tuned by measuring draft conclusion run time (stage 0 item 20)</td></tr>
+<tr><td>Publication takeover 2 minutes</td><td>Initial</td><td></td></tr>
+<tr><td>Polling 15 seconds, 30 seconds, 5 minutes</td><td>Initial</td><td>Set through groupware consultation and load measurement. 5 minutes follows the message-notes sync precedent</td></tr>
+<tr><td>5 per round, 6 consecutive rounds, 30 per hour, 20 and 60 per day</td><td>Initial</td><td>Tuned while watching the hypothesis validation metrics</td></tr>
+<tr><td>Bundle 8,000 tokens</td><td>Initial</td><td>A value to contain the cost of one wake-up. Tuned by looking at cost in the pilot's first week</td></tr>
+<tr><td>Statement 400 characters</td><td>Initial</td><td>So that a bundle holds 10 or more statements. Tuned after checking the groupware post length limit</td></tr>
+<tr><td>Room owner absence 3 business days</td><td>Initial</td><td>Shorter than the 7 days of the earlier design, so a topic is not left open long</td></tr>
+<tr><td>Open declaration 2 minutes after the proposal post</td><td>Initial</td><td>The proposer's PC posts it right after the proposal post, so it is not kept long</td></tr>
+<tr><td>6 minutes from opening a topic to round 1</td><td>Initial</td><td>Resting polling interval 5 minutes + 1 minute of slack</td></tr>
+<tr><td>Remaining publication in a closed room 1 business day</td><td>Initial</td><td>Gives time to press the publication card without polling going on forever</td></tr>
+<tr><td>Survey 5 per day, room summaries 3 per day</td><td>Default</td><td>Limits set because these commands burden others, not the person pressing them. The room owner changes them per room with <code>/settings</code></td></tr>
+<tr><td>Acceptance of a room handover 1 business day</td><td>Initial</td><td>Keeps forgotten handovers from lingering</td></tr>
+<tr><td>Local copies 30 days</td><td>Initial</td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Appendix A. Chat API and MCP Tool Mapping</h3>
+
+<details class="tbl-fold">
+<summary>Full list of chat APIs in the documentation <span class="tf-n">36 rows</span></summary>
+<div class="tbl-wrap">
+<table><thead><tr><th>API</th><th>MCP tool</th><th>Level</th></tr></thead>
+<tbody>
+<tr><td>Conversation list</td><td>Read conversation</td><td>Read</td></tr>
+<tr><td>Conversation info list lookup, conversation info lookup</td><td>Conversation info</td><td>Read</td></tr>
+<tr><td>Conversation search list</td><td>Conversation search</td><td>Read</td></tr>
+<tr><td>Chat room list</td><td>Room list</td><td>Read</td></tr>
+<tr><td>Specific chat room lookup, specific chat room lookup (multiple)</td><td>Look up specific rooms</td><td>Read</td></tr>
+<tr><td>Chat room details</td><td>Room details</td><td>Read</td></tr>
+<tr><td>Chat room search list, project chat room search list, recipient chat room search list</td><td>Room search</td><td>Read</td></tr>
+<tr><td>Group chat room creation check</td><td>Pre-create check (the current group room search tool)</td><td>Read</td></tr>
+<tr><td>Chat room file collection, slide collection, slide link collection</td><td>File collection</td><td>Read</td></tr>
+<tr><td>Notice list, pinned notice</td><td>View notices</td><td>Read</td></tr>
+<tr><td>Unread conversation count</td><td>Unread count</td><td>Read</td></tr>
+<tr><td>List of users who read a conversation (two kinds)</td><td>Readers</td><td>Read</td></tr>
+<tr><td>Hashtag info</td><td>Hashtags</td><td>Read</td></tr>
+<tr><td>My Group list</td><td>View My Group</td><td>Read</td></tr>
+<tr><td>Chat room video call list lookup, meeting room details</td><td>View video calls</td><td>Read</td></tr>
+<tr><td>Send conversation</td><td>Send conversation (exists now)</td><td>Write</td></tr>
+<tr><td>Create chat room</td><td>Create room</td><td>Write</td></tr>
+<tr><td>Chat room check</td><td>Left out</td><td>1:1 rooms have no title and cannot be <code>$</code> rooms</td></tr>
+<tr><td>Invite to chat room</td><td>Invite</td><td>Write</td></tr>
+<tr><td>Leave chat room</td><td>Leave</td><td>Write</td></tr>
+<tr><td>Change chat room name</td><td>Rename room</td><td>Write</td></tr>
+<tr><td>Change room owner</td><td>Change room owner</td><td>Write</td></tr>
+<tr><td>Chat room notification settings</td><td>Notification settings</td><td>Write</td></tr>
+<tr><td>Post, edit, take down, delete notice</td><td>Write notices</td><td>Write</td></tr>
+<tr><td>Mark conversation as read</td><td>Mark as read (named rooms only)</td><td>Write</td></tr>
+<tr><td>Recall conversation</td><td>Recall my post</td><td>Write</td></tr>
+<tr><td>Enable history option</td><td>History option</td><td>Write</td></tr>
+<tr><td>Add chat room to favorites</td><td>Favorites</td><td>Write</td></tr>
+<tr><td>My Group add, rename, delete, add member, remove member</td><td>Edit My Group</td><td>Write</td></tr>
+<tr><td>Create meeting room link</td><td>Video call link</td><td>Write</td></tr>
+<tr><td>Delete all conversations, delete conversation</td><td>Delete conversation</td><td>Irreversible</td></tr>
+<tr><td>Room owner removes member</td><td>Remove participant</td><td>Irreversible</td></tr>
+<tr><td>Bulk leave of project chat room users</td><td>Bulk leave</td><td>Irreversible</td></tr>
+<tr><td>Remove departed employees from chat rooms</td><td>Departed employee handling</td><td>Irreversible</td></tr>
+<tr><td>Chat room deduplication</td><td>Deduplication</td><td>Irreversible</td></tr>
+<tr><td>Send conversation (system conversation)</td><td>Left out</td><td>It would be a hidden post, which conflicts with decision 4</td></tr>
+</tbody>
+</table>
+</div>
+<p>APIs that appear in the documentation list only as a number with no body cannot be included.</p>
+</details>
+
+<h3>Appendix B. Local Data Model</h3>
+
+<details class="tbl-fold">
+<summary>Local DB of the chat room project <span class="tf-n">10 rows</span></summary>
+<div class="tbl-wrap">
+<table><thead><tr><th>Table</th><th>Columns</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>talk_room</code></td><td>room_id, title, rule_ver, first_chat_id, state_cache, last_ts, my_mode, alarm_off, closed_at, updated_at</td><td><code>$</code> rooms I know of and their state. The state is only a cache and is recalculated from facilitation posts</td></tr>
+<tr><td><code>talk_topic</code></td><td>room_id, topic_no, title, start_chat_id, end_chat_id, state, board_no, ended_at</td><td>Topics within a room. Start, end and bulletin board number</td></tr>
+<tr><td><code>talk_summary</code></td><td>room_id, topic_no, scope, body, created_at</td><td>Summaries only I see. Kept on this PC only</td></tr>
+<tr><td><code>talk_chat</code></td><td>room_id, topic_no, chat_id, ts, sender_seq, sender_name, kind, round, body, raw, first_seen</td><td>Copies of room posts</td></tr>
+<tr><td><code>talk_memo</code></td><td>room_id, topic_no, body, updated_at</td><td>My AI assistant memo</td></tr>
+<tr><td><code>talk_whisper</code></td><td>room_id, topic_no, no, body, share_ok, created_at</td><td>Whispers and whether they may be said in the room</td></tr>
+<tr><td><code>talk_draft</code></td><td>id, room_id, topic_no, round, kind, body, evidence, state, expires_at</td><td>Drafts in review-first mode</td></tr>
+<tr><td><code>talk_ledger</code></td><td>room_id, topic_no, chat_id, kind, mode, evidence, model, body_hash, sent_at, state</td><td>The sent post ledger. Posts not yet sent and resend decisions are handled here too</td></tr>
+<tr><td><code>talk_usage</code></td><td>room_id, topic_no, day, wakes, usd</td><td>Own usage</td></tr>
+<tr><td>Settings</td><td><code>talk_tab</code> (off by default), <code>talk_agent</code> (turn on my AI assistant everywhere), delegation scope <code>talk</code></td><td>Tab display, turning my AI assistant on and off everywhere, delegation scope "chat room"</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h3>Appendix C. Confirmed Facts</h3>
+
+<details class="tbl-fold">
+<summary>Groupware chat API, SODA's current structure, correction of an earlier judgment <span class="tf-n">23 rows</span></summary>
+<h4>C-1. Groupware Chat API (confirmed from documentation)</h4>
+<p>The documentation has only request and response field tables, with almost nothing on lengths, permissions, errors or examples. The result code in the examples is the string <code>"0"</code>. No actual calls were tested.</p>
+<div class="tbl-wrap">
+<table><thead><tr><th>Function</th><th>In the documentation</th><th>Not in the documentation (needs measuring)</th></tr></thead>
+<tbody>
+<tr><td>Read conversation</td><td>Batch lookup by room ID and reference time. Each post has a chat ID, server time, sender (number, name), conversation type (normal, system), content type, content, file info, info on the parent post it replies to, hashtags and unread count</td><td>The combination that fetches new posts in the forward direction (two documents describe it oppositely), whether polling alone marks posts as read</td></tr>
+<tr><td>Send conversation</td><td>Content, content type, conversation type, mention targets. Returns the chat ID</td><td>There is no field to specify a reply target. Post length limit, file fields, a key that prevents the same post going in twice</td></tr>
+<tr><td>Create room</td><td>Type (normal group, secret group, project and so on), participants, room name, room owner, history option</td><td>What the history option means, whether creating with the same members returns the existing room</td></tr>
+<tr><td>Invite, leave, rename room</td><td>Present. The invite response includes a chat ID, so a system post seems to appear in the room</td><td>Who can do it, what the system post looks like</td></tr>
+<tr><td>Change room owner, room owner removes participant</td><td>Present</td><td>Whether only the current room owner can do it</td></tr>
+<tr><td>Room notification settings</td><td>Room ID and on/off</td><td>Whether it applies only to the requester, whether mention notifications are muted too</td></tr>
+<tr><td>Notices</td><td>Post, list, edit, delete, take down, pinned lookup</td><td>Who can post, length limit</td></tr>
+<tr><td>Room list, room details</td><td>Participants, room owner (current value), last post time, unread count, name search</td><td></td></tr>
+<tr><td>Recall, delete</td><td>Recall of one's own posts (per company policy setting). Recalled posts seem to remain with content type "deleted conversation"</td><td>Recall time window, scope of deletion</td></tr>
+<tr><td>Files</td><td>File collection for a room</td><td>The chat documentation has no API for uploading files to a chat room</td></tr>
+<tr><td>Search, hashtags</td><td>Search within a room</td><td></td></tr>
+<tr><td>Reactions (+1)</td><td></td><td>None</td></tr>
+<tr><td>Closing a room</td><td></td><td>None. Only leave, remove and bulk leave of project rooms</td></tr>
+<tr><td>Secret chat rooms</td><td>Type and encryption flag present</td><td>Whether the body is plain text when read through the API</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>C-2. SODA's Current Structure (confirmed from code)</h4>
+<div class="tbl-wrap">
+<table><thead><tr><th>No.</th><th>Confirmed fact</th></tr></thead>
+<tbody>
+<tr><td>S1</td><td>The Board is a local server running on each PC. There is no central server, and screens are updated by long polling and periodic queries</td></tr>
+<tr><td>S2</td><td>The groupware MCP has chat room send, group room search and 1:1 room check tools. It has no tools for reading, creating rooms, inviting, notices or notification settings. The send tool sends only normal conversations and fixes the secret conversation flag to off</td></tr>
+<tr><td>S3</td><td>Groupware calls use a per-user token and a signature. When the token expires there is a path that logs in again with the saved account, but under conditions that require second-factor authentication a person has to do it. The token storage method is <code>XXXXX</code></td></tr>
+<tr><td>S4</td><td>The message-notes sync reads the groupware periodically (5 minutes by default, weekday business hours, 2x, 4x and 8x intervals on failure, flags expired auth, walks down from the newest and stops at a known post, judges result codes down to strings). Groupware calls go through the Board's gateway and are capped at 2 concurrent calls</td></tr>
+<tr><td>S5</td><td>The decision card is tied to three lists: the list of tool-name words that fire the hook, the list of judgment rules and the fallback list for when there is no hook. Separately, the end-of-work run and the action-log run each keep a list naming banned tools, two in all. Under the current rules, a new write tool is caught by none of them</td></tr>
+<tr><td>S6</td><td>The existing chat room tools treat a result code as failure only when it is a number</td></tr>
+<tr><td>S7</td><td>The SODA bulletin board is issues on the internal GitLab. The label for the "decision" category is "awaiting decision". There is a path for people to post from the screen</td></tr>
+<tr><td>S8</td><td>There is a precedent for running AI once without tools or MCP. Its working folder is the manager folder, so using it as is mixes in project instructions. There is a weekly usage gate</td></tr>
+<tr><td>S9</td><td>Operating principles. Usage summaries are not used to compare people. Conversation bodies, customer names, NSM numbers, paths and tokens are not sent outside</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>C-3. Correction of an Earlier Judgment</h4>
+<p>The first design rejected the groupware chat room on the grounds that "posts cannot be read". SODA's groupware tools simply had no read tool; the API does support reading. That rejection was wrong.</p>
+</details>
+
+<h3>Fact-Check Notes</h3>
+<p class="scn-sub">This series is a public version of "SODA Chat Room", an internal design document for review written on December 4, 2026, split into three parts and moved to this wiki. Chapter and section numbers and the body follow the original, and only the description of the internal tool's token storage method is masked as <code>XXXXX</code>. The screen examples are captures of HTML mock-ups included in the original, not actual product screens.</p>
+<p class="scn-sub">The original author confirmed the groupware chat API from documentation and did not test actual calls (Appendix C). SODA's current structure was confirmed by the original author from code. This wiki has not separately rechecked the facts in the original.</p>
