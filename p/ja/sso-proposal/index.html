@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOUZONE 統合認証（SSO）ソリューションの提案 — 一度のログインで人と AI ツールをまとめて</title>
+<meta name="description" content="社内システムと AI ツールごとに別々の認証を Keycloak ベースの統合認証サーバー一つに集め、同じサーバーを認証サーバーを持たない顧客企業にインストール型で提供しようという提案。現状調査と社内試験二、三か所の承認を求める。">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/sso-proposal/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/sso-proposal/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/sso-proposal/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/sso-proposal/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/sso-proposal/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DOUZONE 統合認証（SSO）ソリューションの提案 — 一度のログインで人と AI ツールをまとめて">
+<meta property="og:description" content="社内システムと AI ツールごとに別々の認証を Keycloak ベースの統合認証サーバー一つに集め、同じサーバーを認証サーバーを持たない顧客企業にインストール型で提供しようという提案。現状調査と社内試験二、三か所の承認を求める。">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/sso-proposal/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DOUZONE 統合認証（SSO）ソリューションの提案 — 一度のログインで人と AI ツールをまとめて">
+<meta name="twitter:description" content="社内システムと AI ツールごとに別々の認証を Keycloak ベースの統合認証サーバー一つに集め、同じサーバーを認証サーバーを持たない顧客企業にインストール型で提供しようという提案。現状調査と社内試験二、三か所の承認を求める。">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "DOUZONE 統合認証（SSO）ソリューションの提案 — 一度のログインで人と AI ツールをまとめて",
+ "description": "社内システムと AI ツールごとに別々の認証を Keycloak ベースの統合認証サーバー一つに集め、同じサーバーを認証サーバーを持たない顧客企業にインストール型で提供しようという提案。現状調査と社内試験二、三か所の承認を求める。",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/sso-proposal/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!sso-proposal",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-12-04T17:52:58+09:00",
+ "dateModified": "2026-12-04T17:52:58+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!sso-proposal">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/sso-proposal/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/sso-proposal/" hreflang="en">English</a>
+</p>
+<article>
+<h2>DOUZONE 統合認証（SSO）ソリューションの提案 — 一度のログインで人と AI ツールをまとめて</h2>
+
+<h3>提案の要約</h3>
+<p>社内システムと AI ツールごとに別々に通っている認証を一度のログインにまとめる統合認証サーバーを作り、それを認証サーバーを持たない顧客企業にもソリューションとして提供しようという提案だ。SSO（Single Sign-On）は、一度ログインすれば、つながった複数のシステムをログインし直さずに使える方式をいう。技術はすでに検証された標準とエンジンを使うので実装できる。成否は、社内システムを順につないでいく進め方にかかっている。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>問い</th><th>答え</th></tr></thead>
+    <tbody>
+    <tr><td>何を作るか</td><td>SAML 2.0 と OIDC を両方サポートする統合認証サーバー。人事マスターとつなぎ、アカウントの作成から回収までを受け持つ。社内の DEWS Forge がすでに同じエンジンで運用している構成を全社に広げる</td></tr>
+    <tr><td>誰に使うか</td><td>まず社内システムと AI ツールに適用し、その実績をもとに認証サーバーを持たない顧客企業に提供する</td></tr>
+    <tr><td>どう作るか</td><td>プロトコルエンジンは検証済みのオープンソースを使い、DOUZONE は人事連携、管理画面、製品連携に集中する</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note"><span class="nh">いま求める決定</span>
+製品開発の承認ではなく、<strong>現状調査と試験適用（社内システム二、三個）</strong>の承認だ。試験の結果で次の段階を判断する。</div>
+<div class="note"><span class="nh">公開版で伏せたもの</span>
+この文書は、社内検討用の提案書をこのウィキに移した公開版だ。社内システムのアドレス、内部 API のパス、認証領域の名前、バージョンの手がかりのように公開しない情報は <code>XXXXX</code> で伏せ、原本にあったログイン画面のキャプチャ 8 枚は載せていない。</div>
+
+<h3>社内の認証の現状分析</h3>
+<p>社内システム八つのログイン画面を、ログインしない状態で開いて画面と画面のソースを調べた。システムごとにログイン、二次認証、セッション管理をそれぞれ作って使っており、二か所はグループウェアのパスワードを自分の画面で直接受け取っている。一方 DEWS Forge は、すでに標準方式の認証サーバー（Keycloak）を置き、DevKit とログインを共有している。</p>
+<p>システムごとの認証方式は以下のとおりだ。「確認の根拠」欄の画面ソースのアドレスは <code>XXXXX</code> で伏せた。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>システム</th><th>一次ログイン</th><th>二次認証</th><th>確認の根拠</th></tr></thead>
+    <tbody>
+    <tr><td>Amaranth 10</td><td>グループウェアの ID とパスワード</td><td>QR 認証</td><td>提案者の利用経験。画面ソースでは入力欄を確認できなかった</td></tr>
+    <tr><td>社内 ERP</td><td>ERP 独自の ID とパスワード。ID 検索とパスワード検索が別にある</td><td>画面では確認されない</td><td>ログイン画面の文言。OmniEsol の DEWS 画面フレームワークで作られており、NSM10 とログイン画面の構成が同じだ</td></tr>
+    <tr><td>NSM10</td><td>NSM10 独自の ID とパスワード。ID 検索とパスワード検索が別にある</td><td>Amaranth のメッセージで OTP 番号を送信</td><td>ログイン画面の文言。画面が OmniEsol と同じ DEWS 画面フレームワークで作られている。二次認証は提案者の利用経験で、自動アクセスを控えるよう求める告知に従い、ログイン画面を一度だけ開いて確認した</td></tr>
+    <tr><td>AI Hub</td><td>Amaranth 10 の ID とパスワードを AI Hub の画面に入力</td><td>認証アプリの OTP、バックアップコード</td><td>画面の文言と画面ソースのログインアドレス（<code>XXXXX</code>）、2 段階認証の登録と初期化依頼の画面の文言</td></tr>
+    <tr><td>OMNI CI/CD Board</td><td>Amaranth 10 の ID とパスワードをボードの画面に入力、またはパスキー</td><td>認証アプリの OTP、パスキー</td><td>画面の文言と画面ソースのパスキー、OTP、セッション管理のアドレス。AI ツール用トークンの発行アドレス（<code>XXXXX</code>）も別にある</td></tr>
+    <tr><td>DRS</td><td>DRS 独自の ID とパスワード。グループウェアで本人確認をしたあと管理者の利用承認を受け、DRS のパスワードを別に決める</td><td>6 桁の認証番号（グループウェア連携ウィンドウ）。届く経路は確認できなかった</td><td>画面の文言と画面ソースのログインアドレス（<code>XXXXX</code>）。パスワードの初期化と利用承認の依頼は管理者へのメッセージで届く</td></tr>
+    <tr><td>GitLab</td><td>GitLab 独自のアカウント。登録タブがなく、アカウントは管理者が作っているとみられる</td><td>画面では確認されない</td><td>Enterprise Edition のログイン画面。ログインタブが一つだけあり、LDAP や外部認証のボタンがない。バージョンは <code>XXXXX</code></td></tr>
+    <tr><td>DEWS Forge · DevKit</td><td>専用の認証サーバー（Keycloak）でログイン。社員はグループウェアのアカウント、パートナー企業と顧客企業は会社コードと ID。二つのシステムがログインを共有する</td><td>認証アプリの 6 桁コード</td><td>ログインアドレスが Keycloak の形式で、公開設定文書で確認した（認証領域の名前 <code>XXXXX</code>）。認可コードと PKCE を使い、デバイスコード方式とログアウト伝達の機能が有効だ。社員のログインがグループウェアのアカウントをどう確認しているかは確認できなかった</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="diagram">
+<svg viewBox="0 0 640 390" role="img" aria-label="現在の認証構造。一人の利用者が八つのシステムにそれぞれ違う方式でログインする。Amaranth 10 は ID・パスワードと QR、社内 ERP と GitLab は独自アカウント、NSM10 は独自アカウントとメッセージ OTP、AI Hub と OMNI CI/CD はグループウェアのパスワードとそれぞれの認証アプリ、DRS は独自アカウントと 6 桁の認証番号を使い、DEWS Forge と DevKit だけが認証サーバーのログインと認証アプリを共有する">
+    <rect class="d-box soft" x="8" y="16" width="112" height="358" rx="9"/>
+    <text class="d-label" x="64" y="191" text-anchor="middle">利用者</text>
+    <text class="d-sub" x="64" y="209" text-anchor="middle">一人が毎回</text>
+    <rect class="d-box" x="140" y="16" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="38" text-anchor="middle">ID · パスワード + QR</text>
+    <rect class="d-box accent" x="440" y="16" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="39" text-anchor="middle">Amaranth 10</text>
+    <line class="d-edge accent" x1="370" y1="34" x2="432" y2="34"/><polygon class="d-arrow accent" points="430,30 438,34 430,38"/>
+    <rect class="d-box" x="140" y="62" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="84" text-anchor="middle">独自アカウント</text>
+    <rect class="d-box accent" x="440" y="62" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="85" text-anchor="middle">社内 ERP</text>
+    <line class="d-edge accent" x1="370" y1="80" x2="432" y2="80"/><polygon class="d-arrow accent" points="430,76 438,80 430,84"/>
+    <rect class="d-box" x="140" y="108" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="130" text-anchor="middle">独自アカウント + メッセージ OTP</text>
+    <rect class="d-box accent" x="440" y="108" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="131" text-anchor="middle">NSM10</text>
+    <line class="d-edge accent" x1="370" y1="126" x2="432" y2="126"/><polygon class="d-arrow accent" points="430,122 438,126 430,130"/>
+    <rect class="d-box" x="140" y="154" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="176" text-anchor="middle">グループウェア PW + 認証アプリ ①</text>
+    <rect class="d-box accent" x="440" y="154" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="177" text-anchor="middle">AI Hub</text>
+    <line class="d-edge accent" x1="370" y1="172" x2="432" y2="172"/><polygon class="d-arrow accent" points="430,168 438,172 430,176"/>
+    <rect class="d-box" x="140" y="200" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="222" text-anchor="middle">グループウェア PW + 認証アプリ ②</text>
+    <rect class="d-box accent" x="440" y="200" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="223" text-anchor="middle">OMNI CI/CD</text>
+    <line class="d-edge accent" x1="370" y1="218" x2="432" y2="218"/><polygon class="d-arrow accent" points="430,214 438,218 430,222"/>
+    <rect class="d-box" x="140" y="246" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="268" text-anchor="middle">独自アカウント + 6 桁の認証番号</text>
+    <rect class="d-box accent" x="440" y="246" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="269" text-anchor="middle">DRS</text>
+    <line class="d-edge accent" x1="370" y1="264" x2="432" y2="264"/><polygon class="d-arrow accent" points="430,260 438,264 430,268"/>
+    <rect class="d-box" x="140" y="292" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="314" text-anchor="middle">独自アカウント</text>
+    <rect class="d-box accent" x="440" y="292" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="315" text-anchor="middle">GitLab</text>
+    <line class="d-edge accent" x1="370" y1="310" x2="432" y2="310"/><polygon class="d-arrow accent" points="430,306 438,310 430,314"/>
+    <rect class="d-box" x="140" y="338" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="360" text-anchor="middle">認証サーバーでログイン + 認証アプリ ③</text>
+    <rect class="d-box accent" x="440" y="338" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="361" text-anchor="middle">DEWS Forge · DevKit</text>
+    <line class="d-edge accent" x1="370" y1="356" x2="432" y2="356"/><polygon class="d-arrow accent" points="430,352 438,356 430,360"/>
+</svg>
+<div class="d-cap">ログインを共有しているのは DEWS Forge と DevKit だけで、残りはアカウントも認証アプリの登録もサイトごとに別々だ。</div>
+</div>
+
+<h4>主な分析結果</h4>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>区分</th><th>現状</th><th>示唆</th></tr></thead>
+    <tbody>
+    <tr><td>社内にすでに標準方式の認証サーバーがある</td><td>DEWS Forge は Keycloak を認証サーバーとして置いている。画面はログインを認証サーバーに渡し、DevKit と DEWS Forge が一度のログインを共有する。社員のアカウントとパートナー企業・顧客企業のアカウントを一つのサーバーで受け、ログイン画面も独自のデザインに整えてある</td><td>この提案が作ろうとしているものの縮小模型が、社内ですでに動いている。新しく作るのではなく、この構成を全社の範囲に広げる仕事になる。ただし今は二つのシステムしかまとまっておらず、他のシステムの認証アプリ登録とは別々だ</td></tr>
+    <tr><td>グループウェアのパスワードを複数のサイトが直接受け取る</td><td>AI Hub と OMNI CI/CD Board は、自分のログイン画面で Amaranth 10 の ID とパスワードを入力させる。CI/CD の画面ソースのコメントはこの方式を「Amaranth10 SSO」と呼んでいるが、利用者はサイトごとにパスワードを入力し直す</td><td>グループウェアのパスワードが通るシステムがサイトの数だけ増える。一つのサイトの脆弱性がグループウェアのアカウントの露出につながりうるし、利用者は「グループウェアのパスワードを尋ねてよい画面」を自分で見分けなければならない。標準方式ではパスワードを認証サーバー一か所でしか入力せず、Keycloak の文書は、他のシステムがパスワードを受け取って転送する方式を使わないよう書いている</td></tr>
+    <tr><td>同じ機能をサイトごとに作り直した</td><td>AI Hub、OMNI CI/CD Board、DRS が、それぞれ二次認証、初期化依頼と管理者承認、セッション管理を別々に実装した。AI Hub と CI/CD は認証アプリの登録と復旧（バックアップ）コードを、CI/CD はパスキーまで別に作り、DRS は 6 桁の認証番号と利用承認の依頼手続きを独自に持っている</td><td>サイトが増えるたびに同じ開発とセキュリティ点検が繰り返される。統合認証では、一度作った機能をすべてのサイトが使う</td></tr>
+    <tr><td>二次認証をサイトごとに別々に登録する</td><td>認証アプリの登録が AI Hub、OMNI CI/CD Board、DEWS Forge に別々にあり、DRS は別の方式の認証番号を使う。パスキーは CI/CD にだけ別に登録する</td><td>スマートフォンを替えるとサイトごとに登録し直し、初期化もサイトごとに別々に依頼する</td></tr>
+    <tr><td>アカウントの保管先が五か所ある</td><td>グループウェアのアカウント、社内 ERP 独自のアカウント、NSM10 独自のアカウント、DRS 独自のアカウント（グループウェアで本人確認をしても DRS のパスワードを別に決める）、GitLab 独自のアカウントが並行して使われている。GitLab は登録タブがなく、管理者がアカウントを手で作って消しているとみられる</td><td>退職と部署異動を反映すべき場所が何か所もある。一か所でも漏れるとアカウントが残る。ソースリポジトリは、退職者のアカウントが残ると影響の大きいシステムだ</td></tr>
+    <tr><td>社内 ERP と NSM10 が OmniEsol と同じログイン画面を使う</td><td>二つのシステムとも OmniEsol の DEWS フレームワークのログイン画面で、構成が同じだ</td><td>OmniEsol のログインモジュールに標準連携を一度入れれば、社内 ERP、NSM10、顧客企業に出す製品の三か所でまとめて使える。DOUZONE が自社の ERP に先に適用してみせることが、顧客提供の前の最もよい実証になる</td></tr>
+    <tr><td>よい材料がすでにある</td><td>パスキー、認証アプリ、復旧コード、二次認証のポリシー画面、AI ツール用トークンまで、各チームがすでに作って運用している</td><td>必要性と実装経験が社内にある。新しく発明するのではなく、散らばったものを一か所に集める仕事だ</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note"><span class="nh">確認の範囲</span>
+画面と画面ソースで見えるものだけを分析した。AI Hub と OMNI CI/CD Board のサーバーが、受け取ったパスワードをグループウェアにどう確認しているか、保存しているかは確認できなかった。各システムの担当者への確認が必要だ。</div>
+
+<h4>現行構造の問題点</h4>
+<ul>
+    <li><strong>セキュリティの水準がまちまちだ。</strong>認証をシステムごとに別々に作ると、最も弱いところが全体の水準になる。新しいサイトができるたびに認証を作り直して点検しなければならない。</li>
+    <li><strong>退職と異動が一度に反映されない。</strong>アカウントがシステムごとに別にあれば、回収もシステムごとに別にしなければならない。</li>
+    <li><strong>AI ツールの認証がサイトごとに違う。</strong>OMNI CI/CD Board は独自のトークンを発行し、番号を書き写す方式のシステムには、ツールが正規に通る道がない。ツールに何を許可したかを一か所で見ることも回収することもできない。</li>
+</ul>
+<div class="note"><span class="nh">顧客企業からも同じ要求が出る</span>
+顧客企業からの SSO 導入の問い合わせが増えている。特に OmniEsol 製品群はオンプレミス環境が多く、顧客企業の他の社内システムとログインをまとめてほしいという要求がよく出る。最近ある企業グループの顧客は、複数の社内システムのパスワードを ERP とそろえて使うことを望んだ。パスワードは元に戻せない方式で保存されていてシステム同士で共有できないため、個別開発で迂回する案を検討し、根本的な解決策として SSO ソリューションの導入を勧めた。そのとき勧める DOUZONE の製品がなかったことが、この提案の出発点だ。問い合わせの件数と内容（自社の認証サーバーに DOUZONE 製品をつなぎたいのか、認証サーバーそのものが必要なのか）はまだ集計しておらず、第 1 段階の調査項目に入れた。</div>
+
+<h3>目指す姿</h3>
+<p>ログインの窓口を一つにまとめる。利用者は統合認証サーバーで一度本人確認をし、各システムはその確認結果を受け取って中に通す。人だけでなく AI ツールも、同じ窓口で範囲の決まった権限を受け取る。</p>
+<div class="diagram">
+<svg viewBox="0 0 640 296" role="img" aria-label="目指す構成。中央に統合認証サーバーがあり、上の人事・組織マスターからアカウントが供給され、下の二次認証の手段（QR、メッセージ OTP、OTP アプリ、パスキー）を使う。左の利用者は一度ログインし、右の Web システム、デスクトップ・CLI・AI ツール、顧客企業の業務システムには確認結果だけが渡される">
+    <rect class="d-box" x="200" y="14" width="200" height="44" rx="9"/>
+    <text class="d-label" x="300" y="34" text-anchor="middle">人事 · 組織マスター</text>
+    <text class="d-sub" x="300" y="50" text-anchor="middle">入社 · 異動 · 退職</text>
+    <rect class="d-box" x="14" y="130" width="110" height="44" rx="9"/>
+    <text class="d-label" x="69" y="157" text-anchor="middle">利用者</text>
+    <rect class="d-box accent" x="190" y="120" width="220" height="64" rx="9"/>
+    <text class="d-label d-accent" x="300" y="147" text-anchor="middle">統合認証サーバー</text>
+    <text class="d-sub" x="300" y="166" text-anchor="middle">本人確認 · ポリシー · 監査記録</text>
+    <rect class="d-box" x="180" y="238" width="240" height="44" rx="9"/>
+    <text class="d-label" x="300" y="258" text-anchor="middle">二次認証の手段</text>
+    <text class="d-sub" x="300" y="274" text-anchor="middle">QR · メッセージ OTP · OTP アプリ · パスキー</text>
+    <rect class="d-box soft" x="466" y="50" width="168" height="204" rx="9"/>
+    <text class="d-sub" x="550" y="72" text-anchor="middle">つながるシステム</text>
+    <rect class="d-box" x="474" y="86" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="550" y="105" text-anchor="middle">Web システム</text>
+    <text class="d-sub" x="550" y="121" text-anchor="middle">SAML 2.0 · OIDC</text>
+    <rect class="d-box" x="474" y="140" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="550" y="159" text-anchor="middle">PC · CLI · AI ツール</text>
+    <text class="d-sub" x="550" y="175" text-anchor="middle">OIDC トークン</text>
+    <rect class="d-box" x="474" y="194" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="550" y="213" text-anchor="middle">顧客の業務システム</text>
+    <text class="d-sub" x="550" y="229" text-anchor="middle">標準連携</text>
+    <line class="d-edge accent" x1="300" y1="58" x2="300" y2="112"/><polygon class="d-arrow accent" points="296,110 300,118 304,110"/>
+    <text class="d-sub" x="310" y="92">アカウント供給</text>
+    <line class="d-edge accent" x1="124" y1="152" x2="182" y2="152"/><polygon class="d-arrow accent" points="180,148 188,152 180,156"/>
+    <text class="d-sub" x="156" y="142" text-anchor="middle">1 回ログイン</text>
+    <line class="d-edge accent" x1="410" y1="152" x2="458" y2="152"/><polygon class="d-arrow accent" points="456,148 464,152 456,156"/>
+    <text class="d-sub" x="437" y="142" text-anchor="middle">結果伝達</text>
+    <line class="d-edge accent" x1="300" y1="238" x2="300" y2="192"/><polygon class="d-arrow accent" points="296,194 300,186 304,194"/>
+</svg>
+<div class="d-cap">本人確認は統合認証サーバーが一度だけ行い、各システムはその結果を信頼して受け入れる。</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>誰にとって</th><th>いま</th><th>変わったあと</th></tr></thead>
+    <tbody>
+    <tr><td>社員</td><td>システムごとに違う認証を繰り返す</td><td>朝に一度ログインすれば、残りのシステムはそのまま開く</td></tr>
+    <tr><td>システム担当者</td><td>ログイン、二次認証、パスワードポリシーをそれぞれ実装して点検する</td><td>標準連携だけをつけて、認証は任せる</td></tr>
+    <tr><td>セキュリティ担当</td><td>アクセス記録がシステムごとに散らばっている</td><td>誰がいつどこに入ったかを一か所で見る。退職者は一度で遮断される</td></tr>
+    <tr><td>AI ツールと自動化</td><td>人のログイン状態を借りて使う</td><td>利用者の承認のもとで範囲と期限の決まったトークンを受け取り、問題が起きればそのトークンだけを回収する</td></tr>
+    <tr><td>顧客企業</td><td>DOUZONE の製品ごとに別々にログインする</td><td>DOUZONE の製品群と顧客企業の他の業務システムに一度でログインする</td></tr>
+    </tbody>
+</table>
+</div>
+<p>設計原則は三つだ。</p>
+<ul>
+    <li><strong>確認は一度。</strong>二次認証は統合認証サーバーが一度だけ行う。機密性の高いシステムだけ、ポリシーで再確認する。</li>
+    <li><strong>人事マスターが基準。</strong>アカウントは人事と組織の情報から作られ、退職と異動がすべての接続システムに反映される。</li>
+    <li><strong>標準だけを使う。</strong>システムとの接続は SAML 2.0 と OIDC だけで行う。DOUZONE 専用の方式を新たに作らない。</li>
+</ul>
+
+<h3>技術方式</h3>
+<p>SAML 2.0 は、認証サーバーが署名した XML の確認書をブラウザ経由でシステムに渡す標準で、Web システムと顧客企業との連携にいまも最も広く使われている。ただしブラウザを前提とした方式なので、デスクトップツールと AI エージェントには合わない。そこで、OAuth 2.0 の上に本人確認を載せた標準である OIDC（OpenID Connect）も合わせてサポートする。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>対象</th><th>使う標準</th><th>理由</th></tr></thead>
+    <tbody>
+    <tr><td>Web システム（Amaranth 10、NSM10、AI Hub、DRS、OMNI CI/CD など）</td><td>SAML 2.0 または OIDC</td><td>ブラウザが認証サーバーを行き来する方式で処理される</td></tr>
+    <tr><td>デスクトップツール、CLI、AI エージェント（DevKit など）</td><td>OIDC · OAuth 2.0</td><td>SAML は XML 文書をブラウザ画面で受け渡す構造なので、プログラム間の呼び出しに向かない。OIDC はトークンの範囲、期限、更新を扱う</td></tr>
+    <tr><td>顧客企業が持つ認証サーバーとの連携</td><td>SAML 2.0 が多数、OIDC が増加</td><td>顧客企業の環境によって異なるので、両方を受けなければならない</td></tr>
+    <tr><td>アカウントの自動作成と回収</td><td>SCIM または人事連携</td><td>ログインだけをまとめてアカウント管理が別に動くと、セキュリティの問題が大きくなる</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>統合ログインの処理手順</h4>
+<ol>
+    <li><strong>システムにアクセス。</strong>利用者が NSM10 のようなシステムを開く。</li>
+    <li><strong>認証サーバーへ移動。</strong>ログイン状態がなければ、システムが統合認証サーバーに渡す。</li>
+    <li><strong>本人確認。</strong>パスワードと二次認証をここで一度行う。</li>
+    <li><strong>署名された確認書の受け渡し。</strong>認証サーバーが署名した確認結果をシステムが検証し、中に通す。</li>
+</ol>
+<p>二つ目のシステムからは認証サーバーにログイン状態が残っているので、3 番を飛ばす。利用者から見れば、アドレスを開くとそのまま入れる。</p>
+<h4>AI ツールの認証方式</h4>
+<p>ツールは利用者のパスワードやログイン状態を受け取らない。ツールが認証サーバーに権限を要求すると、利用者がブラウザで一度承認し、ツールは「どのシステムのどの機能をいつまで」に限られたトークンを受け取る。トークンは利用者と管理者がそれぞれ回収でき、どのツールが何をしたかが記録に残る。</p>
+<div class="note"><span class="nh">既存の認証手段は捨てない</span>
+QR 認証とメッセージ OTP は、統合認証サーバーの二次認証の手段に移す。利用者は慣れた方式をそのまま使い、それを一度だけ行うようになる。</div>
+
+<h3>実装設計 ① システム構成</h3>
+<p>統合認証サーバーは、DEWS Forge がすでに使っている Keycloak をエンジンとし、二台以上を束ねて運用する。利用者とツールはロードバランサーを通って入り、アカウントは人事マスターから供給を受ける。以下の内容は、提案者が 2026 年 12 月 2 日に公式文書で確認した事実にもとづく。</p>
+<div class="diagram">
+<svg viewBox="0 0 640 330" role="img" aria-label="統合認証サーバーの構成。ブラウザ、デスクトップ・CLI、AI エージェントが HTTPS のロードバランサーを通り、Keycloak ノード二台からなる統合認証サーバーに入る。上では人事・組織マスターがアカウント供給モジュールを通してアカウントを入れ、下の専用 DB にセッションと設定を保存し、右の接続システム（Amaranth 10、AI Hub、CI/CD・DRS、GitLab など）に確認結果が出ていく">
+    <rect class="d-box" x="150" y="10" width="140" height="40" rx="9"/>
+    <text class="d-label sm" x="220" y="34" text-anchor="middle">人事 · 組織マスター</text>
+    <rect class="d-box" x="331" y="10" width="150" height="40" rx="9"/>
+    <text class="d-label sm" x="406" y="34" text-anchor="middle">ID 供給モジュール</text>
+    <rect class="d-box soft" x="10" y="70" width="140" height="160" rx="9"/>
+    <text class="d-sub" x="80" y="89" text-anchor="middle">アクセスする側</text>
+    <rect class="d-box" x="20" y="98" width="120" height="34" rx="8"/>
+    <text class="d-label sm" x="80" y="119" text-anchor="middle">ブラウザ</text>
+    <rect class="d-box" x="20" y="140" width="120" height="34" rx="8"/>
+    <text class="d-label sm" x="80" y="161" text-anchor="middle">デスクトップ · CLI</text>
+    <rect class="d-box" x="20" y="182" width="120" height="34" rx="8"/>
+    <text class="d-label sm" x="80" y="203" text-anchor="middle">AI エージェント</text>
+    <rect class="d-box" x="182" y="128" width="104" height="44" rx="9"/>
+    <text class="d-label sm" x="234" y="147" text-anchor="middle">負荷分散</text>
+    <text class="d-sub" x="234" y="163" text-anchor="middle">HTTPS</text>
+    <rect class="d-box accent" x="318" y="70" width="176" height="160" rx="9"/>
+    <text class="d-label d-accent" x="406" y="90" text-anchor="middle">統合認証サーバー</text>
+    <rect class="d-box" x="330" y="100" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="406" y="119" text-anchor="middle">ノード 1</text>
+    <text class="d-sub" x="406" y="135" text-anchor="middle">Keycloak</text>
+    <rect class="d-box" x="330" y="158" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="406" y="177" text-anchor="middle">ノード 2</text>
+    <text class="d-sub" x="406" y="193" text-anchor="middle">Keycloak</text>
+    <rect class="d-box" x="331" y="274" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="406" y="293" text-anchor="middle">専用 DB</text>
+    <text class="d-sub" x="406" y="309" text-anchor="middle">PostgreSQL など</text>
+    <rect class="d-box soft" x="522" y="70" width="112" height="160" rx="9"/>
+    <text class="d-sub" x="578" y="90" text-anchor="middle">接続システム</text>
+    <text class="d-label sm" x="578" y="118" text-anchor="middle">Amaranth 10</text>
+    <text class="d-label sm" x="578" y="146" text-anchor="middle">AI Hub</text>
+    <text class="d-label sm" x="578" y="174" text-anchor="middle">CI/CD · DRS</text>
+    <text class="d-label sm" x="578" y="202" text-anchor="middle">GitLab など</text>
+    <line class="d-edge accent" x1="290" y1="30" x2="323" y2="30"/><polygon class="d-arrow accent" points="321,26 329,30 321,34"/>
+    <line class="d-edge accent" x1="406" y1="50" x2="406" y2="62"/><polygon class="d-arrow accent" points="402,60 406,68 410,60"/>
+    <line class="d-edge accent" x1="150" y1="150" x2="174" y2="150"/><polygon class="d-arrow accent" points="172,146 180,150 172,154"/>
+    <line class="d-edge accent" x1="286" y1="150" x2="310" y2="150"/><polygon class="d-arrow accent" points="308,146 316,150 308,154"/>
+    <line class="d-edge accent" x1="494" y1="150" x2="514" y2="150"/><polygon class="d-arrow accent" points="512,146 520,150 512,154"/>
+    <line class="d-edge accent" x1="406" y1="230" x2="406" y2="266"/><polygon class="d-arrow accent" points="402,264 406,272 410,264"/>
+    <text class="d-sub" x="416" y="256">セッション · 設定の保存</text>
+</svg>
+<div class="d-cap">認証サーバー二台と専用 DB がひとまとまりで、アカウントは人事マスターから入り、接続システムには確認結果だけが出ていく。</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>構成要素</th><th>選択</th><th>確認した事実と注意点</th></tr></thead>
+    <tbody>
+    <tr><td>認証エンジン</td><td>Keycloak</td><td>調査時点の安定版は 26.8.2、ライセンスは Apache 2.0、CNCF のインキュベーティング段階のプロジェクトだ。OpenID Connect、OAuth 2.0、SAML 2.0 をサポートする</td></tr>
+    <tr><td>デプロイ形態</td><td>コンテナまたは単体実行</td><td>圧縮ファイルの単体実行、コンテナイメージ、Kubernetes Operator の三つを提供する。顧客企業向けのインストール型は、単体実行とコンテナの二つの形態を用意する</td></tr>
+    <tr><td>専用 DB</td><td>PostgreSQL など</td><td>サポートされる DB は PostgreSQL、MariaDB、MySQL、Oracle、MS SQL Server などだ。Tibero はサポート一覧にないので、顧客企業の DB が Tibero でも認証サーバー用の DB は別に置く</td></tr>
+    <tr><td>冗長化</td><td>二台以上をひとまとまりに</td><td>本番モードでは分散キャッシュが既定で有効になり、ノード同士は DB を登録所として使って互いを見つける。利用者のセッションは DB に保存され、ノードが再起動してもログインが保たれる</td></tr>
+    <tr><td>データセンターの冗長化</td><td>必要なときに複数クラスター構成</td><td>独立したクラスター二つ以上をつなぐ構成が文書にある。外部キャッシュサーバーを置く以前の方式は廃止予定なので使わない。可用性と復旧時間は文書に数値がなく、構築する側が検証すべきだと書かれている</td></tr>
+    <tr><td>アカウント保管先との接続</td><td>LDAP · Active Directory 連携</td><td>既存のアカウント保管先の利用者をそのまま読んで使う機能がある。オンプレミスの顧客企業に適用する。Windows のログインとつながる方式（Kerberos）もあるが、利用者の PC がドメインに参加している必要がある</td></tr>
+    <tr><td>外部認証サーバーの仲介</td><td>SAML 2.0 · OIDC の仲介</td><td>顧客企業がすでに持っている認証サーバーの確認結果を受け取って渡す機能がある。認証サーバーを持つ顧客企業に適用する</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>アカウント供給</h4>
+<p>アカウントは人が認証サーバーに直接作るのではなく、人事マスターから流れてくる。入社すればでき、異動すれば所属が変わり、退職すればログインが止まる。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>区間</th><th>方式</th><th>確認した事実と注意点</th></tr></thead>
+    <tbody>
+    <tr><td>人事マスター → 認証サーバー</td><td>アカウント供給モジュール（自社開発）が管理 API を呼び出す</td><td>Keycloak は管理画面のすべての機能を管理 REST API で提供する。標準のアカウント供給仕様である SCIM API は 26.8.0 で正式機能になったが、一括処理と並べ替えが欠けているので、最初は管理 API を使い、SCIM は成熟度を見ながら検討する</td></tr>
+    <tr><td>認証サーバー → 接続システム</td><td>初回ログイン時にアカウントを自動作成</td><td>接続システムは、認証サーバーから渡された利用者情報でアカウントを作る。GitLab と Confluence の文書にこの方式がある</td></tr>
+    <tr><td>退職処理</td><td>認証サーバーでログインを遮断</td><td>認証サーバーで止めれば、すべての接続システムに新たにログインできなくなる。各システムに残ったアカウントと発行済みのトークンを整理する作業は、アカウント供給モジュールに別に入れる。Keycloak が接続システムにアカウントの変更を直接送り込む機能は確認できなかった</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note warn"><span class="nh">一度のログアウトですべてのシステムがログアウトされるわけではない</span>
+ログアウトの伝達は方式ごとに動作が違う。Keycloak の文書には、SAML 方式のシステムがログアウト要求を受け取らないという説明がある。そのため「統合ログアウト」は約束せず、システムごとのログイン維持時間を短く取り、機密性の高い機能は再確認するポリシーで設計する。</div>
+
+<h3>実装設計 ② システムごとの連携</h3>
+<p>現状分析で見たシステムごとに、どの方法でつなげられるかを整理した。商用製品は公式文書に連携方法があり、自社開発のシステムはログイン部分を標準方式に置き換える。表が長いので折りたたんでおいた。</p>
+<details class="tbl-fold">
+<summary>システムごとの連携方法 <span class="tf-n">12 行</span></summary>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>システム</th><th>連携方法</th><th>確認した事実と注意点</th></tr></thead>
+    <tbody>
+    <tr><td>AI Hub</td><td>OIDC の認可コード方式でログインを置き換える</td><td>独自のログインアドレスと 2 段階認証の画面を外し、認証サーバーに渡す。グループウェアのパスワードを AI Hub がもう受け取らなくなる。2 段階認証の登録と初期化依頼の業務は認証サーバーに移す</td></tr>
+    <tr><td>OMNI CI/CD Board</td><td>OIDC でログインを置き換え、AI ツール用トークンは段階的に統合</td><td>パスキーと認証アプリは認証サーバーの機能で置き換える。ボードが独自に発行する AI ツール用トークンは最初はそのまま残し、下の「AI ツールとエージェント」の方式に移すかどうかを検討する</td></tr>
+    <tr><td>DRS</td><td>OmniEsol と同じ方式でログイン連携を追加</td><td>DRS も DEWS 画面フレームワークで作られているので、OmniEsol のログイン連携と同じ方式が使えるとみている。グループウェアで確認した人に DRS のパスワードを改めて作らせる手続きと管理者の利用承認メッセージがなくなり、権限の付与だけが DRS に残る。6 桁の認証番号は認証サーバーの二次認証で置き換える</td></tr>
+    <tr><td>Amaranth 10</td><td>製品に標準ログイン連携を追加（設計が必要）</td><td>利用者が最初に開くシステムで、人事と組織の情報を持つ側だ。QR 認証は認証サーバーの二次認証の手段に移す。製品の構造を確認しないと方式を決められない</td></tr>
+    <tr><td>NSM10</td><td>OmniEsol と同じ方式でログイン連携を追加</td><td>画面が OmniEsol と同じ DEWS フレームワークで作られているので、下の OmniEsol 製品のログイン連携を作れば NSM10 にも同じ方式が使えるとみている。独自のアカウントを人事マスター基準にそろえ、メッセージ OTP は認証サーバーの二次認証で置き換える。サーバー側の構造は確認できなかった</td></tr>
+    <tr><td>GitLab</td><td>標準搭載の OIDC 連携を設定</td><td>すべてのティアで使え、公式文書に Keycloak 連携の節がある。認証サーバーが HTTPS である必要がある。グループ単位の権限制御は上位ティアの機能だ。社内 GitLab のバージョン（<code>XXXXX</code>）で現在の文書の設定がそのまま合うかを確認してから決める</td></tr>
+    <tr><td>Confluence</td><td>製品の SSO 機能で SAML または OIDC を設定</td><td>Data Center 製品に SSO 機能が含まれていると要約されているが、公式文書は開けなかった。社内 Confluence の種類とバージョンから確認する必要がある</td></tr>
+    <tr><td>Jenkins</td><td>OIDC 認証プラグイン</td><td>公式プラグインがある。過去にセキュリティ勧告が何件も出ているので最新版の維持が条件で、プラグインが求める Jenkins の最低バージョンを確認する必要がある。スクリプトは API トークンを使わなければならない</td></tr>
+    <tr><td>DEWS Forge · DevKit</td><td>すでに標準方式。全社の認証サーバーと統合するか、信頼関係でつなぐ</td><td>今の認証サーバーを全社の認証サーバーに育てる方法と、全社の認証サーバーを別に立てて DEWS Forge の認証サーバーがその確認結果を受け取って使う方法がある。パートナー企業と顧客企業のアカウントが一緒に入っているので、社員のアカウントと分ける基準を決める必要がある。DEWS Forge の担当者と協議して決める</td></tr>
+    <tr><td>その他のデスクトップツール</td><td>ブラウザでの承認後にトークンを受け取る</td><td>ツールがブラウザを開き、利用者が承認するとトークンを受け取る方式（認可コードと PKCE、自分の PC のアドレスで受け取る）を使う。画面のないツールはデバイスコード方式（RFC 8628）を使い、Keycloak がサポートしている</td></tr>
+    <tr><td>OmniEsol 製品と社内 ERP</td><td>製品のログインモジュールに OIDC と SAML の連携を追加</td><td>顧客提供の核心だ。社内 ERP が同じログイン画面を使うので、社内 ERP に先に適用して検証する。Java の Web フレームワーク向けの標準連携ライブラリがある。製品の既存の認証構造に合わせた設計が必要だ</td></tr>
+    <tr><td>標準をサポートしないシステム</td><td>前段に認証プロキシを置く</td><td>oauth2-proxy や Apache の mod_auth_openidc がログインを代わりに処理し、利用者情報を後ろのシステムに渡す。後ろのシステムがその情報を信頼するよう改修し、プロキシを通らないアクセスをネットワークで遮断する必要がある</td></tr>
+    </tbody>
+</table>
+</div>
+</details>
+<div class="note"><span class="nh">つなぐ順番</span>
+すでに認証サーバーを運用している DEWS Forge を出発点にする。試験適用の候補は、公式文書に Keycloak 連携が明記されている GitLab と、画面の構造を確認した AI Hub、OMNI CI/CD Board、DRS だ。これらのシステムがつながれば、「グループウェアのパスワードの再入力」と「サイトごとに違う二次認証」が同時になくなり、効果が最もよく表れる。</div>
+
+<h3>実装設計 ③ 二次認証と AI ツール</h3>
+<p>二次認証は認証サーバーが一度だけ行い、いま使っている手段をそのまま生かす。AI ツールは人のログインを借りず、認証サーバーから範囲の決まったトークンを受け取る。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>二次認証の手段</th><th>実装</th><th>注意点</th></tr></thead>
+    <tbody>
+    <tr><td>認証アプリの OTP</td><td>Keycloak の標準機能</td><td>Google Authenticator のようなアプリをそのまま使う。いまサイトごとに別々の登録が一つにまとまる。通信が要らないので、閉域網の顧客企業の基本手段にする</td></tr>
+    <tr><td>パスキー</td><td>Keycloak の標準機能</td><td>デバイスに保存された鍵と指紋・顔・PIN でログインする方式だ。二次認証としても、パスワードなしのログインとしても使える。いま CI/CD にだけ別に登録しているパスキーを、すべてのシステムで使えるようになる</td></tr>
+    <tr><td>復旧コード</td><td>Keycloak の標準機能</td><td>スマートフォンをなくしたときに使う使い捨てのコードだ</td></tr>
+    <tr><td>Amaranth の QR 認証</td><td>自社開発（認証ステップの拡張）</td><td>Keycloak は、ログインの流れに独自の認証ステップを差し込む拡張の仕組みを提供している。この仕組みでつなげられるが標準機能ではなく、承認待ちの処理方式は設計が必要だ</td></tr>
+    <tr><td>Amaranth のメッセージ OTP</td><td>自社開発（認証ステップの拡張）</td><td>上と同じ。グループウェアの障害時にログインが止まらないよう、別の手段も合わせて登録させる</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note warn"><span class="nh">独自の認証ステップの維持コスト</span>
+Keycloak の文書は、認証の拡張の仕組みを内部用と表示し、新しいバージョンで変わりうると書いている。QR 認証とメッセージ OTP をつなげば、エンジンを上げるたびに互換性を確認する作業がついてくる。運用業務に入れておく。</div>
+<h4>機密性の高い機能の再確認</h4>
+<p>朝に一度ログインすれば一般のシステムはそのまま開き、デプロイの実行や権限の変更のような機密性の高い機能は、入るときに二次認証をもう一度求める。OMNI CI/CD Board がすでにパスキーで行っている再確認を認証サーバーのポリシーに移し、すべてのシステムが同じ方式で使えるようにする。</p>
+<h4>AI ツールとエージェント</h4>
+<ol>
+    <li><strong>ツールが権限を要求。</strong>ツールが認証サーバーに、必要な範囲を明らかにして要求する。</li>
+    <li><strong>利用者が承認。</strong>ブラウザで利用者がログインした状態で承認する。</li>
+    <li><strong>トークンの発行。</strong>対象システム、範囲、期限の決まったトークンをツールが受け取る。</li>
+    <li><strong>システムがトークンを検証。</strong>システムは、トークンが自分宛てに発行されたものかを確認し、許可された機能だけを開く。</li>
+</ol>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>項目</th><th>設計</th><th>根拠と注意点</th></tr></thead>
+    <tbody>
+    <tr><td>標準</td><td>MCP 仕様の認証手続きに従う</td><td>MCP は、AI ツールが外部システムの機能を呼び出して使うための接続規格だ。MCP 仕様は認証を任意としつつ、HTTP で接続するサーバーが認証を使うなら OAuth 2.1 ベースの手続きに従うよう推奨している。2025-06-18 版から MCP サーバーと認証サーバーの役割を分けた。OAuth 2.1 はまだドラフトだ</td></tr>
+    <tr><td>認証サーバー</td><td>Keycloak を MCP の認証サーバーとして使う</td><td>Keycloak の公式文書に MCP 連携の案内がある。2025-03-26 版の仕様はサポートし、それ以降の版は実験的機能に頼っているので、エンジンのバージョンによって範囲を確認する必要がある</td></tr>
+    <tr><td>ツールの登録</td><td>事前登録</td><td>最新の仕様が勧めるツールの識別方式は、認証サーバーがツールのインターネット上のアドレスを読みに行く構造なので、閉域網ではそのまま使いにくい。許可するツールを認証サーバーにあらかじめ登録する</td></tr>
+    <tr><td>トークンの原則</td><td>短い期限、対象の指定、最小の範囲</td><td>MCP 仕様は、短い期限のトークン、トークンを対象サーバーに結びつけること、受け取ったトークンを他のシステムにそのまま渡さないことを求めている</td></tr>
+    <tr><td>人のアカウントの共有禁止</td><td>ツールにパスワードやログイン状態を渡さない</td><td>パスワードを渡さず権限を最小化せよという OAuth のセキュリティ勧告（RFC 9700）の原則をエージェントに適用したものだ。エージェントだけを扱う別の標準は確認できなかった</td></tr>
+    <tr><td>既存のトークン</td><td>OMNI CI/CD Board の独自トークンは併用</td><td>いま使っているトークンを一度になくさない。認証サーバーのトークンも受け付けるようにしてから移す</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>実現可能性の検討</h3>
+<p>できる。新しい技術を発明する仕事ではなく、長く検証された標準を DOUZONE の環境に合わせて組み立てる仕事だ。難しいのは技術ではなく、システムごとにログインを付け替える作業と運用の責任だ。</p>
+<div class="diagram">
+<svg viewBox="0 0 640 196" role="img" aria-label="DOUZONE が自ら作る部分と、検証済みのオープンソースエンジンを持ってきて使う部分。上の四つの枠は人事連携、管理画面、DOUZONE 製品連携、二次認証の手段で、下の一列は SAML 2.0、OIDC・OAuth 2.0、セッション・トークン管理、署名・暗号化だ">
+    <text class="d-sub" x="16" y="22">DOUZONE が自ら作る部分</text>
+    <rect class="d-box accent" x="16" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="86" y="54" text-anchor="middle">人事連携</text>
+    <text class="d-sub" x="86" y="72" text-anchor="middle">アカウント供給と回収</text>
+    <rect class="d-box accent" x="172" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="242" y="54" text-anchor="middle">管理画面</text>
+    <text class="d-sub" x="242" y="72" text-anchor="middle">ポリシー · 監査照会</text>
+    <rect class="d-box accent" x="328" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="398" y="54" text-anchor="middle">自社製品の連携</text>
+    <text class="d-sub" x="398" y="72" text-anchor="middle">ERP · グループウェア</text>
+    <rect class="d-box accent" x="484" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="554" y="54" text-anchor="middle">二次認証の手段</text>
+    <text class="d-sub" x="554" y="72" text-anchor="middle">QR · メッセージ OTP</text>
+    <text class="d-sub" x="16" y="114">検証済みのオープンソースエンジンを持ってきて使う部分</text>
+    <rect class="d-box soft" x="16" y="124" width="608" height="56" rx="9"/>
+    <text class="d-label sm" x="86" y="157" text-anchor="middle">SAML 2.0</text>
+    <text class="d-label sm" x="242" y="157" text-anchor="middle">OIDC · OAuth 2.0</text>
+    <text class="d-label sm" x="398" y="157" text-anchor="middle">セッション · トークン管理</text>
+    <text class="d-label sm" x="554" y="157" text-anchor="middle">署名 · 暗号化</text>
+</svg>
+<div class="d-cap">セキュリティ事故が起きやすいプロトコル処理は検証済みのエンジンに任せ、DOUZONE は DOUZONE にしかできない部分を作る。</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>根拠</th><th>内容</th></tr></thead>
+    <tbody>
+    <tr><td>標準が成熟している</td><td>SAML 2.0 は 2005 年、OIDC は 2014 年に標準になり、主な業務サービスのほとんどがサポートしている。連携ライブラリも言語ごとにそろっている</td></tr>
+    <tr><td>エンジンを新たに書く必要がない</td><td>Keycloak のようなオープンソースの認証サーバーが、SAML 2.0 と OIDC、二次認証、外部認証サーバーの仲介をすでに提供している。ライセンス（Apache 2.0）上、製品に組み込んで提供できる</td></tr>
+    <tr><td>DOUZONE が持つものが核心の材料だ</td><td>人事と組織のマスター、グループウェアという利用者との接点、すでに運用中の QR 認証とメッセージがある。一般の SSO 製品が顧客企業ごとに新たに構築しなければならない部分だ</td></tr>
+    <tr><td>社内に運用の先例がある</td><td>DEWS Forge が Keycloak の認証サーバーで DevKit とログインを共有している。グループウェアのアカウントでのログイン、パートナー企業と顧客企業のアカウント、認証アプリによる二次認証、独自のログイン画面まですでに実装されている</td></tr>
+    <tr><td>段階ごとに確認できる</td><td>システム一、二個から始め、結果を見て広げる。既存のログインも並行して開けておく期間を置くので、元に戻せる</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>すでに解かれた問題</th><th>工数と決定が要る問題</th></tr></thead>
+    <tbody>
+    <tr><td>SAML 2.0 と OIDC のプロトコル処理</td><td>社内システムごとに独自のログインを標準連携に置き換える作業</td></tr>
+    <tr><td>ログイン状態とトークンの管理</td><td>標準をサポートしない古いシステムの接続</td></tr>
+    <tr><td>標準の OTP アプリ、パスキーのような汎用の二次認証</td><td>冗長化と障害時の非常用ログイン</td></tr>
+    <tr><td>標準をサポートする外部サービスとの接続</td><td>運用の主体と責任範囲、セキュリティ認証の取得</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note"><span class="nh">確認していないこと</span>
+各社内システムの現在の認証構造と改修の難易度は、まだ調査していない。システムごとの工数は第 1 段階の調査が終わらないと言えないので、この提案の日程には数値を入れていない。</div>
+
+<h3>顧客企業への提供モデル</h3>
+<p>顧客企業の状況は三つに分かれ、同じ認証サーバーが三つの場合をすべて受け持つ。認証サーバーを持たない顧客には、DOUZONE の SSO が会社のログイン窓口になる。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>顧客の状況</th><th>提供するもの</th><th>DOUZONE の認証サーバーの役割</th></tr></thead>
+    <tbody>
+    <tr><td>認証サーバーがない</td><td>DOUZONE の SSO を会社のログイン窓口として提供</td><td>認証サーバー。DOUZONE の製品と顧客企業の他の業務システムをまとめる</td></tr>
+    <tr><td>社内のアカウント保管先（AD、LDAP）だけがある</td><td>既存のアカウントをそのまま使う SSO</td><td>認証サーバー。アカウントは既存の保管先から読み込む</td></tr>
+    <tr><td>認証サーバーがすでにある</td><td>DOUZONE の製品を顧客の認証サーバーに連携</td><td>仲介。顧客の認証サーバーの確認結果を受け取り、DOUZONE の製品群に渡す</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>オンプレミスの顧客への対応</h4>
+<p>OmniEsol 製品群は顧客企業のサーバールームに設置して使う場合が多く、こうした顧客から SSO の要求がよく出る。社内にグループウェア、業務ポータル、自社開発のシステムが並んでいて、ERP だけ別にログインするのが不便だからだ。閉域網だけで運用する顧客はインターネットベースの認証サービスを使いにくく、インストール型で提供される認証サーバーが必要になる。そこで顧客への提供はインストール型を基本とする。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>インストール型で変わること</th><th>準備する内容</th></tr></thead>
+    <tbody>
+    <tr><td>インターネットなしで動作</td><td>外部サービスに頼らず、閉域網の中でログイン、二次認証、アカウント連携がすべて動かなければならない。二次認証は通信の要らない OTP アプリ方式を基本にする</td></tr>
+    <tr><td>既存のアカウント保管先との接続</td><td>オンプレミスの顧客は AD や LDAP を使っている場合が多い。既存のアカウントとパスワードをそのまま使えるようにつなぐ</td></tr>
+    <tr><td>顧客企業の他のシステムとの接続</td><td>顧客企業のグループウェアと自社開発のシステムをつなぐ作業が、構築範囲の大部分を占める。標準連携の手引きと、標準をサポートしないシステム用の連携モジュールが必要だ</td></tr>
+    <tr><td>インストールと更新</td><td>OmniEsol のインストール手順に一緒に入るインストールパッケージと、セキュリティパッチを顧客企業に届けて適用する手順が必要だ。顧客企業ごとにバージョンが分かれていくのを管理しなければならない</td></tr>
+    <tr><td>冗長化</td><td>顧客企業の機器の上で冗長化を構成しなければならないので、推奨構成と最小構成を分けて示す</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>DOUZONE の競争優位</h4>
+<ul>
+    <li><strong>人事マスターとつながっている。</strong>入社すればアカウントができ、退職すればすべてのアクセスが切れる流れを、追加の構築なしに提供する。</li>
+    <li><strong>導入のハードルが低い。</strong>DOUZONE の製品を使う顧客は利用者登録が済んでいるので、オプションを有効にする程度から始められる。</li>
+    <li><strong>社内での運用がそのまま実績になる。</strong>DOUZONE が自社のシステムをまとめて使う姿が、そのまま事例になる。</li>
+</ul>
+<h4>製品化の要件</h4>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>項目</th><th>内容</th></tr></thead>
+    <tbody>
+    <tr><td>他のシステムとの接続</td><td>DOUZONE の製品だけがまとまるのでは価値が半分だ。標準をサポートするサービスは設定で、サポートしないシステムは連携モジュールと手引きでつなぐ</td></tr>
+    <tr><td>デプロイ形態</td><td>顧客企業向けのインストール型を先に整え、クラウド型は後に回す。OmniEsol の顧客の多くがオンプレミスだからだ</td></tr>
+    <tr><td>汎用の二次認証</td><td>顧客企業に Amaranth がないこともあるので、標準の OTP アプリとパスキーを基本にする</td></tr>
+    <tr><td>管理機能</td><td>アクセス履歴と監査記録、アクセスポリシー（時間、場所、デバイス）、パスワードポリシー、管理者画面</td></tr>
+    <tr><td>セキュリティ認証と責任範囲</td><td>公共と金融はセキュリティ認証を求める場合が多い。取得の期間と費用を日程に入れ、事故時の責任範囲を契約で定める</td></tr>
+    <tr><td>運用サポート</td><td>ログインの障害は顧客企業の業務全体を止めるので、対応体制が一般の製品より重い</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>想定される質問と回答</h3>
+<p>提案を検討するときに出そうな質問を先に書き、答えをつけた。指摘が正しい部分はそのまま認め、計画に反映した。</p>
+<p><strong>Q. システムごとに認証を別々に置いている今のほうが安全ではないか。</strong><br>
+A. 別々に置く効果は、今の構造ではほとんど出ていない。サイトごとに別々に登録した認証アプリがすべて同じスマートフォン一台に入っていて、デバイス一つをなくせばまとめて破られる。NSM10 は Amaranth のメッセージに頼っており、AI Hub と OMNI CI/CD Board はグループウェアのパスワードをそのまま受け取っているので、すでに独立していない。退職者のアカウントはアカウント保管先五か所で別々に回収しなければならず、一か所でも漏れれば残る。分離の実際の効果は、機密性の高いシステムにだけより強い確認を求めることから生まれるもので、これは統合認証のポリシーでより正確に実装できる。</p>
+<p><strong>Q. 一か所が破られれば全部破られる。むしろ危険だ。</strong><br>
+A. もっともな指摘で、最も重く扱うべき点だ。ただ今は認証の地点が複数あって水準がまちまちなので、最も弱いところが破られる。一か所に集めれば、強い二次認証、異常なアクセスの検知、監査記録、退職者の即時遮断をその一か所に集中できる。その代わり、認証サーバーのセキュリティ点検と冗長化を必須条件とする。</p>
+<p><strong>Q. 認証サーバーが止まれば、どのシステムにも入れなくなる。</strong><br>
+A. 冗長化で備え、すでにログインしているシステムは認証サーバーが止まっても使い続けられる。管理者用の非常用ログイン手順を別に用意する。今も NSM10 は Amaranth が止まると入れないので、依存が新たに生まれるのではなく、一か所に整理されるということだ。</p>
+<p><strong>Q. DEWS Forge がすでにやっているのに、なぜまた作るのか。</strong><br>
+A. 新しく作ろうというのではなく、その構成を全社に広げようという提案だ。今は二つのシステムしかまとまっておらず、アドレスも特定のツールの下にある。全社の認証として使うには、独立したアドレスと冗長化、人事マスターとの連携、運用の責任が必要だ。DEWS Forge の担当者の経験が、この課題の最大の資産だ。</p>
+<p><strong>Q. 市場に SSO 製品はすでに多い。買って使えばよい。</strong><br>
+A. 社内の統合だけが目的なら、購入も選択肢だ。この提案が自前で作ろうという理由は、人事マスターとの連携と DOUZONE 製品群との連携が核心であり、顧客企業に製品として提供するには DOUZONE が所有している必要があるからだ。エンジンはオープンソースを使うので、新たに作る範囲は大きくない。</p>
+<p><strong>Q. 後発として SSO 市場で勝てるのか。</strong><br>
+A. 独立した SSO 製品として競うのではない。DOUZONE の製品を使っていて認証サーバーを持たない顧客に、「DOUZONE 製品群の統合ログインと人事連携のアカウント管理」を提供することが目標だ。既存の顧客基盤が販売経路になる。</p>
+<p><strong>Q. SAML は古い方式ではないか。</strong><br>
+A. 古いが、企業間の連携ではいまも基本の要求だ。だから SAML だけでなく OIDC も合わせてサポートする構成で提案している。</p>
+<p><strong>Q. システムごとに改修する工数が大きい。</strong><br>
+A. 工数の大部分がここから出るのはそのとおりだ。標準連携ライブラリを使い、既存のログインも並行して開けたままシステムを一つずつ移す。新しく作るサイトは最初から統合認証につなげば、認証を別に作らずに済むので、むしろ工数が減る。</p>
+<p><strong>Q. オープンソースをベースにした製品を売ってもよいのか。</strong><br>
+A. ライセンス上は可能だ。その代わりエンジンのセキュリティパッチに追随する責任が生じるので、バージョン管理と点検の手順を運用項目に入れる。</p>
+<p><strong>Q. AI ツールにトークンを渡すと、もっと危険ではないか。</strong><br>
+A. 今のように人のログイン状態をツールが借りて使うほうが危険だ。範囲と期限の決まったトークンはツールごとに記録が残り、問題が起きればそのトークンだけを切れる。</p>
+<p><strong>Q. 誰が運用し、責任を負うのか。</strong><br>
+A. まだ決まっておらず、この提案が求める決定事項だ。試験適用の段階で運用の負担を実測してから主体を決める順序を提案する。</p>
+<p><strong>Q. 公共と金融はセキュリティ認証なしでは売れない。</strong><br>
+A. そのとおりだ。だから最初の対象は民間の中堅・中小の顧客とし、セキュリティ認証は製品化段階の課題にした。</p>
+<p><strong>Q. 顧客の需要は実際にあるのか。</strong><br>
+A. 問い合わせが増えているという現場の実感はあるが、集計した数値はない。第 1 段階で問い合わせの事例を集め、類型別に分けて確認する。</p>
+
+<h3>リスクと対応</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>リスク</th><th>影響</th><th>対応</th></tr></thead>
+    <tbody>
+    <tr><td>認証サーバーの障害</td><td>接続された全システムで新規ログインが止まる</td><td>冗長化、ログイン状態の維持時間の設計、非常用ログイン手順、障害訓練</td></tr>
+    <tr><td>認証サーバーへの侵害</td><td>全システムへのアクセスが露出</td><td>外部のセキュリティ点検、管理者アカウントの強い二次認証、署名鍵の保管と交換の手順、異常なアクセスの検知</td></tr>
+    <tr><td>システム改修の遅れ</td><td>統合の範囲が広がらない</td><td>システムごとの難易度を先に調べ、易しいものから適用する。新しいサイトは最初から統合認証につなぐ</td></tr>
+    <tr><td>古いシステムが標準をサポートしない</td><td>一部のシステムが統合から外れる</td><td>前段で代わりに認証する仲介方式を検討する。外れるシステムは一覧で管理する</td></tr>
+    <tr><td>エンジンのセキュリティ脆弱性</td><td>パッチが遅れると露出</td><td>エンジンのバージョン追跡と定期更新を運用業務として指定する</td></tr>
+    <tr><td>顧客企業の設置版のパッチ遅れ</td><td>顧客企業ごとにバージョンが分かれ、脆弱なバージョンが残る</td><td>パッチの配布と適用の手順を保守契約に入れ、顧客企業ごとの設置バージョンを一覧で管理する</td></tr>
+    <tr><td>顧客企業の運用負担</td><td>障害対応の人員と費用が増える</td><td>試験導入の顧客で運用負担を測り、サポート体制と価格に反映する</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>段階的な推進</h3>
+<p>一度に製品を作らない。段階ごとに確認する基準を置き、基準を超えたら次の段階に進む。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>段階</th><th>やること</th><th>次の段階に進む基準</th></tr></thead>
+    <tbody>
+    <tr><td>第 1 段階 現状調査</td><td>DEWS Forge の認証サーバーの構成確認と担当者との協議、社内システムの一覧と認証方式、システムごとの改修難易度、顧客企業の SSO の問い合わせ事例と類型、エンジン候補の比較</td><td>試験対象のシステムと見込み工数が決まる</td></tr>
+    <tr><td>第 2 段階 社内試験</td><td>認証サーバーの構成、人事マスターとの接続、試験システムの連携（Web システムとデスクトップツールを含めて二、三個）、QR とメッセージ OTP を二次認証の手段として接続、ツール用トークンの発行試験</td><td>試験の利用者が一度のログインで対象システムを使え、退職処理が一度で反映される</td></tr>
+    <tr><td>第 3 段階 社内での拡大と製品連携</td><td>社内システムの追加接続、冗長化と非常時の手順、DOUZONE 製品の SAML と OIDC の連携機能</td><td>社内の主要システムがつながり、障害訓練をクリアする</td></tr>
+    <tr><td>第 4 段階 顧客での試験と製品化</td><td>OmniEsol のオンプレミス顧客一、二社での試験、インストールパッケージとパッチ手順の整備、管理機能の強化、セキュリティ認証と価格の検討</td><td>試験導入の顧客の運用負担と効果が確認される</td></tr>
+    </tbody>
+</table>
+</div>
+<p>いま必要な決定は三つだ。第 1 段階の現状調査と第 2 段階の社内試験を進める承認、試験に参加する社内システム二、三個の指定、そして統合認証サーバーの運用主体を決める時期だ。最後の一つは、試験の結果を見てからに先送りすることを提案する。</p>
+
+<h3>エンジンの候補と韓国の制度</h3>
+<p>Keycloak を選んだ理由と、製品として出すときにぶつかる韓国の認証制度を整理した。確認できなかった欄は空けておかず、「未確認」と書いた。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>エンジン</th><th>ライセンス</th><th>SAML 認証サーバー</th><th>OIDC</th><th>LDAP 連携</th><th>判断</th></tr></thead>
+    <tbody>
+    <tr><td>Keycloak</td><td>Apache 2.0</td><td>サポート</td><td>サポート</td><td>サポート</td><td>三つをすべて備え、インストール型での再配布に制約が少ない</td></tr>
+    <tr><td>Authentik</td><td>基本は MIT、一部の機能は別ライセンス</td><td>サポート</td><td>サポート</td><td>サポート</td><td>機能ごとのライセンス確認が必要だ</td></tr>
+    <tr><td>Zitadel</td><td>基本は AGPL-3.0</td><td>未確認</td><td>サポート</td><td>サポート</td><td>インストール型の製品に組み込んで配布すると、ソース公開義務の検討が必要になる</td></tr>
+    <tr><td>Ory（Hydra · Kratos）</td><td>Apache 2.0</td><td>単体では非対応</td><td>サポート</td><td>未確認</td><td>SAML は別の製品が受け持つ</td></tr>
+    <tr><td>Dex</td><td>Apache 2.0</td><td>非対応</td><td>サポート</td><td>サポート</td><td>上位の認証サーバーにつなぐ用途なので、SAML の認証サーバーにはなれない</td></tr>
+    <tr><td>Authelia</td><td>Apache 2.0</td><td>未確認</td><td>サポート</td><td>未確認</td><td>前段の認証プロキシとしての性格が強い</td></tr>
+    </tbody>
+</table>
+</div>
+<p>顧客企業との連携には SAML 認証サーバーの機能が、社内ツールには OIDC が、オンプレミスの顧客企業には LDAP 連携が必要だ。確認できた範囲でこの三つをすべて備え、ライセンスがインストール型の配布に合うのは Keycloak だ。最終的な選択は、第 1 段階で実際にインストールして比較してから決める。</p>
+<p>Microsoft Entra ID、Okta、Google Cloud Identity は、公式文書がクラウドサービスとして説明しており、ログインのときにそのサービスに到達できる必要がある。そのため、閉域網だけで運用するオンプレミスの顧客企業には合わないと判断した。この判断は公式文書の文言ではなく、サービスの構造から導いた推論だ。</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>韓国の制度</th><th>確認した内容</th><th>提案書の立場</th></tr></thead>
+    <tbody>
+    <tr><td>国家用 SSO 保護プロファイル</td><td>「統合認証（SSO）」製品の国家用保護プロファイルがある（V3.0、KECS-PP-1230-2023）。SSO サーバーとエージェントからなる構成を前提とし、認証トークンの生成に検証済み暗号モジュールを求める。2025 年の後続版があるが、本文は読めなかった</td><td>公共市場に出すには、この基準に合わせた評価が必要だ。オープンソースのエンジンをそのまま使うと要件に合わない可能性があるので、評価機関への確認が先だ。そのため最初の対象は民間の顧客とする</td></tr>
+    <tr><td>公共機関の導入要件</td><td>CC 認証やセキュリティ機能確認書のような事前要件を確認するという一般的な手続きは、二次資料で確認した。SSO にどれが必須かは、現行の要件表を見ていない</td><td>「CC 認証が必須」とも「確認書で足りる」とも断定しない。第 4 段階で要件表を確認する</td></tr>
+    <tr><td>韓国の電子金融監督規定</td><td>個人ごとの認証手段の付与、最小権限、稼働記録の保存、退職者アカウントの即時整理といった要求がある（以前の版の条文にもとづく）。規定に SSO という言葉はない</td><td>規定が SSO を求めているとは書かない。こうした要求を一か所で管理しやすくなるという点だけを根拠に挙げる。条文番号は現行版で改めて確認する</td></tr>
+    <tr><td>個人情報の安全性確保措置基準</td><td>アクセス権限の最小付与と変更履歴の保管、アクセス記録の保管の要求がある（二次資料にもとづく）</td><td>認証サーバーは、アカウントと権限付与の履歴、ログインの記録を一か所に集める。ただしアクセス記録は業務システム内の処理内容まで含むので、認証サーバーだけで満たせるとは書かない</td></tr>
+    <tr><td>人工知能基本法</td><td>2026-01-22 施行。AI システムのアクセス制御や記録を直接求める条項は確認されなかった</td><td>この法律を SSO の根拠には挙げない</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>SAML 実装のセキュリティ点検</h4>
+<p>SAML は、署名検証の実装の誤りが認証の回避につながった例がいくつもある。2012 年の研究は主要な SAML 実装 14 種のうち 11 種で署名ラッピングの脆弱性を報告し、2025 年には広く使われている SAML ライブラリで認証回避の脆弱性（CVE-2025-25291、CVE-2025-25292）が公開された。この提案がプロトコル処理を自分で書かず、検証済みのエンジンとライブラリに任せる理由だ。検証済みのものでも脆弱性は出るので、パッチの追跡を運用業務とし、OWASP の SAML 点検項目（署名アルゴリズム、要求と応答の照合、リプレイの検知、有効期間など）で連携の結果を検収する。</p>
+
+<h3>付録: 用語、確認できなかった事項、出典</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>用語</th><th>意味</th></tr></thead>
+    <tbody>
+    <tr><td>SSO</td><td>一度ログインすれば、つながった複数のシステムをログインし直さずに使える方式</td></tr>
+    <tr><td>統合認証サーバー（IdP）</td><td>本人確認を引き受け、その結果を他のシステムに知らせるサーバー</td></tr>
+    <tr><td>SAML 2.0</td><td>認証サーバーが署名した XML の確認書をブラウザ経由でシステムに渡す標準（OASIS、2005 年）。企業間の Web ログイン連携に広く使われる</td></tr>
+    <tr><td>OIDC</td><td>OAuth 2.0 の上に本人確認を載せた標準（OpenID Connect Core 1.0、2014 年）。Web、モバイル、デスクトップツール、API 呼び出しに幅広く使われる</td></tr>
+    <tr><td>PKCE</td><td>ツールが受け取った認可コードを他人が横取りして使えないようにする OAuth の補強手続き（RFC 7636）</td></tr>
+    <tr><td>トークン</td><td>「誰が、何を、いつまでできるか」を収めて認証サーバーが発行する証票</td></tr>
+    <tr><td>二次認証</td><td>パスワードに加えて、QR、OTP、パスキーのような手段でもう一度確認すること</td></tr>
+    <tr><td>パスキー</td><td>デバイスに保存された鍵と指紋・顔・PIN でログインする方式。パスワードを入力しない</td></tr>
+    <tr><td>SCIM</td><td>アカウントの作成、変更、削除をシステム間で自動的に伝える標準（RFC 7643、7644）</td></tr>
+    <tr><td>MCP</td><td>AI ツールが外部システムの機能を呼び出して使うための接続規格</td></tr>
+    </tbody>
+</table>
+</div>
+<p>提案の段階で確認できなかった事項は以下のとおりだ。</p>
+<ul>
+    <li>AI Hub と OMNI CI/CD Board のサーバーが、受け取ったグループウェアのパスワードをどう確認し、どう扱っているか</li>
+    <li>Amaranth 10 の認証構造、社内 ERP と NSM10 のサーバー側の認証構造とアカウントの出どころ、社内 ERP の二次認証の有無</li>
+    <li>DEWS Forge の認証サーバーのバージョンと構成（冗長化の有無、社員のアカウントをグループウェアで確認する方式）、運用担当と拡張の可否</li>
+    <li>GitLab に二次認証がかかっているかと正確なバージョン、保有ライセンスのティア、社内 Confluence と Jenkins の種類とバージョン</li>
+    <li>社内システムとサイトの総数、社内ですでに進行中の統合認証の課題があるか</li>
+    <li>顧客企業の SSO の問い合わせの件数と類型、オンプレミスの顧客企業のアカウント保管先の現状</li>
+    <li>公共機関の導入要件表と SSO 保護プロファイル最新版の本文、金融と個人情報に関する告示の現行条文</li>
+    <li>Keycloak の複数クラスター構成の詳しい要件と性能の数値</li>
+</ul>
+<p>出典は 29 件だ。一覧は折りたたんでおいた。</p>
+<details class="tbl-fold">
+<summary>出典 <span class="tf-n">29 行</span></summary>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>分類</th><th>文書</th></tr></thead>
+    <tbody>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/downloads" target="_blank" rel="noopener">ダウンロードとバージョン</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/server/db" target="_blank" rel="noopener">サポートされる DB</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/server/features" target="_blank" rel="noopener">機能一覧</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/docs/latest/server_admin/index.html" target="_blank" rel="noopener">サーバー管理ガイド</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/docs/latest/server_development/index.html" target="_blank" rel="noopener">開発者ガイド（認証の拡張）</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/server/caching" target="_blank" rel="noopener">キャッシュとクラスター構成</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/high-availability/introduction" target="_blank" rel="noopener">高可用性</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/nightly/securing-apps/mcp-authz-server" target="_blank" rel="noopener">MCP 連携の案内</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/2026/10/keycloak-2680-released" target="_blank" rel="noopener">26.8.0 リリースの記事（SCIM）</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.cncf.io/projects/keycloak/" target="_blank" rel="noopener">CNCF の Keycloak プロジェクト</a></td></tr>
+    <tr><td>MCP</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">MCP 仕様の認証の節</a></td></tr>
+    <tr><td>連携</td><td><a href="https://docs.gitlab.com/administration/auth/oidc/" target="_blank" rel="noopener">GitLab の OIDC 連携</a></td></tr>
+    <tr><td>連携</td><td><a href="https://docs.gitlab.com/integration/saml/" target="_blank" rel="noopener">GitLab の SAML 連携</a></td></tr>
+    <tr><td>連携</td><td><a href="https://plugins.jenkins.io/oic-auth/" target="_blank" rel="noopener">Jenkins の OIDC 認証プラグイン</a></td></tr>
+    <tr><td>連携</td><td><a href="https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc" target="_blank" rel="noopener">oauth2-proxy の Keycloak 設定</a></td></tr>
+    <tr><td>連携</td><td><a href="https://github.com/OpenIDC/mod_auth_openidc" target="_blank" rel="noopener">mod_auth_openidc</a></td></tr>
+    <tr><td>連携</td><td><a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html" target="_blank" rel="noopener">Spring Security の OIDC ログイン</a></td></tr>
+    <tr><td>標準</td><td><a href="https://www.oasis-open.org/standard/saml/" target="_blank" rel="noopener">SAML 2.0（OASIS）</a></td></tr>
+    <tr><td>標準</td><td><a href="https://openid.net/specs/openid-connect-core-1_0.html" target="_blank" rel="noopener">OpenID Connect Core 1.0</a></td></tr>
+    <tr><td>標準</td><td><a href="https://www.rfc-editor.org/rfc/rfc6749" target="_blank" rel="noopener">OAuth 2.0（RFC 6749）</a></td></tr>
+    <tr><td>標準</td><td><a href="https://www.rfc-editor.org/rfc/rfc8628" target="_blank" rel="noopener">デバイスコード方式（RFC 8628）</a></td></tr>
+    <tr><td>標準</td><td><a href="https://datatracker.ietf.org/doc/html/rfc9700" target="_blank" rel="noopener">OAuth のセキュリティ勧告（RFC 9700）</a></td></tr>
+    <tr><td>標準</td><td><a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/" target="_blank" rel="noopener">OAuth 2.1 ドラフト</a></td></tr>
+    <tr><td>セキュリティ</td><td><a href="https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP の SAML 点検項目</a></td></tr>
+    <tr><td>セキュリティ</td><td><a href="https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/somorovsky" target="_blank" rel="noopener">SAML 署名ラッピングの研究（USENIX Security 2012）</a></td></tr>
+    <tr><td>セキュリティ</td><td><a href="https://github.blog/security/sign-in-as-anyone-bypassing-saml-sso-authentication-with-parser-differentials/" target="_blank" rel="noopener">SAML ライブラリの認証回避の事例（2025）</a></td></tr>
+    <tr><td>制度</td><td><a href="https://www.commoncriteriaportal.org/files/ppfiles/23-04-27%20(KECS-CR-24)(KECS-PP-1230-2023)PP%20Korean%20National%20Protection%20Profile%20for%20Single%20Sign%20On%20V3.0.pdf" target="_blank" rel="noopener">国家用 SSO 保護プロファイル V3.0</a></td></tr>
+    <tr><td>制度</td><td><a href="https://www.law.go.kr/행정규칙/전자금융감독규정" target="_blank" rel="noopener">韓国の電子金融監督規定</a></td></tr>
+    <tr><td>制度</td><td><a href="https://www.law.go.kr/행정규칙/개인정보의안전성확보조치기준" target="_blank" rel="noopener">個人情報の安全性確保措置基準</a></td></tr>
+    </tbody>
+</table>
+</div>
+</details>
+<p>クラウドの認証サービスを除外した根拠として、<a href="https://learn.microsoft.com/en-us/entra/fundamentals/what-is-entra" target="_blank" rel="noopener">Microsoft Entra ID の紹介</a>と <a href="https://help.okta.com/en-us/content/topics/directory/ad-agent-prerequisites.htm" target="_blank" rel="noopener">Okta AD エージェントの前提条件</a>を参照した。</p>
+
+<h3>事実確認ノート</h3>
+<p class="scn-sub">この文書は、2026 年 12 月 2 日に作成された社内検討用の提案書（バージョン 1.0）をこのウィキに移した公開版だ。社内システムのアドレス、内部 API のパス、認証領域の名前、バージョンの手がかりは <code>XXXXX</code> で伏せ、ログイン画面のキャプチャは載せていない。それ以外の内容と数値は原本のままだ。</p>
+<p class="scn-sub">現状分析は、提案者が 2026 年 12 月 2 日に八つのシステムのログイン画面をログインしないまま開き、画面と画面ソースを見た結果と、提案者の利用経験にもとづく。アカウント情報を入力した画面やログイン後の画面は見ていない。Keycloak、GitLab、Jenkins のプラグイン、MCP 仕様、IETF と OASIS の標準文書は提案者が公式サイトで確認し、本文を開けず検索の要約でしか見られなかった項目（Confluence の SSO 機能、2025 年版の保護プロファイル、公共機関の要件など）は本文でそう明記した。実際のインストールと連携の試験は行っておらず、このウィキも原本の事実関係を改めて確認してはいない。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> Douzone · dev.Center · Proposal · 統合認証（SSO）ソリューション &middot; <span class="pr-k">作成日</span> 2026-12-04 &middot; <span class="pr-k">更新日</span> 2026-12-04</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/news-20261014-ledger-write-mcp/">帳簿に書くエージェント — Digits Write MCPと「締め期間ロック」という答え</a></li></ul>
+</nav>
+</body>
+</html>

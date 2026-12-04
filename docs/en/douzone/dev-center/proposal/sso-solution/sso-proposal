@@ -1,0 +1,600 @@
+<h2>A Unified Sign-On (SSO) Solution for Douzone — One Login for People and AI Tools</h2>
+
+<h3>Proposal summary</h3>
+<p>This proposal is to build a unified authentication server that replaces the separate sign-ins of each in-house system and AI tool with a single login, and then to offer the same server as a product to customers that have no authentication server of their own. SSO (Single Sign-On) means that after you log in once, you can use every connected system without logging in again. The technology uses proven standards and engines, so it can be built. Whether it succeeds depends on how the in-house systems are brought on board one after another.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+    <tr><td>What gets built</td><td>A unified authentication server that supports both SAML 2.0 and OIDC. Linked to the HR master data, it also handles creating and revoking accounts. It extends company-wide the setup that DEWS Forge already runs in-house on the same engine</td></tr>
+    <tr><td>Who it is for</td><td>First the in-house systems and AI tools, then, on the strength of that track record, customers without an authentication server</td></tr>
+    <tr><td>How it gets built</td><td>The protocol engine is proven open source. Douzone focuses on the HR link, the admin console and product integration</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note"><span class="nh">The decision requested now</span>
+Not approval for product development, but approval for <strong>a current-state survey and a pilot (two or three in-house systems)</strong>. The pilot results will decide the next step.</div>
+<div class="note"><span class="nh">What the public version hides</span>
+This document is the public version of an internal review proposal, moved to this wiki. Information that should not be published, such as in-house system addresses, internal API paths, authentication realm names and version clues, is masked as <code>XXXXX</code>, and the 8 login screen captures in the original are left out.</div>
+
+<h3>Current state of in-house authentication</h3>
+<p>The login screens of eight in-house systems were opened without logging in, and both the screens and the page source were examined. Each system builds and runs its own login, second-factor authentication and session management, and two of them take the groupware password directly on their own screens. Meanwhile, DEWS Forge already runs a standards-based authentication server (Keycloak) and shares its login with DevKit.</p>
+<p>The authentication method of each system is shown below. Page source addresses in the "Evidence" column are masked as <code>XXXXX</code>.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>System</th><th>First-factor login</th><th>Second factor</th><th>Evidence</th></tr></thead>
+    <tbody>
+    <tr><td>Amaranth 10</td><td>Groupware ID and password</td><td>QR authentication</td><td>The proposer's own use. The input area could not be found in the page source</td></tr>
+    <tr><td>In-house ERP</td><td>The ERP's own ID and password, with separate "find ID" and "find password" options</td><td>Not visible on screen</td><td>Login screen text. It is built on OmniEsol's DEWS screen framework, and its login screen layout matches NSM10's</td></tr>
+    <tr><td>NSM10</td><td>NSM10's own ID and password, with separate "find ID" and "find password" options</td><td>OTP number sent by Amaranth message</td><td>Login screen text. The screen is built on the same DEWS screen framework as OmniEsol. The second factor comes from the proposer's own use; following a notice asking users to avoid automated access, only the login screen was opened, once</td></tr>
+    <tr><td>AI Hub</td><td>Amaranth 10 ID and password typed into the AI Hub screen</td><td>Authenticator app OTP, backup codes</td><td>Screen text, the login address in the page source (<code>XXXXX</code>), and the text of the two-step verification enrollment and reset request screens</td></tr>
+    <tr><td>OMNI CI/CD Board</td><td>Amaranth 10 ID and password typed into the board's screen, or a passkey</td><td>Authenticator app OTP, passkey</td><td>Screen text and the passkey, OTP and session management addresses in the page source. There is also a separate address that issues tokens for AI tools (<code>XXXXX</code>)</td></tr>
+    <tr><td>DRS</td><td>DRS's own ID and password. Users verify themselves through groupware, get usage approval from an administrator, then set a separate DRS password</td><td>6-digit code (groupware link window). How the code is delivered could not be confirmed</td><td>Screen text and the login address in the page source (<code>XXXXX</code>). Password resets and usage approval requests go to an administrator by message</td></tr>
+    <tr><td>GitLab</td><td>GitLab's own accounts. There is no sign-up tab, so accounts appear to be created by an administrator</td><td>Not visible on screen</td><td>Enterprise Edition login screen. It has only a sign-in tab and no LDAP or external login button. Version is <code>XXXXX</code></td></tr>
+    <tr><td>DEWS Forge · DevKit</td><td>Login on a dedicated authentication server (Keycloak). Employees use their groupware account; partners and customers use a company code and ID. The two systems share the login</td><td>6-digit code from an authenticator app</td><td>The login address has the Keycloak format, confirmed through the public configuration document (realm name <code>XXXXX</code>). It uses authorization code with PKCE, and the device code flow and logout propagation are enabled. How employee logins check the groupware account could not be confirmed</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="diagram">
+<svg viewBox="0 0 640 390" role="img" aria-label="The current authentication setup. One user logs in to eight systems, each in a different way. Amaranth 10 uses ID, password and QR; the in-house ERP and GitLab use their own accounts; NSM10 uses its own account and a message OTP; AI Hub and OMNI CI/CD take the groupware password plus their own authenticator app enrollment; DRS uses its own account and a 6-digit code; only DEWS Forge and DevKit share an authentication server login and authenticator app">
+    <rect class="d-box soft" x="8" y="16" width="112" height="358" rx="9"/>
+    <text class="d-label" x="64" y="191" text-anchor="middle">User</text>
+    <text class="d-sub" x="64" y="209" text-anchor="middle">Every time</text>
+    <rect class="d-box" x="140" y="16" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="38" text-anchor="middle">ID · password + QR</text>
+    <rect class="d-box accent" x="440" y="16" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="39" text-anchor="middle">Amaranth 10</text>
+    <line class="d-edge accent" x1="370" y1="34" x2="432" y2="34"/><polygon class="d-arrow accent" points="430,30 438,34 430,38"/>
+    <rect class="d-box" x="140" y="62" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="84" text-anchor="middle">Own account</text>
+    <rect class="d-box accent" x="440" y="62" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="85" text-anchor="middle">In-house ERP</text>
+    <line class="d-edge accent" x1="370" y1="80" x2="432" y2="80"/><polygon class="d-arrow accent" points="430,76 438,80 430,84"/>
+    <rect class="d-box" x="140" y="108" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="130" text-anchor="middle">Own account + message OTP</text>
+    <rect class="d-box accent" x="440" y="108" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="131" text-anchor="middle">NSM10</text>
+    <line class="d-edge accent" x1="370" y1="126" x2="432" y2="126"/><polygon class="d-arrow accent" points="430,122 438,126 430,130"/>
+    <rect class="d-box" x="140" y="154" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="176" text-anchor="middle">Groupware password + auth app ①</text>
+    <rect class="d-box accent" x="440" y="154" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="177" text-anchor="middle">AI Hub</text>
+    <line class="d-edge accent" x1="370" y1="172" x2="432" y2="172"/><polygon class="d-arrow accent" points="430,168 438,172 430,176"/>
+    <rect class="d-box" x="140" y="200" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="222" text-anchor="middle">Groupware password + auth app ②</text>
+    <rect class="d-box accent" x="440" y="200" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="223" text-anchor="middle">OMNI CI/CD</text>
+    <line class="d-edge accent" x1="370" y1="218" x2="432" y2="218"/><polygon class="d-arrow accent" points="430,214 438,218 430,222"/>
+    <rect class="d-box" x="140" y="246" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="268" text-anchor="middle">Own account + 6-digit code</text>
+    <rect class="d-box accent" x="440" y="246" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="269" text-anchor="middle">DRS</text>
+    <line class="d-edge accent" x1="370" y1="264" x2="432" y2="264"/><polygon class="d-arrow accent" points="430,260 438,264 430,268"/>
+    <rect class="d-box" x="140" y="292" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="314" text-anchor="middle">Own account</text>
+    <rect class="d-box accent" x="440" y="292" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="315" text-anchor="middle">GitLab</text>
+    <line class="d-edge accent" x1="370" y1="310" x2="432" y2="310"/><polygon class="d-arrow accent" points="430,306 438,310 430,314"/>
+    <rect class="d-box" x="140" y="338" width="230" height="36" rx="9"/>
+    <text class="d-label sm" x="255" y="360" text-anchor="middle">Auth server login + auth app ③</text>
+    <rect class="d-box accent" x="440" y="338" width="190" height="36" rx="9"/>
+    <text class="d-label" x="535" y="361" text-anchor="middle">DEWS Forge · DevKit</text>
+    <line class="d-edge accent" x1="370" y1="356" x2="432" y2="356"/><polygon class="d-arrow accent" points="430,352 438,356 430,360"/>
+</svg>
+<div class="d-cap">Only DEWS Forge and DevKit share a login. Everywhere else, both the account and the authenticator app enrollment are separate for each site.</div>
+</div>
+
+<h4>Key findings</h4>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Finding</th><th>Current state</th><th>What it means</th></tr></thead>
+    <tbody>
+    <tr><td>A standards-based authentication server already exists in-house</td><td>DEWS Forge uses Keycloak as its authentication server. Its screens hand login over to the authentication server, and DevKit and DEWS Forge share a single login. One server accepts both employee accounts and partner and customer accounts, and the login screen has its own custom design</td><td>A scaled-down model of what this proposal wants to build is already running in-house. The work is not to build something new but to extend this setup to the whole company. Right now, though, only two systems are joined, and their authenticator app enrollment is separate from the other systems'</td></tr>
+    <tr><td>Several sites take the groupware password directly</td><td>AI Hub and OMNI CI/CD Board ask for the Amaranth 10 ID and password on their own login screens. A comment in the CI/CD page source calls this "Amaranth10 SSO", but users type the password again on every site</td><td>The number of systems the groupware password passes through grows with the number of sites. A flaw in one site can expose the groupware account, and users have to judge for themselves which screens may safely ask for the groupware password. In the standard approach the password is typed only on the authentication server, and the Keycloak documentation says not to use schemes where another system receives the password and passes it on</td></tr>
+    <tr><td>Each site rebuilt the same features</td><td>AI Hub, OMNI CI/CD Board and DRS each implemented their own second factor, reset requests with administrator approval, and session management. AI Hub and CI/CD each built authenticator app enrollment and recovery (backup) codes, CI/CD also built passkeys, and DRS runs its own 6-digit code and usage approval request process</td><td>Every new site repeats the same development and security review. With unified authentication, a feature built once serves every site</td></tr>
+    <tr><td>The second factor is enrolled separately on each site</td><td>Authenticator app enrollment exists separately in AI Hub, OMNI CI/CD Board and DEWS Forge, and DRS uses a different kind of code. Passkeys are enrolled only in CI/CD</td><td>After changing phones, users re-enroll on every site, and resets are requested site by site</td></tr>
+    <tr><td>There are five account stores</td><td>Groupware accounts, the in-house ERP's own accounts, NSM10's own accounts, DRS's own accounts (users verify through groupware and still set a separate DRS password) and GitLab's own accounts are all in use. GitLab has no sign-up tab, so administrators appear to create and delete accounts by hand</td><td>Departures and transfers have to be applied in several places. Miss one and an account is left behind. A source code repository is a system where a leftover account of a former employee has a large impact</td></tr>
+    <tr><td>The in-house ERP and NSM10 use the same login screen as OmniEsol</td><td>Both are OmniEsol DEWS framework login screens with the same layout</td><td>Adding standard integration once to the OmniEsol login module could serve three places: the in-house ERP, NSM10 and the product shipped to customers. Douzone applying it first to its own ERP is the best proof before offering it to customers</td></tr>
+    <tr><td>Good building blocks already exist</td><td>Passkeys, authenticator apps, recovery codes, second-factor policy screens and even tokens for AI tools have already been built and run by individual teams</td><td>The need and the implementation experience are both in-house. The job is not to invent something new but to bring scattered pieces into one place</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note"><span class="nh">Scope of what was checked</span>
+Only what is visible on screen and in the page source was analyzed. How the AI Hub and OMNI CI/CD Board servers check the password they receive against groupware, and whether they store it, could not be confirmed. This needs to be checked with the owner of each system.</div>
+
+<h4>Problems with the current setup</h4>
+<ul>
+    <li><strong>Security levels vary.</strong> When each system builds its own authentication, the weakest one sets the level for all. Every new site means building and reviewing authentication again.</li>
+    <li><strong>Departures and transfers are not applied in one step.</strong> If each system keeps its own accounts, each system has to revoke them separately.</li>
+    <li><strong>AI tool authentication differs by site.</strong> OMNI CI/CD Board issues its own tokens, and systems where a user copies a code by hand give tools no proper way through. There is no single place to see or revoke what a tool has been allowed to do.</li>
+</ul>
+<div class="note"><span class="nh">Customers ask for the same thing</span>
+Customer inquiries about adopting SSO are growing. OmniEsol products in particular are often installed on-premises, and customers often ask for the login to be tied together with their other in-house systems. Recently a group-company customer wanted the passwords of several in-house systems to match the ERP's. Passwords are stored in a form that cannot be reversed, so systems cannot share them; a custom development workaround was considered, and adopting an SSO solution was recommended as the real fix. There was no Douzone product to recommend at that point, and that is where this proposal starts. The number and nature of the inquiries (whether customers want to attach Douzone products to their own authentication server, or need an authentication server itself) have not been tallied yet, so this is part of the phase 1 survey.</div>
+
+<h3>Target state</h3>
+<p>Bring the login into one place. Users verify their identity once on the unified authentication server, and each system accepts the result and lets them in. AI tools, not only people, receive scoped permissions through the same place.</p>
+<div class="diagram">
+<svg viewBox="0 0 640 296" role="img" aria-label="The target setup. The unified authentication server sits in the middle. Accounts are provisioned from the HR and org master data above it, and it uses the second-factor methods below it (QR, message OTP, OTP app, passkey). The user on the left logs in once, and only the verification result is passed to the web systems, desktop, CLI and AI tools, and customer business systems on the right">
+    <rect class="d-box" x="200" y="14" width="200" height="44" rx="9"/>
+    <text class="d-label" x="300" y="34" text-anchor="middle">HR · org master</text>
+    <text class="d-sub" x="300" y="50" text-anchor="middle">Join · transfer · leave</text>
+    <rect class="d-box" x="14" y="130" width="110" height="44" rx="9"/>
+    <text class="d-label" x="69" y="157" text-anchor="middle">User</text>
+    <rect class="d-box accent" x="190" y="120" width="220" height="64" rx="9"/>
+    <text class="d-label d-accent" x="300" y="147" text-anchor="middle">Unified auth server</text>
+    <text class="d-sub" x="300" y="166" text-anchor="middle">Identity · policy · audit log</text>
+    <rect class="d-box" x="180" y="238" width="240" height="44" rx="9"/>
+    <text class="d-label" x="300" y="258" text-anchor="middle">Second-factor methods</text>
+    <text class="d-sub" x="300" y="274" text-anchor="middle">QR · message OTP · OTP app · passkey</text>
+    <rect class="d-box soft" x="466" y="50" width="168" height="204" rx="9"/>
+    <text class="d-sub" x="550" y="72" text-anchor="middle">Connected systems</text>
+    <rect class="d-box" x="474" y="86" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="550" y="105" text-anchor="middle">Web systems</text>
+    <text class="d-sub" x="550" y="121" text-anchor="middle">SAML 2.0 · OIDC</text>
+    <rect class="d-box" x="474" y="140" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="550" y="159" text-anchor="middle">Desktop · CLI · AI tools</text>
+    <text class="d-sub" x="550" y="175" text-anchor="middle">OIDC tokens</text>
+    <rect class="d-box" x="474" y="194" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="550" y="213" text-anchor="middle">Customer systems</text>
+    <text class="d-sub" x="550" y="229" text-anchor="middle">Standard integration</text>
+    <line class="d-edge accent" x1="300" y1="58" x2="300" y2="112"/><polygon class="d-arrow accent" points="296,110 300,118 304,110"/>
+    <text class="d-sub" x="310" y="92">Provisioning</text>
+    <line class="d-edge accent" x1="124" y1="152" x2="182" y2="152"/><polygon class="d-arrow accent" points="180,148 188,152 180,156"/>
+    <text class="d-sub" x="156" y="142" text-anchor="middle">Log in once</text>
+    <line class="d-edge accent" x1="410" y1="152" x2="458" y2="152"/><polygon class="d-arrow accent" points="456,148 464,152 456,156"/>
+    <text class="d-sub" x="437" y="142" text-anchor="middle">Result</text>
+    <line class="d-edge accent" x1="300" y1="238" x2="300" y2="192"/><polygon class="d-arrow accent" points="296,194 300,186 304,194"/>
+</svg>
+<div class="d-cap">The unified authentication server checks identity once, and each system trusts and accepts that result.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>For whom</th><th>Now</th><th>After</th></tr></thead>
+    <tbody>
+    <tr><td>Employees</td><td>Repeat a different authentication on each system</td><td>Log in once in the morning and the other systems simply open</td></tr>
+    <tr><td>System owners</td><td>Each implements and reviews login, second factor and password policy</td><td>Attach the standard integration and leave authentication to the server</td></tr>
+    <tr><td>Security team</td><td>Access logs are scattered across systems</td><td>See in one place who went where and when. Former employees are blocked in one step</td></tr>
+    <tr><td>AI tools and automation</td><td>Borrow a person's logged-in session</td><td>Receive tokens with a set scope and expiry under the user's approval, and if something goes wrong only that token is revoked</td></tr>
+    <tr><td>Customers</td><td>Log in separately to each Douzone product</td><td>Log in once to the Douzone product line and their other business systems</td></tr>
+    </tbody>
+</table>
+</div>
+<p>There are three design principles.</p>
+<ul>
+    <li><strong>Verify once.</strong> The unified authentication server performs the second factor once. Only sensitive systems check again, by policy.</li>
+    <li><strong>HR master data is the source of truth.</strong> Accounts are created from HR and org data, and departures and transfers are applied to every connected system.</li>
+    <li><strong>Standards only.</strong> Systems connect only through SAML 2.0 and OIDC. No new Douzone-specific scheme is created.</li>
+</ul>
+
+<h3>Technical approach</h3>
+<p>SAML 2.0 is a standard in which the authentication server's signed XML assertion is delivered to a system through the browser, and it is still the most widely used option for web systems and customer integrations. It assumes a browser, though, so it does not suit desktop tools and AI agents. That is why the server also supports OIDC (OpenID Connect), a standard that adds identity verification on top of OAuth 2.0.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Target</th><th>Standard used</th><th>Reason</th></tr></thead>
+    <tbody>
+    <tr><td>Web systems (Amaranth 10, NSM10, AI Hub, DRS, OMNI CI/CD and others)</td><td>SAML 2.0 or OIDC</td><td>Handled by the browser making a round trip to the authentication server</td></tr>
+    <tr><td>Desktop tools, CLIs, AI agents (DevKit and others)</td><td>OIDC · OAuth 2.0</td><td>SAML passes an XML document through a browser page, which does not fit program-to-program calls. OIDC handles token scope, expiry and refresh</td></tr>
+    <tr><td>Integration with a customer's own authentication server</td><td>Mostly SAML 2.0, with OIDC growing</td><td>It depends on the customer's environment, so both must be accepted</td></tr>
+    <tr><td>Automatic account creation and revocation</td><td>SCIM or HR integration</td><td>If only the login is unified while account management stays separate, the security problem gets bigger</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>How a unified login works</h4>
+<ol>
+    <li><strong>Open a system.</strong> The user opens a system such as NSM10.</li>
+    <li><strong>Go to the authentication server.</strong> If there is no logged-in session, the system sends the user to the unified authentication server.</li>
+    <li><strong>Verify identity.</strong> The password and second factor are done here, once.</li>
+    <li><strong>Deliver the signed assertion.</strong> The system verifies the result signed by the authentication server and lets the user in.</li>
+</ol>
+<p>From the second system on, the authentication server still holds the logged-in session, so step 3 is skipped. To the user, opening the address just takes them straight in.</p>
+<h4>How AI tools authenticate</h4>
+<p>Tools never receive the user's password or logged-in session. A tool asks the authentication server for permission, the user approves once in the browser, and the tool receives a token limited to "which function of which system, until when". The user and administrators can each revoke the token, and what each tool did is recorded.</p>
+<div class="note"><span class="nh">Existing methods are kept</span>
+QR authentication and message OTP move over as second-factor methods of the unified authentication server. Users keep the methods they know, but only go through them once.</div>
+
+<h3>Implementation design ① System layout</h3>
+<p>The unified authentication server uses Keycloak, which DEWS Forge already runs, as its engine, with two or more nodes operated as a cluster. Users and tools come in through a load balancer, and accounts are provisioned from the HR master data. What follows is based on facts the proposer confirmed in the official documentation on December 2, 2026.</p>
+<div class="diagram">
+<svg viewBox="0 0 640 330" role="img" aria-label="Layout of the unified authentication server. Browsers, desktop and CLI tools, and AI agents come through an HTTPS load balancer into the unified authentication server made of two Keycloak nodes. Above, the HR and org master data feeds accounts in through the provisioning module; below, sessions and settings are stored in a dedicated DB; on the right, verification results go out to the connected systems (Amaranth 10, AI Hub, CI/CD and DRS, GitLab and others)">
+    <rect class="d-box" x="150" y="10" width="140" height="40" rx="9"/>
+    <text class="d-label sm" x="220" y="34" text-anchor="middle">HR · org master</text>
+    <rect class="d-box" x="331" y="10" width="150" height="40" rx="9"/>
+    <text class="d-label sm" x="406" y="34" text-anchor="middle">Provisioning module</text>
+    <rect class="d-box soft" x="10" y="70" width="140" height="160" rx="9"/>
+    <text class="d-sub" x="80" y="89" text-anchor="middle">Clients</text>
+    <rect class="d-box" x="20" y="98" width="120" height="34" rx="8"/>
+    <text class="d-label sm" x="80" y="119" text-anchor="middle">Browser</text>
+    <rect class="d-box" x="20" y="140" width="120" height="34" rx="8"/>
+    <text class="d-label sm" x="80" y="161" text-anchor="middle">Desktop · CLI</text>
+    <rect class="d-box" x="20" y="182" width="120" height="34" rx="8"/>
+    <text class="d-label sm" x="80" y="203" text-anchor="middle">AI agents</text>
+    <rect class="d-box" x="182" y="128" width="104" height="44" rx="9"/>
+    <text class="d-label sm" x="234" y="147" text-anchor="middle">Load balancer</text>
+    <text class="d-sub" x="234" y="163" text-anchor="middle">HTTPS</text>
+    <rect class="d-box accent" x="318" y="70" width="176" height="160" rx="9"/>
+    <text class="d-label d-accent" x="406" y="90" text-anchor="middle">Unified auth server</text>
+    <rect class="d-box" x="330" y="100" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="406" y="119" text-anchor="middle">Node 1</text>
+    <text class="d-sub" x="406" y="135" text-anchor="middle">Keycloak</text>
+    <rect class="d-box" x="330" y="158" width="152" height="44" rx="8"/>
+    <text class="d-label sm" x="406" y="177" text-anchor="middle">Node 2</text>
+    <text class="d-sub" x="406" y="193" text-anchor="middle">Keycloak</text>
+    <rect class="d-box" x="331" y="274" width="150" height="44" rx="9"/>
+    <text class="d-label sm" x="406" y="293" text-anchor="middle">Dedicated DB</text>
+    <text class="d-sub" x="406" y="309" text-anchor="middle">PostgreSQL etc.</text>
+    <rect class="d-box soft" x="522" y="70" width="112" height="160" rx="9"/>
+    <text class="d-sub" x="578" y="90" text-anchor="middle">Linked systems</text>
+    <text class="d-label sm" x="578" y="118" text-anchor="middle">Amaranth 10</text>
+    <text class="d-label sm" x="578" y="146" text-anchor="middle">AI Hub</text>
+    <text class="d-label sm" x="578" y="174" text-anchor="middle">CI/CD · DRS</text>
+    <text class="d-label sm" x="578" y="202" text-anchor="middle">GitLab etc.</text>
+    <line class="d-edge accent" x1="290" y1="30" x2="323" y2="30"/><polygon class="d-arrow accent" points="321,26 329,30 321,34"/>
+    <line class="d-edge accent" x1="406" y1="50" x2="406" y2="62"/><polygon class="d-arrow accent" points="402,60 406,68 410,60"/>
+    <line class="d-edge accent" x1="150" y1="150" x2="174" y2="150"/><polygon class="d-arrow accent" points="172,146 180,150 172,154"/>
+    <line class="d-edge accent" x1="286" y1="150" x2="310" y2="150"/><polygon class="d-arrow accent" points="308,146 316,150 308,154"/>
+    <line class="d-edge accent" x1="494" y1="150" x2="514" y2="150"/><polygon class="d-arrow accent" points="512,146 520,150 512,154"/>
+    <line class="d-edge accent" x1="406" y1="230" x2="406" y2="266"/><polygon class="d-arrow accent" points="402,264 406,272 410,264"/>
+    <text class="d-sub" x="416" y="256">Sessions · settings</text>
+</svg>
+<div class="d-cap">Two authentication servers and a dedicated DB form one unit. Accounts come in from the HR master data, and only verification results go out to the connected systems.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Component</th><th>Choice</th><th>Confirmed facts and caveats</th></tr></thead>
+    <tbody>
+    <tr><td>Authentication engine</td><td>Keycloak</td><td>At the time of research the stable version was 26.8.2, the license is Apache 2.0, and it is a CNCF incubating project. It supports OpenID Connect, OAuth 2.0 and SAML 2.0</td></tr>
+    <tr><td>Deployment form</td><td>Container or standalone</td><td>Three options are provided: a standalone archive, a container image and a Kubernetes Operator. For customer installs, both standalone and container forms will be prepared</td></tr>
+    <tr><td>Dedicated DB</td><td>PostgreSQL or similar</td><td>Supported databases include PostgreSQL, MariaDB, MySQL, Oracle and MS SQL Server. Tibero is not on the list, so even if a customer's DB is Tibero, the authentication server gets its own separate DB</td></tr>
+    <tr><td>Redundancy</td><td>Two or more nodes as one cluster</td><td>In production mode the distributed cache is on by default, and nodes find each other using the DB as a registry. User sessions are stored in the DB, so logins survive a node restart</td></tr>
+    <tr><td>Data center redundancy</td><td>Multi-cluster setup when needed</td><td>The documentation describes linking two or more independent clusters. The older approach with an external cache server is slated for deprecation and will not be used. The documentation gives no availability or recovery time figures and says the party building it must verify them</td></tr>
+    <tr><td>Account store connection</td><td>LDAP · Active Directory federation</td><td>There is a feature that reads users from an existing account store as they are. It applies to on-premises customers. A method that ties in with Windows login (Kerberos) also exists, but user PCs must be joined to the domain</td></tr>
+    <tr><td>External authentication server brokering</td><td>SAML 2.0 · OIDC brokering</td><td>There is a feature that accepts the verification result of a customer's existing authentication server and passes it on. It applies to customers that already have an authentication server</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>Account provisioning</h4>
+<p>Accounts are not created by hand on the authentication server; they flow in from the HR master data. They appear when someone joins, change their affiliation when someone transfers, and stop logging in when someone leaves.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Segment</th><th>Method</th><th>Confirmed facts and caveats</th></tr></thead>
+    <tbody>
+    <tr><td>HR master data → authentication server</td><td>The provisioning module (built in-house) calls the admin API</td><td>Keycloak exposes every admin console function through the admin REST API. The SCIM API, the standard account provisioning spec, became a supported feature in 26.8.0 but lacks bulk operations and sorting, so the admin API is used at first and SCIM is reviewed as it matures</td></tr>
+    <tr><td>Authentication server → connected systems</td><td>Automatic account creation on first login</td><td>A connected system creates the account from the user information the authentication server hands over. The GitLab and Confluence documentation describe this approach</td></tr>
+    <tr><td>Handling departures</td><td>Block login on the authentication server</td><td>Once blocked on the authentication server, the user cannot start a new login on any connected system. Cleaning up accounts left in each system and tokens already issued goes into the provisioning module separately. A Keycloak feature that pushes account changes directly to connected systems could not be confirmed</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note warn"><span class="nh">One logout does not log you out of every system</span>
+Logout propagation behaves differently by protocol. The Keycloak documentation notes that SAML systems do not receive the logout request. So "single logout" is not promised; instead the design keeps per-system session lifetimes short and re-checks identity for sensitive functions.</div>
+
+<h3>Implementation design ② Integration by system</h3>
+<p>For each system seen in the current-state analysis, this table lists how it can be connected. Commercial products have integration steps in their official documentation, and systems built in-house switch their login part to the standard approach. The table is long, so it is collapsed.</p>
+<details class="tbl-fold">
+<summary>Integration method by system <span class="tf-n">12 rows</span></summary>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>System</th><th>Integration method</th><th>Confirmed facts and caveats</th></tr></thead>
+    <tbody>
+    <tr><td>AI Hub</td><td>Replace login with the OIDC authorization code flow</td><td>Remove its own login address and two-step verification screens and hand off to the authentication server. AI Hub will no longer receive the groupware password. Two-step verification enrollment and reset requests move to the authentication server</td></tr>
+    <tr><td>OMNI CI/CD Board</td><td>Replace login with OIDC; fold in AI tool tokens gradually</td><td>Passkeys and authenticator apps are replaced by the authentication server's features. The AI tool tokens the board issues itself stay as they are at first, and moving them to the approach in "AI tools and agents" below will be reviewed</td></tr>
+    <tr><td>DRS</td><td>Add login integration the same way as OmniEsol</td><td>DRS is also built on the DEWS screen framework, so it should be able to use the same approach as the OmniEsol login integration. The step that makes people already verified through groupware create a DRS password again, and the administrator usage-approval message, go away; only permission grants stay in DRS. The 6-digit code is replaced by the authentication server's second factor</td></tr>
+    <tr><td>Amaranth 10</td><td>Add standard login integration to the product (needs design)</td><td>It is the first system users open and the one that holds HR and org data. QR authentication moves to the authentication server as a second-factor method. The approach can be decided only after checking the product's architecture</td></tr>
+    <tr><td>NSM10</td><td>Add login integration the same way as OmniEsol</td><td>Its screens are built on the same DEWS framework as OmniEsol, so once the login integration for the OmniEsol product below is built, NSM10 should be able to use the same approach. Its own accounts are aligned with the HR master data, and the message OTP is replaced by the authentication server's second factor. The server-side architecture could not be confirmed</td></tr>
+    <tr><td>GitLab</td><td>Built-in OIDC integration setting</td><td>Available in all tiers, and the official documentation has a section on Keycloak integration. The authentication server must use HTTPS. Group-based access control is a higher-tier feature. The decision follows a check that the current documentation's settings work on the in-house GitLab version (<code>XXXXX</code>)</td></tr>
+    <tr><td>Confluence</td><td>Configure SAML or OIDC through the product's SSO feature</td><td>Summaries say SSO is included in the Data Center edition, but the official documentation could not be opened. The edition and version of the in-house Confluence need checking first</td></tr>
+    <tr><td>Jenkins</td><td>OIDC authentication plugin</td><td>There is an official plugin. It has had several past security advisories, so staying on the latest version is a condition, and the minimum Jenkins version the plugin requires must be checked. Scripts must use API tokens</td></tr>
+    <tr><td>DEWS Forge · DevKit</td><td>Already standards-based. Merge with the company-wide authentication server or link through a trust relationship</td><td>One option is to grow the current authentication server into the company-wide one; the other is to set up a separate company-wide server and have the DEWS Forge server accept its verification results. Partner and customer accounts live there too, so criteria for separating them from employee accounts are needed. This will be decided with the DEWS Forge owners</td></tr>
+    <tr><td>Other desktop tools</td><td>Receive a token after browser approval</td><td>The tool opens a browser, and once the user approves it receives a token (authorization code with PKCE, redirected back to an address on the user's own PC). Tools without a screen use the device code flow (RFC 8628), which Keycloak supports</td></tr>
+    <tr><td>OmniEsol products and the in-house ERP</td><td>Add OIDC and SAML integration to the product login module</td><td>This is the core of the customer offering. The in-house ERP uses the same login screen, so it is applied and verified there first. Standard integration libraries exist for Java web frameworks. The design has to fit the product's existing authentication architecture</td></tr>
+    <tr><td>Systems that do not support the standards</td><td>Put an authentication proxy in front</td><td>oauth2-proxy or Apache's mod_auth_openidc handles login on the system's behalf and passes user information to the system behind it. The system behind it must be changed to trust that information, and access that bypasses the proxy must be blocked at the network level</td></tr>
+    </tbody>
+</table>
+</div>
+</details>
+<div class="note"><span class="nh">Order of connection</span>
+The starting point is DEWS Forge, which already runs an authentication server. Pilot candidates are GitLab, whose official documentation explicitly covers Keycloak integration, plus AI Hub, OMNI CI/CD Board and DRS, whose screen structure has been checked. Once these systems are connected, "re-entering the groupware password" and "a different second factor on every site" disappear together, so the effect shows most clearly.</div>
+
+<h3>Implementation design ③ Second factor and AI tools</h3>
+<p>The authentication server performs the second factor only once, and the methods in use today are kept. AI tools do not borrow a person's login; they receive scoped tokens from the authentication server.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Second-factor method</th><th>Implementation</th><th>Caveats</th></tr></thead>
+    <tbody>
+    <tr><td>Authenticator app OTP</td><td>Built into Keycloak</td><td>Apps such as Google Authenticator work as they are. Enrollment that is now separate on each site becomes a single one. It needs no network connection, so it is the default method for customers on internal networks</td></tr>
+    <tr><td>Passkey</td><td>Built into Keycloak</td><td>Login with a key stored on the device plus fingerprint, face or PIN. It can serve as a second factor or as passwordless login. Passkeys, now enrolled only in CI/CD, become usable on every system</td></tr>
+    <tr><td>Recovery codes</td><td>Built into Keycloak</td><td>One-time codes for when a phone is lost</td></tr>
+    <tr><td>Amaranth QR authentication</td><td>Built in-house (authentication step extension)</td><td>Keycloak offers an extension mechanism for inserting custom authentication steps into the login flow. QR can be attached this way, but it is not a built-in feature, and how to handle waiting for approval needs design</td></tr>
+    <tr><td>Amaranth message OTP</td><td>Built in-house (authentication step extension)</td><td>Same as above. Users are asked to enroll another method too, so a groupware outage does not block login</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note warn"><span class="nh">The upkeep cost of custom authentication steps</span>
+The Keycloak documentation marks the authentication extension mechanism as internal and says it may change in new versions. Attaching QR authentication and message OTP means checking compatibility every time the engine is upgraded. This goes into the operations workload.</div>
+<h4>Re-checking for sensitive functions</h4>
+<p>After one login in the morning, ordinary systems simply open, while sensitive functions such as running a deployment or changing permissions ask for the second factor again on entry. The re-check OMNI CI/CD Board already does with passkeys moves into the authentication server's policy, so every system uses it the same way.</p>
+<h4>AI tools and agents</h4>
+<ol>
+    <li><strong>The tool requests permission.</strong> The tool states the scope it needs and asks the authentication server.</li>
+    <li><strong>The user approves.</strong> The user approves in the browser while logged in.</li>
+    <li><strong>A token is issued.</strong> The tool receives a token with a set target system, scope and expiry.</li>
+    <li><strong>The system verifies the token.</strong> The system checks that the token was issued for it and opens only the allowed functions.</li>
+</ol>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Item</th><th>Design</th><th>Basis and caveats</th></tr></thead>
+    <tbody>
+    <tr><td>Standard</td><td>Follow the authorization procedure in the MCP specification</td><td>MCP is a connection spec that lets AI tools call functions of external systems. The MCP specification makes authorization optional but recommends that servers connected over HTTP follow an OAuth 2.1-based procedure if they use it. Since the 2025-06-18 version, the roles of the MCP server and the authorization server are separated. OAuth 2.1 is still a draft</td></tr>
+    <tr><td>Authentication server</td><td>Use Keycloak as the MCP authorization server</td><td>The official Keycloak documentation has guidance on MCP integration. It supports the 2025-03-26 version of the spec, while later versions rely on experimental features, so coverage must be checked against the engine version</td></tr>
+    <tr><td>Tool registration</td><td>Pre-registration</td><td>The tool identification method the latest spec recommends has the authentication server fetch the tool's internet address, which is hard to use as-is on an internal network. Allowed tools are registered on the authentication server in advance</td></tr>
+    <tr><td>Token principles</td><td>Short expiry, bound audience, least scope</td><td>The MCP specification requires short-lived tokens, binding tokens to the target server, and not passing a received token on to other systems as-is</td></tr>
+    <tr><td>No sharing of human accounts</td><td>Never hand a password or logged-in session to a tool</td><td>This applies to agents the principles of the OAuth security recommendations (RFC 9700): do not pass passwords along, and keep permissions minimal. A separate standard dedicated to agents could not be confirmed</td></tr>
+    <tr><td>Existing tokens</td><td>OMNI CI/CD Board's own tokens run in parallel</td><td>The tokens in use today are not removed all at once. The board first accepts authentication server tokens alongside them, then migrates</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Feasibility review</h3>
+<p>It can be done. This is not inventing new technology but assembling long-proven standards to fit Douzone's environment. The hard part is not the technology but the work of switching each system's login over, and the operating responsibility.</p>
+<div class="diagram">
+<svg viewBox="0 0 640 196" role="img" aria-label="The parts Douzone builds itself and the parts taken from a proven open-source engine. The four boxes on top are the HR link, the admin console, Douzone product integration and second-factor methods; the row below is SAML 2.0, OIDC and OAuth 2.0, session and token management, and signing and encryption">
+    <text class="d-sub" x="16" y="22">Built by Douzone</text>
+    <rect class="d-box accent" x="16" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="86" y="54" text-anchor="middle">HR integration</text>
+    <text class="d-sub" x="86" y="72" text-anchor="middle">Provision and revoke</text>
+    <rect class="d-box accent" x="172" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="242" y="54" text-anchor="middle">Admin console</text>
+    <text class="d-sub" x="242" y="72" text-anchor="middle">Policy · audit view</text>
+    <rect class="d-box accent" x="328" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="398" y="54" text-anchor="middle">Douzone products</text>
+    <text class="d-sub" x="398" y="72" text-anchor="middle">ERP · groupware</text>
+    <rect class="d-box accent" x="484" y="32" width="140" height="52" rx="9"/>
+    <text class="d-label" x="554" y="54" text-anchor="middle">Second factors</text>
+    <text class="d-sub" x="554" y="72" text-anchor="middle">QR · message OTP</text>
+    <text class="d-sub" x="16" y="114">Taken from a proven open-source engine</text>
+    <rect class="d-box soft" x="16" y="124" width="608" height="56" rx="9"/>
+    <text class="d-label sm" x="86" y="157" text-anchor="middle">SAML 2.0</text>
+    <text class="d-label sm" x="242" y="157" text-anchor="middle">OIDC · OAuth 2.0</text>
+    <text class="d-label sm" x="398" y="157" text-anchor="middle">Sessions · tokens</text>
+    <text class="d-label sm" x="554" y="157" text-anchor="middle">Signing · encryption</text>
+</svg>
+<div class="d-cap">Protocol handling, where security incidents happen most easily, is left to a proven engine, and Douzone builds the parts only Douzone can build.</div>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Reason</th><th>Details</th></tr></thead>
+    <tbody>
+    <tr><td>The standards are mature</td><td>SAML 2.0 became a standard in 2005 and OIDC in 2014, and most major business services support them. Integration libraries exist for each language</td></tr>
+    <tr><td>No need to write a new engine</td><td>Open-source authentication servers such as Keycloak already provide SAML 2.0 and OIDC, second factors and brokering of external authentication servers. Its license (Apache 2.0) allows shipping it inside a product</td></tr>
+    <tr><td>What Douzone has is the key ingredient</td><td>HR and org master data, the groupware's user touchpoint, and QR authentication and messaging already in operation. These are the parts a generic SSO product has to build anew for each customer</td></tr>
+    <tr><td>There is an in-house precedent</td><td>DEWS Forge shares its login with DevKit through a Keycloak authentication server. Groupware account login, partner and customer accounts, authenticator app second factor and a custom login screen are already implemented</td></tr>
+    <tr><td>It can be checked step by step</td><td>Start with one or two systems, look at the results, then widen. The existing login stays open in parallel for a period, so it can be rolled back</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Already solved</th><th>Takes effort and decisions</th></tr></thead>
+    <tbody>
+    <tr><td>SAML 2.0 and OIDC protocol handling</td><td>Switching each in-house system's own login to standard integration</td></tr>
+    <tr><td>Session and token management</td><td>Connecting old systems that do not support the standards</td></tr>
+    <tr><td>General-purpose second factors such as standard OTP apps and passkeys</td><td>Redundancy and emergency login during outages</td></tr>
+    <tr><td>Connecting external services that support the standards</td><td>Who operates it and the scope of responsibility, and obtaining security certification</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="note"><span class="nh">Not yet checked</span>
+The current authentication architecture of each in-house system and how hard it is to change have not been surveyed yet. Effort per system can only be estimated after the phase 1 survey, so this proposal's schedule contains no figures.</div>
+
+<h3>Customer offering model</h3>
+<p>Customers fall into three situations, and the same authentication server handles all three. For customers without an authentication server, Douzone SSO becomes the company's single login point.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Customer situation</th><th>What is offered</th><th>Role of the Douzone authentication server</th></tr></thead>
+    <tbody>
+    <tr><td>No authentication server</td><td>Douzone SSO as the company's login point</td><td>Authentication server. It ties together Douzone products and the customer's other business systems</td></tr>
+    <tr><td>Only an in-house account store (AD, LDAP)</td><td>SSO that uses existing accounts as they are</td><td>Authentication server. Accounts are read from the existing store</td></tr>
+    <tr><td>Already has an authentication server</td><td>Integrate Douzone products with the customer's authentication server</td><td>Broker. It takes the verification result from the customer's authentication server and passes it to the Douzone product line</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>Serving on-premises customers</h4>
+<p>OmniEsol products are often installed in the customer's own server room, and these customers frequently ask for SSO. They run groupware, a business portal and in-house systems side by side, so a separate login just for the ERP is a nuisance. Customers that operate only on an internal network have trouble using internet-based authentication services and need an authentication server that comes as an installable product. So the customer offering is installable by default.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>What changes for the installable version</th><th>What to prepare</th></tr></thead>
+    <tbody>
+    <tr><td>Works without the internet</td><td>Login, second factor and account integration must all run inside the internal network without relying on external services. The default second factor is the OTP app method, which needs no network connection</td></tr>
+    <tr><td>Connection to the existing account store</td><td>On-premises customers often use AD or LDAP. Connect so existing accounts and passwords keep working</td></tr>
+    <tr><td>Connection to the customer's other systems</td><td>Attaching the customer's groupware and in-house systems is most of the deployment scope. A standard integration guide and integration modules for systems that do not support the standards are needed</td></tr>
+    <tr><td>Installation and updates</td><td>An install bundle that goes into the OmniEsol installation procedure, and a procedure for delivering and applying security patches to customers, are needed. Version drift between customers must be managed</td></tr>
+    <tr><td>Redundancy</td><td>Redundancy has to be built on the customer's hardware, so recommended and minimum configurations are presented separately</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>Douzone's competitive edge</h4>
+<ul>
+    <li><strong>It is tied to the HR master data.</strong> The flow where an account appears on joining and all access ends on leaving comes without extra build work.</li>
+    <li><strong>The barrier to adoption is low.</strong> Customers using Douzone products already have their users registered, so they can start at the level of switching on an option.</li>
+    <li><strong>In-house operation is the track record.</strong> Douzone tying together and using its own systems becomes the reference case as is.</li>
+</ul>
+<h4>Productization requirements</h4>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Item</th><th>Details</th></tr></thead>
+    <tbody>
+    <tr><td>Connecting other systems</td><td>If only Douzone products are joined, half the value is lost. Services that support the standards are attached through settings; those that do not, through integration modules and guides</td></tr>
+    <tr><td>Deployment form</td><td>The customer-installed version comes first and the cloud version later, because most OmniEsol customers are on-premises</td></tr>
+    <tr><td>General-purpose second factor</td><td>A customer may not have Amaranth, so standard OTP apps and passkeys are the default</td></tr>
+    <tr><td>Management features</td><td>Access history and audit logs, access policies (time, location, device), password policy, admin screens</td></tr>
+    <tr><td>Security certification and liability</td><td>The public and financial sectors often require security certification. Put the time and cost of obtaining it into the schedule, and set the scope of liability for incidents in the contract</td></tr>
+    <tr><td>Operational support</td><td>A login outage stops the customer's whole business, so the support setup is heavier than for an ordinary product</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Expected questions and answers</h3>
+<p>Questions likely to come up in review are written down first, with answers. Where a criticism is right, it is acknowledged as is and reflected in the plan.</p>
+<p><strong>Q. Isn't the current setup, with separate authentication per system, safer?</strong><br>
+A. In the current setup, keeping them separate does almost nothing. The authenticator apps enrolled separately on each site all sit on the same single phone, so losing one device exposes them all together. NSM10 depends on Amaranth messages, and AI Hub and OMNI CI/CD Board take the groupware password directly, so they are already not independent. A former employee's account has to be revoked separately in five account stores, and if one is missed it stays. The real benefit of separation comes from requiring stronger checks only for sensitive systems, and that can be implemented more precisely as a unified authentication policy.</p>
+<p><strong>Q. If one place is breached, everything is breached. Isn't that more dangerous?</strong><br>
+A. That is a fair point and must be treated as the most serious one. But today there are many authentication points at varying levels, and the weakest one is where a breach happens. Gathering them into one place lets strong second factors, anomalous access detection, audit logs and immediate blocking of former employees all be concentrated there. In return, security review and redundancy of the authentication server are mandatory conditions.</p>
+<p><strong>Q. If the authentication server goes down, nobody can get into any system.</strong><br>
+A. Redundancy covers this, and systems already logged in keep working even if the authentication server goes down. A separate emergency login procedure for administrators is set up. Even now, NSM10 cannot be entered when Amaranth is down, so this does not add a new dependency; it consolidates existing ones into one place.</p>
+<p><strong>Q. DEWS Forge already does this. Why build it again?</strong><br>
+A. The proposal is not to build something new but to extend that setup company-wide. Right now only two systems are joined, and the address sits under one particular tool. Using it for company-wide authentication needs an independent address, redundancy, HR master data integration and operating responsibility. The experience of the DEWS Forge owners is this project's biggest asset.</p>
+<p><strong>Q. There are plenty of SSO products on the market. Why not just buy one?</strong><br>
+A. If the only goal were in-house integration, buying would be an option. This proposal builds it because HR master data integration and Douzone product integration are the core, and offering it to customers as a product requires Douzone to own it. The engine is open source, so the part to build is not large.</p>
+<p><strong>Q. Can a latecomer win in the SSO market?</strong><br>
+A. The aim is not to compete as a standalone SSO product. The goal is to offer customers who use Douzone products but have no authentication server "unified login across the Douzone product line plus account management linked to HR". The existing customer base is the sales channel.</p>
+<p><strong>Q. Isn't SAML an old approach?</strong><br>
+A. It is old, but it is still a baseline requirement for business-to-business integration. That is why the proposal supports OIDC alongside SAML, not SAML alone.</p>
+<p><strong>Q. Changing each system takes a lot of effort.</strong><br>
+A. It is true that most of the effort comes from here. Standard integration libraries are used, and systems move one at a time while the existing login stays open. New sites attached to unified authentication from the start do not need their own authentication, which actually reduces effort.</p>
+<p><strong>Q. Is it all right to sell a product based on open source?</strong><br>
+A. The license allows it. In return there is a responsibility to keep up with the engine's security patches, so version management and review procedures go into the operating items.</p>
+<p><strong>Q. Isn't giving tokens to AI tools more dangerous?</strong><br>
+A. Tools borrowing a person's logged-in session, as they do now, is more dangerous. Tokens with a set scope and expiry leave a record per tool, and if something goes wrong only that token is cut off.</p>
+<p><strong>Q. Who operates it and who is responsible?</strong><br>
+A. That has not been decided, and it is one of the decisions this proposal asks for. The suggested order is to measure the operating burden during the pilot and then decide who owns it.</p>
+<p><strong>Q. The public and financial sectors cannot be sold to without security certification.</strong><br>
+A. Right. That is why the first targets are private mid-sized and small customers, and security certification is left as a task for the productization phase.</p>
+<p><strong>Q. Is there real customer demand?</strong><br>
+A. People in the field sense that inquiries are growing, but there are no tallied figures. Phase 1 collects inquiry cases and checks them by type.</p>
+
+<h3>Risks and responses</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Risk</th><th>Impact</th><th>Response</th></tr></thead>
+    <tbody>
+    <tr><td>Authentication server outage</td><td>New logins stop on every connected system</td><td>Redundancy, session lifetime design, emergency login procedure, outage drills</td></tr>
+    <tr><td>Authentication server compromise</td><td>Access to every system exposed</td><td>External security review, strong second factor for admin accounts, signing key storage and rotation procedures, anomalous access detection</td></tr>
+    <tr><td>Delays in changing systems</td><td>The scope of integration does not grow</td><td>Survey each system's difficulty first and start with the easy ones. New sites connect to unified authentication from the start</td></tr>
+    <tr><td>Old systems without standards support</td><td>Some systems are left out of integration</td><td>Consider a brokering approach that authenticates in front of them. Systems left out are tracked in a list</td></tr>
+    <tr><td>Security vulnerabilities in the engine</td><td>Exposure if patching lags</td><td>Make tracking engine versions and regular updates an assigned operations task</td></tr>
+    <tr><td>Patch delays on customer installs</td><td>Versions drift between customers and vulnerable versions remain</td><td>Put patch delivery and application procedures into the maintenance contract and track the installed version for each customer</td></tr>
+    <tr><td>Operating burden on customers</td><td>More staff and cost for incident response</td><td>Measure the operating burden at pilot customers and reflect it in the support setup and pricing</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3>Phased rollout</h3>
+<p>The product is not built in one go. Each phase has criteria to check, and the next phase starts only when they are met.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Phase</th><th>Work</th><th>Criteria for moving on</th></tr></thead>
+    <tbody>
+    <tr><td>Phase 1: Current-state survey</td><td>Review the DEWS Forge authentication server setup and consult its owners; list in-house systems and their authentication methods; assess how hard each system is to change; collect customer SSO inquiry cases and types; compare engine candidates</td><td>Pilot systems and estimated effort are settled</td></tr>
+    <tr><td>Phase 2: In-house pilot</td><td>Set up the authentication server, connect the HR master data, integrate pilot systems (two or three, including web systems and a desktop tool), connect QR and message OTP as second-factor methods, test token issuance for tools</td><td>Pilot users reach the target systems with one login, and a departure is applied in one step</td></tr>
+    <tr><td>Phase 3: In-house expansion and product integration</td><td>Connect more in-house systems, redundancy and emergency procedures, SAML and OIDC integration features in Douzone products</td><td>The main in-house systems are connected and an outage drill is passed</td></tr>
+    <tr><td>Phase 4: Customer pilot and productization</td><td>Pilot at one or two OmniEsol on-premises customers, settle the install bundle and patch procedure, strengthen management features, review security certification and pricing</td><td>Operating burden and benefits at the pilot customers are confirmed</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Three decisions are needed now: approval to run the phase 1 survey and the phase 2 in-house pilot, designation of two or three in-house systems to join the pilot, and when to decide who operates the unified authentication server. The proposal is to put off the last one until the pilot results are in.</p>
+
+<h3>Engine candidates and Korea's regulations</h3>
+<p>This section explains why Keycloak was chosen and the Korean authentication rules a product release would run into. Cells that could not be confirmed are not left blank but marked "Unconfirmed".</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Engine</th><th>License</th><th>SAML identity provider</th><th>OIDC</th><th>LDAP integration</th><th>Assessment</th></tr></thead>
+    <tbody>
+    <tr><td>Keycloak</td><td>Apache 2.0</td><td>Supported</td><td>Supported</td><td>Supported</td><td>Has all three, with few restrictions on redistributing an installable version</td></tr>
+    <tr><td>Authentik</td><td>MIT base, some features under a separate license</td><td>Supported</td><td>Supported</td><td>Supported</td><td>Licensing needs checking feature by feature</td></tr>
+    <tr><td>Zitadel</td><td>AGPL-3.0 base</td><td>Unconfirmed</td><td>Supported</td><td>Supported</td><td>Shipping it inside an installable product requires reviewing the source disclosure obligation</td></tr>
+    <tr><td>Ory(Hydra · Kratos)</td><td>Apache 2.0</td><td>Not supported on its own</td><td>Supported</td><td>Unconfirmed</td><td>SAML is handled by a separate product</td></tr>
+    <tr><td>Dex</td><td>Apache 2.0</td><td>Not supported</td><td>Supported</td><td>Supported</td><td>It is built to connect to an upstream authentication server, so it cannot act as a SAML identity provider</td></tr>
+    <tr><td>Authelia</td><td>Apache 2.0</td><td>Unconfirmed</td><td>Supported</td><td>Unconfirmed</td><td>It is more of a front-end authentication proxy</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Customer integration needs SAML identity provider capability, in-house tools need OIDC, and on-premises customers need LDAP integration. Keycloak is the one that has all three within the confirmed scope and whose license fits installable distribution. The final choice will be made after installing and comparing the candidates in phase 1.</p>
+<p>The official documentation of Microsoft Entra ID, Okta and Google Cloud Identity describes them as cloud services, so they must be reachable at login time. For that reason they were judged unsuitable for on-premises customers that run only on an internal network. This judgment is an inference from how the services are built, not a statement in the official documentation.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Korean regulation</th><th>What was confirmed</th><th>The proposal's position</th></tr></thead>
+    <tbody>
+    <tr><td>National Protection Profile for SSO</td><td>A national protection profile exists for "Single Sign-On (SSO)" products (V3.0, KECS-PP-1230-2023). It assumes a setup made of an SSO server and agents, and requires a validated cryptographic module for generating authentication tokens. A 2025 follow-up version exists, but its text was not read</td><td>Entering the public market requires an evaluation against this standard. Using an open-source engine as is may not meet the requirements, so checking with an evaluation body comes first. That is why the first targets are private-sector customers</td></tr>
+    <tr><td>Public-sector procurement requirements</td><td>The general procedure of checking prerequisites such as CC certification and a security function verification certificate was confirmed from secondary sources. Which of these is mandatory for SSO could not be determined, because the current requirements table was not seen</td><td>The proposal does not assert that "CC certification is mandatory" or that "a verification certificate is enough". The requirements table is checked in phase 4</td></tr>
+    <tr><td>Electronic Financial Supervisory Regulation</td><td>It has requirements such as issuing individual authentication means, least privilege, keeping operation logs and promptly removing the accounts of departed staff (based on the articles of an earlier version). The regulation does not use the word SSO</td><td>The proposal does not claim the regulation requires SSO. It only points out that these requirements become easier to manage in one place. Article numbers will be rechecked against the current text</td></tr>
+    <tr><td>Standards for Personal Information Safety Measures</td><td>It requires granting access rights minimally, keeping a change history, and keeping access logs (based on secondary sources)</td><td>The authentication server gathers accounts, the history of permission grants and login records in one place. But access logs also cover processing inside business systems, so the proposal does not claim the authentication server alone satisfies the requirement</td></tr>
+    <tr><td>Framework Act on Artificial Intelligence</td><td>In force from 2026-01-22. No provision directly requiring access control or logging for AI systems was found</td><td>The proposal does not cite this act as grounds for SSO</td></tr>
+    </tbody>
+</table>
+</div>
+<h4>Security review of the SAML implementation</h4>
+<p>There have been several cases where flaws in SAML signature verification code led to authentication bypass. A 2012 study reported signature wrapping vulnerabilities in 11 of 14 major SAML implementations, and in 2025 authentication bypass vulnerabilities (CVE-2025-25291, CVE-2025-25292) were disclosed in a widely used SAML library. That is why this proposal does not write protocol handling itself and leaves it to proven engines and libraries. Even proven code has vulnerabilities, so patch tracking is made an operations task, and integration results are checked against the OWASP SAML checklist (signature algorithm, matching requests to responses, replay detection, validity period and so on).</p>
+
+<h3>Appendix: Glossary, open items, sources</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+    <tr><td>SSO</td><td>A setup where you log in once and use multiple connected systems without logging in again</td></tr>
+    <tr><td>Unified authentication server (IdP)</td><td>A server that takes charge of identity verification and tells other systems the result</td></tr>
+    <tr><td>SAML 2.0</td><td>A standard in which the authentication server's signed XML assertion is delivered to a system through the browser (OASIS, 2005). Widely used for web login integration between businesses</td></tr>
+    <tr><td>OIDC</td><td>A standard that adds identity verification on top of OAuth 2.0 (OpenID Connect Core 1.0, 2014). Used across web, mobile, desktop tools and API calls</td></tr>
+    <tr><td>PKCE</td><td>An OAuth extension that keeps others from intercepting and using the authorization code a tool receives (RFC 7636)</td></tr>
+    <tr><td>Token</td><td>A credential issued by the authentication server that states "who can do what, until when"</td></tr>
+    <tr><td>Second factor</td><td>An extra check on top of the password, using QR, OTP, a passkey or similar</td></tr>
+    <tr><td>Passkey</td><td>Login with a key stored on the device plus fingerprint, face or PIN. No password is typed</td></tr>
+    <tr><td>SCIM</td><td>A standard for automatically passing account creation, changes and deletion between systems (RFC 7643, 7644)</td></tr>
+    <tr><td>MCP</td><td>A connection spec that lets AI tools call functions of external systems</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Items that could not be confirmed at the proposal stage are listed below.</p>
+<ul>
+    <li>How the AI Hub and OMNI CI/CD Board servers check and handle the groupware password they receive</li>
+    <li>The authentication architecture of Amaranth 10, the server-side authentication architecture and account sources of the in-house ERP and NSM10, and whether the in-house ERP has a second factor</li>
+    <li>The version and setup of the DEWS Forge authentication server (whether it is redundant, how it checks employee accounts against groupware), who operates it and whether it can be expanded</li>
+    <li>Whether GitLab has a second factor enabled, its exact version and license tier, and the edition and version of the in-house Confluence and Jenkins</li>
+    <li>The total number of in-house systems and sites, and whether a unified authentication project is already under way in-house</li>
+    <li>The number and types of customer SSO inquiries, and the account store situation at on-premises customers</li>
+    <li>The public-sector requirements table, the text of the latest SSO protection profile, and the current articles of the financial and personal information notices</li>
+    <li>Detailed requirements and performance figures for a Keycloak multi-cluster setup</li>
+</ul>
+<p>There are 29 sources. The list is collapsed.</p>
+<details class="tbl-fold">
+<summary>Sources <span class="tf-n">29 rows</span></summary>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Category</th><th>Document</th></tr></thead>
+    <tbody>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/downloads" target="_blank" rel="noopener">Downloads and versions</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/server/db" target="_blank" rel="noopener">Supported databases</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/server/features" target="_blank" rel="noopener">Feature list</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/docs/latest/server_admin/index.html" target="_blank" rel="noopener">Server Administration Guide</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/docs/latest/server_development/index.html" target="_blank" rel="noopener">Server Developer Guide (authentication extensions)</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/server/caching" target="_blank" rel="noopener">Caching and clustering</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/high-availability/introduction" target="_blank" rel="noopener">High availability</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/nightly/securing-apps/mcp-authz-server" target="_blank" rel="noopener">MCP integration guide</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.keycloak.org/2026/10/keycloak-2680-released" target="_blank" rel="noopener">26.8.0 release post (SCIM)</a></td></tr>
+    <tr><td>Keycloak</td><td><a href="https://www.cncf.io/projects/keycloak/" target="_blank" rel="noopener">Keycloak project at CNCF</a></td></tr>
+    <tr><td>MCP</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">MCP specification, authorization section</a></td></tr>
+    <tr><td>Integration</td><td><a href="https://docs.gitlab.com/administration/auth/oidc/" target="_blank" rel="noopener">GitLab OIDC integration</a></td></tr>
+    <tr><td>Integration</td><td><a href="https://docs.gitlab.com/integration/saml/" target="_blank" rel="noopener">GitLab SAML integration</a></td></tr>
+    <tr><td>Integration</td><td><a href="https://plugins.jenkins.io/oic-auth/" target="_blank" rel="noopener">Jenkins OIDC authentication plugin</a></td></tr>
+    <tr><td>Integration</td><td><a href="https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc" target="_blank" rel="noopener">Keycloak settings for oauth2-proxy</a></td></tr>
+    <tr><td>Integration</td><td><a href="https://github.com/OpenIDC/mod_auth_openidc" target="_blank" rel="noopener">mod_auth_openidc</a></td></tr>
+    <tr><td>Integration</td><td><a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html" target="_blank" rel="noopener">Spring Security OIDC login</a></td></tr>
+    <tr><td>Standards</td><td><a href="https://www.oasis-open.org/standard/saml/" target="_blank" rel="noopener">SAML 2.0 (OASIS)</a></td></tr>
+    <tr><td>Standards</td><td><a href="https://openid.net/specs/openid-connect-core-1_0.html" target="_blank" rel="noopener">OpenID Connect Core 1.0</a></td></tr>
+    <tr><td>Standards</td><td><a href="https://www.rfc-editor.org/rfc/rfc6749" target="_blank" rel="noopener">OAuth 2.0 (RFC 6749)</a></td></tr>
+    <tr><td>Standards</td><td><a href="https://www.rfc-editor.org/rfc/rfc8628" target="_blank" rel="noopener">Device authorization grant (RFC 8628)</a></td></tr>
+    <tr><td>Standards</td><td><a href="https://datatracker.ietf.org/doc/html/rfc9700" target="_blank" rel="noopener">OAuth security best current practice (RFC 9700)</a></td></tr>
+    <tr><td>Standards</td><td><a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/" target="_blank" rel="noopener">OAuth 2.1 draft</a></td></tr>
+    <tr><td>Security</td><td><a href="https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP SAML checklist</a></td></tr>
+    <tr><td>Security</td><td><a href="https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/somorovsky" target="_blank" rel="noopener">SAML signature wrapping study (USENIX Security 2012)</a></td></tr>
+    <tr><td>Security</td><td><a href="https://github.blog/security/sign-in-as-anyone-bypassing-saml-sso-authentication-with-parser-differentials/" target="_blank" rel="noopener">SAML library authentication bypass case (2025)</a></td></tr>
+    <tr><td>Regulation</td><td><a href="https://www.commoncriteriaportal.org/files/ppfiles/23-04-27%20(KECS-CR-24)(KECS-PP-1230-2023)PP%20Korean%20National%20Protection%20Profile%20for%20Single%20Sign%20On%20V3.0.pdf" target="_blank" rel="noopener">National Protection Profile for SSO V3.0</a></td></tr>
+    <tr><td>Regulation</td><td><a href="https://www.law.go.kr/행정규칙/전자금융감독규정" target="_blank" rel="noopener">Electronic Financial Supervisory Regulation (Korean)</a></td></tr>
+    <tr><td>Regulation</td><td><a href="https://www.law.go.kr/행정규칙/개인정보의안전성확보조치기준" target="_blank" rel="noopener">Standards for Personal Information Safety Measures (Korean)</a></td></tr>
+    </tbody>
+</table>
+</div>
+</details>
+<p>As grounds for ruling out cloud authentication services, <a href="https://learn.microsoft.com/en-us/entra/fundamentals/what-is-entra" target="_blank" rel="noopener">What is Microsoft Entra ID</a> and <a href="https://help.okta.com/en-us/content/topics/directory/ad-agent-prerequisites.htm" target="_blank" rel="noopener">Okta AD agent prerequisites</a> were consulted.</p>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">This document is the public version, moved to this wiki, of an internal review proposal (version 1.0) written on December 2, 2026. In-house system addresses, internal API paths, authentication realm names and version clues are masked as <code>XXXXX</code>, and the login screen captures are left out. Everything else, including figures, is as in the original.</p>
+<p class="scn-sub">The current-state analysis is based on the proposer opening the login screens of eight systems without logging in on December 2, 2026, looking at the screens and page source, and on the proposer's own use. No account details were entered and no post-login screens were viewed. Keycloak, GitLab, the Jenkins plugin, the MCP specification, and IETF and OASIS standards documents were checked by the proposer on their official sites; items seen only as search summaries because the full text could not be opened (Confluence's SSO feature, the 2025 protection profile, public-sector requirements and so on) are marked as such in the text. No actual installation or integration testing was done, and this wiki has not separately rechecked the facts in the original.</p>
