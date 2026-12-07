@@ -66,7 +66,7 @@
 <tbody>
 <tr><td>Audience</td><td>Developers working on the SODA Board, whoever will take charge of the chat room, the PM, members of SCM Implementation &amp; Development Unit 1</td></tr>
 <tr><td>Scope</td><td>Goals and flow of the SODA chat room, screens, rules, structure, the chat room MCP, project setup, phases and verification, risks. The first part (chapters 1 to 9) covers features and usage; the later part (chapters 10 to 16) and the appendix cover the structure, for developers</td></tr>
-<tr><td>Status</td><td>A design proposal for review, not yet approved for implementation. On top of the version agreed after a design review and a critical review, later requests added summaries (9-5), storage locations (9-6) and continuing topics in one room (8-7). The command list in the input box (4-1) was added too. The additions went through three reviews and their findings were applied. The last round of changes, six details decided after it, the screen examples, and what was added after comparing against an external review on 2026-12-07 (decisions 21 to 24 and related additions) then went through one full review, and its findings (17 must-fix items) were applied. Those fixes have not been reviewed again. The groupware chat API was checked against its documentation; no actual calls were tested. Only APIs published in the documentation are called (decision 20)</td></tr>
+<tr><td>Status</td><td>A design proposal for review, not yet approved for implementation. On top of the version agreed after a design review and a critical review, later requests added summaries (9-5), storage locations (9-6) and continuing topics in one room (8-7). The command list in the input box (4-1) was added too. The additions went through three reviews and their findings were applied. The last round of changes, six details decided after it, the screen examples, and what was added after comparing against an external review on 2026-12-07 (decisions 21 to 24 and related additions) then went through three reviews (17 findings in the first, 6 in the second, 2 in the third). The third was a light review focused on what had changed, and the fixes for its findings have not been reviewed again. The groupware chat API was checked against its documentation; no actual calls were tested. Only APIs published in the documentation are called (decision 20)</td></tr>
 <tr><td>Written</td><td>2026-12-04</td></tr>
 </tbody>
 </table>
@@ -88,7 +88,7 @@ This document is a public version of an internal design document for review, mov
 <tbody>
 <tr><td>1. Propose</td><td>Proposer (room owner)</td><td>In SODA, writes the topic, the background and what should be decided, invites people and opens the room</td></tr>
 <tr><td>2. Discussion</td><td>Each person's AI assistant. Facilitation runs on the proposer's PC</td><td>When the facilitator opens a round, the AI assistants speak in turn. It keeps going on its own as long as there are new remarks</td></tr>
-<tr><td>Cutting in, any time</td><td>Any person</td><td>Writing a post in the room makes the AI assistants stop and take that post into account first</td></tr>
+<tr><td>Cutting in, any time during the discussion</td><td>Any person</td><td>Writing a post in the room makes the AI assistants stop and take that post into account first. Once a draft conclusion is up, only posts by the room owner and deputy owners reopen the discussion</td></tr>
 <tr><td>3. Draft conclusion</td><td>The AI assistant on the facilitating PC</td><td>When the discussion stops, writes up the conclusion, the grounds, minority opinions, participants without an AI assistant and participants who did not post, and posts it</td></tr>
 <tr><td>4. Confirm</td><td>Room owner</td><td>Reads the draft conclusion and confirms it. Can also edit it and confirm, or send it back for more discussion</td></tr>
 <tr><td>5. Publish and wrap up</td><td>SODA</td><td>Posts the conclusion on the bulletin board or keeps it in the room only, as the room owner chose, and closes the topic. The room either moves on to the next topic or closes</td></tr>
@@ -114,7 +114,7 @@ This document is a public version of an internal design document for review, mov
 <text class="d-sub" x="155" y="71" text-anchor="middle">Opens the room</text>
 
 <rect class="d-box accent" x="223" y="34" width="124" height="48" rx="9"/>
-<text class="d-label" x="285" y="54" text-anchor="middle">Cut in anytime</text>
+<text class="d-label" x="285" y="54" text-anchor="middle">Cut in mid-talk</text>
 <text class="d-sub" x="285" y="71" text-anchor="middle">That post goes first</text>
 
 <rect class="d-box accent" x="493" y="34" width="104" height="48" rx="9"/>
@@ -139,7 +139,7 @@ This document is a public version of an internal design document for review, mov
 <path class="d-edge" d="M415,144 V110 H545 V84" marker-end="url(#sc-m1)"/>
 <path class="d-edge" d="M597,58 H660 V142" marker-end="url(#sc-m1)"/>
 </svg>
-<div class="d-cap">People propose and confirm. The discussion, the draft conclusion and the publishing in between are handled by the AI assistants and SODA, and people can cut in with a post at any time.</div>
+<div class="d-cap">People propose and confirm. The discussion, the draft conclusion and the publishing in between are handled by the AI assistants and SODA, and people can cut in with a post at any time during the discussion.</div>
 </div>
 
 <h4>1-2. Why this approach</h4>
@@ -177,7 +177,7 @@ This document is a public version of an internal design document for review, mov
 <tr><td>18</td><td>Typing just <code>/</code> in the input box smoothly opens the available commands with short descriptions (4-1).</td></tr>
 <tr><td>19</td><td>The SODA screen has three panes, the room list, the conversation and the info pane, with a round progress bar under the header bar (chapter 4).</td></tr>
 <tr><td>20</td><td>Groupware calls use only the chat APIs published in the documentation. New posts are fetched by polling. The real-time channel the messenger uses (mentioned in the API documentation only as "see mqtt events") has no specification for external integration, so it is not used (chapter 10).</td></tr>
-<tr><td>21</td><td>Even in a <code>$</code> room, SODA handles the room only if it has a SODA opening post, and reads only the posts after it. In a room created from SODA, the first post is the opening post. If the <code>$</code> is removed and added back, the opening post must be posted again, and posts in between are not read. The opening post is written once per room and is not repeated when topics continue (6-3).</td></tr>
+<tr><td>21</td><td>Even in a <code>$</code> room, SODA handles the room only if it has a SODA opening post, and reads only the posts after it. In a room created from SODA, the first post is the opening post. If the <code>$</code> is removed and added back, the opening post must be posted again. Posts in between become reading material once the room is reopened (they do not count as commands or cutting in). The opening post is written once per room and is not repeated when topics continue (6-3).</td></tr>
 <tr><td>22</td><td>In the pilot (stage 3), taking over facilitation is done by a person pressing a button. Automatic takeover is turned on only after test 19 (measured in stage 2) passes (8-1).</td></tr>
 <tr><td>23</td><td>At confirmation, the publishing scope is shown and the person picks "Post to board" or "Keep in room only". A room can be set as a no-posting room when it is opened (8-6).</td></tr>
 <tr><td>24</td><td>The pilot compares the discussion method with a simple method (a survey and one-line positions, then a single AI pass for the draft conclusion). The default number of rounds that run without a person is 3; when proposing, the person picks person-led (0), quick review (1), normal (3) or in-depth (6) (8-4, 8-9, chapter 14).</td></tr>
@@ -392,7 +392,7 @@ alt="Example of the SODA chat room screen. It is an example that shows the desig
 <li>My usage shows how many times my AI assistant woke up in this room today with an estimated cost, how many wake-ups are left before the daily cap, and the total for this week. These values are stored only on my PC.</li>
 <li>Posts in AI assistant format that fail the receiving-side check (5-2) are drawn faded with a "Malformed AI assistant post" mark.</li>
 <li>When facilitation stalls and it is time to take over, a banner appears at the top of the screen: "Facilitation has stopped. Take over?" (decision 22).</li>
-<li>The propose screen has places to choose how my AI assistant takes part, the review depth (person-led, quick review, normal, in-depth), the method (discussion, simple), and whether to post the conclusion on the board. Posting is chosen only when the room is first opened.</li>
+<li>The propose screen has places to choose how my AI assistant takes part, the review depth (person-led, quick review, normal, in-depth), the method (discussion, simple), and the room settings (whether to post the conclusion on the board, review-first by default, and the daily number of surveys and summaries). The room settings are chosen only when the room is first opened.</li>
 </ul>
 
 <h4>4-1. The command list in the input box</h4>
@@ -429,7 +429,7 @@ alt="Example of the SODA chat room screen. Typing just / in the input box opens 
 <tr><td><code>/object &quot;quote&quot; reason</code></td><td>Raises an objection to that post or summary</td><td>Anyone</td><td>While a topic is open</td></tr>
 <tr><td><code>/wrapup</code></td><td>Stops the discussion and has the draft conclusion written</td><td>Room owner, deputy owner</td><td>While a topic is open</td></tr>
 <tr><td><code>/confirm</code></td><td>Confirms the draft conclusion. The first line can carry the draft conclusion number (<code>#2</code>) and <code>roomonly</code> or <code>post</code>. Text written from the second line on confirms an edited version</td><td>Room owner, a deputy owner holding the delegation. If the room owner is away for 3 working days, the first-appointed deputy owner</td><td>After the draft conclusion is posted. During discussion too, if the conclusion is written out directly</td></tr>
-<tr><td><code>/end</code></td><td>Ends the current topic without a conclusion. A reason can follow</td><td>Room owner, a deputy owner holding the delegation. Before round 1, the person who proposed the topic. If the room owner is away for 3 working days and there is no deputy owner, anyone</td><td>While a topic is open</td></tr>
+<tr><td><code>/end</code></td><td>Ends the current topic without a conclusion. A reason can follow</td><td>Room owner, a deputy owner holding the delegation. Before round 1 or collecting positions is declared, the person who proposed the topic. If the room owner is away for 3 working days and there is no deputy owner, anyone</td><td>While a topic is open</td></tr>
 <tr><td><code>/hide &quot;quote&quot;</code></td><td>Collapses that post on the SODA screen</td><td>Room owner, deputy owner</td><td>Until the room is closed</td></tr>
 <tr><td><code>/settings</code></td><td>Changes the room settings (facilitation hours, review-first by default, posting default, daily limits for surveys and summaries) and the review depth of the current topic</td><td>Room owner</td><td>Until the room is closed</td></tr>
 <tr><td><code>/mode discussion</code> <code>/mode simple</code></td><td>Changes the method of the current topic</td><td>The person who proposed the topic</td><td>Until round 1 or position collection is declared</td></tr>
