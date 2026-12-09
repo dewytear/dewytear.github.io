@@ -2,7 +2,7 @@
 
 > Claude Code·플러그인·하네스·LLM Wiki·세컨드 브레인을 다루는 dewytear의 위키 — 한국어·영어·일본어 병행. AI(Claude)가 쓰고 사람이 큐레이션하는 공개 발행형 LLM Wiki이자 세컨드 브레인으로, 사람에게는 개념·관계로 이어진 지식 그래프와 Graph Studio를, AI에게는 llms.txt·knowledge-graph.json 기계 인터페이스를 함께 제공하는 RAG-ready 지식 정본.
 > License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — cite the source when quoting.
-> 96 documents · 360 concepts. Summary/index version: https://dewytear.github.io/llms.txt · Knowledge graph: https://dewytear.github.io/data/knowledge-graph.json
+> 98 documents · 360 concepts. Summary/index version: https://dewytear.github.io/llms.txt · Knowledge graph: https://dewytear.github.io/data/knowledge-graph.json
 
 ---
 
@@ -7379,6 +7379,295 @@ Mac과 Windows만 됩니다. Linux, 웹, 모바일에서는 앱을 쓸 수 없�
 사실검증 노트
 
 대표 이미지는 Anthropic 발표문의 공유용 이미지이며 저장소에 webp로 저장해 실었다. 출시일(2026년 11월 24일)·베타 표기·자기 아이콘과 창·Claude와 커넥터 사용·자동 갱신·패키징과 API 키 불필요·직원이 만든 앱 다섯 가지·회의 준비 페이지와 주문 추적기 예시는 Anthropic 발표문 Turn artifacts into Mac and Windows apps를 따랐다. 설치·열기·종료 절차, 권한 다섯 가지와 버전별 재확인, 외부 코드와 경고 표시, 전체 접근의 작성자 조건, 권한 변경과 삭제, 필요 버전(6.28899.0), 사용 한도, 현재 제한은 Claude 도움말 Install an artifact as an app 기준이다. 요금제별 기본값·CMEK와 ZDR·HIPAA와 하이브리드·K-12·기기 정책 키 세 개·설정 반영 시간·Compliance API 기록 범위는 Artifacts admin guide for Team and Enterprise plans 기준이다. 세 문서 모두 2026년 11월 25일(KST)에 직접 읽었다. 권한을 "세 단계"로 묶은 것은 발표문의 분류(기본·앱 권한·전체 접근)이고, 도움말은 같은 내용을 권한 다섯 가지로 나눠 적는다. 본문은 두 표현을 도식과 표로 함께 실었다. 발표문은 대상을 "모든 요금제"로, 도움말은 Free·Pro·Max·Ultra·Team·Enterprise로 적어 서로 맞는다. 세 예시 프롬프트에 필요한 권한을 짝지은 것과 "처음이라면 이렇게"의 순서는 이 문서의 정리이며 공식 권고가 아니다. 직원이 만든 앱의 이름과 링크는 싣지 않았다. 베타 기능이라 메뉴 이름·기본값·제한이 바뀔 수 있다.
+
+---
+
+# Explore — 동료가 만든 아티팩트를 찾아 내 것으로 고쳐 쓰기
+Section: AI · Claude · Tip
+URL: https://dewytear.github.io/docs/ko/ai/claude/tip/tip-explore
+
+Explore — 동료가 만든 아티팩트를 찾아 내 것으로 고쳐 쓰기
+
+조직에서 Claude를 쓰다 보면 누군가 이미 만들어 둔 도구가 쌓여요. 주간 보고 정리기, 견적 계산기, 회의 준비 페이지 같은 것들이죠. Claude가 대화 옆에 만들어 주는 이런 실행 가능한 결과물을 아티팩트(artifact)라고 부릅니다. 지금까지는 링크를 받은 사람만 그런 도구가 있는 줄 알았어요. 같은 계산기를 팀마다 따로 만드는 일도 흔했습니다.
+
+2026년 12월 9일 베타로 나온 Explore는 조직 안에서 공유된 아티팩트를 한곳에 모아 보여 주는 페이지예요. 마음에 드는 것을 열어 바로 쓰거나, Make your own으로 내 사본을 만든 뒤 Claude에게 "우리 팀 기준으로 고쳐 줘"라고 말하면 됩니다. 이 문서는 올리기, 찾기, 내 것으로 만들기의 순서와 관리자 설정, 기록과 개인정보까지 조직에서 도입할 때 알아야 할 것을 정리했어요.
+
+문서 정보 (출처)
+· 근거: Anthropic 발표문 Explore artifacts, Claude 도움말 Use Explore to find and make your own artifacts·Manage Explore on Team and Enterprise plans·Publish and share artifacts (2026-12-10 기준) — 베타라서 메뉴 이름과 기본값이 바뀔 수 있습니다
+
+한눈에: 두 칸짜리 진열대
+
+Explore는 웹과 Claude Desktop에서 열려요. 사이드바의 Explore(안 보이면 More 아래)를 누르거나 claude.ai/explore로 바로 갈 수 있습니다. 모바일 앱에는 아직 없어요. 페이지는 두 칸으로 나뉩니다.
+
+칸무엇이 올라오나누가 고르나
+
+Your org (우리 조직)조직 안에서 공유된 아티팩트와 관리자가 추천한 것만든 사람이 Show on Explore를 켜거나, 관리자가 설정으로 한꺼번에 올린다
+
+Everyone (모두)Anthropic이 골라 둔 소규모 공개 모음. Anthropic 직원과 초대받은 제작자의 작품이다베타 기간에는 Anthropic이 고른다. 일반 사용자가 직접 올리는 길은 문서에 없다
+
+중요한 점이 하나 있어요. Explore는 접근 권한을 바꾸지 않습니다. 이미 열어 볼 수 있던 것을 찾기 쉽게 보여 줄 뿐이고, 조직 밖으로는 아무것도 내보내지 않아요. 외부 공유와 이메일 초대는 원래대로 별도 설정이 담당합니다.
+
+① 올리기 — Show on Explore
+
+내가 만든 아티팩트를 동료에게 보이게 하려면 이렇게 해요.
+
+아티팩트를 열고 Share를 누릅니다.
+
+접근 범위에서 Anyone at [조직 이름] 또는 Anyone with the link를 고릅니다.
+
+Show on Explore를 켭니다. 안 보이면 먼저 Explore를 고르면 나와요.
+
+Your org 칸의 점 세 개 메뉴에서 Edit details로 제목·설명·그림을 다듬습니다. 검색은 제목·설명·분류만 보고 내용은 보지 않으니, 제목과 설명을 찾기 쉽게 써 두는 게 좋아요.
+
+몇 가지 규칙이 있어요. 그룹에만 공유한 아티팩트는 그 그룹에게만 보이고, 특정 사람이나 폴더에만 공유한 것과 예전 방식의 아티팩트는 Explore에 나오지 않습니다. Show on Explore는 소유자만 바꿀 수 있어요. 끄면 다른 사람의 목록에서도 빠지고(고정해 둔 사람은 예외), 그 뒤로는 링크가 있어야 엽니다. 관리자가 내렸다면 "Your admin removed this from Explore"라고 뜨고, 소유자가 다시 켤 수 없어요.
+
+② 찾기와 쓰기
+
+Your org 칸에서 아티팩트를 열면 원본을 그대로 씁니다. 조직의 아티팩트는 저장된 데이터를 함께 쓰기 때문에, 내 손이 원본 데이터에 닿을 수 있다는 점을 기억해 두세요. 보통 Contributor 이상이 데이터를 바꿀 수 있고, 접근이 Anyone with the link로 열려 있으면 조직 안 누구나 바꿀 수 있습니다.
+
+Everyone 칸의 공개 아티팩트는 로그인 없이도 둘러볼 수 있지만 제약이 많아요. 공개 아티팩트에서는 Claude에게 묻기, 연결한 앱 쓰기, 파일 내려받기, 실시간 기능, 변경 저장, 댓글이 모두 막혀 있습니다. Anthropic은 공개 아티팩트를 검증하지 않으니, 계정을 연결하기 전에 그 아티팩트가 무엇에 접근하는지 먼저 확인하라고 안내해요. 문제가 있으면 점 세 개 메뉴의 Report로 신고합니다.
+
+③ 내 것으로 만들기 — Make your own
+
+남의 도구를 우리 팀 사정에 맞추고 싶을 때 쓰는 기능이에요. Claude 계정만 있으면 요금제와 상관없이 쓸 수 있고, Team·Enterprise에서는 아티팩트를 만들 권한도 있어야 합니다.
+
+아티팩트를 고르고 Make your own을 누릅니다(Your org 칸은 점 세 개 메뉴, 아티팩트 페이지에서는 Duplicate).
+
+조직 밖에서 온 것이면 누가 만들었고 무엇을 쓰는지 확인한 뒤 진행합니다.
+
+Chat을 고르고 바꾸고 싶은 점을 말합니다.
+
+사본에 무엇이 따라오는지는 출처에 따라 달라요. 표로 정리했습니다.
+
+항목조직의 아티팩트에서 만든 사본공개(Everyone) 아티팩트에서 만든 사본
+
+파일(코드)원본 파일의 개인 사본원본 파일의 개인 사본
+
+저장된 데이터내가 볼 수 있는 범위만 복사된다복사되지 않는다
+
+댓글복사되지 않는다복사되지 않는다
+
+만든 사람의 대화보이지 않는다보이지 않는다
+
+복사할 수 없는 종류제한 없음(일부 업로드 파일은 빠질 수 있다)Docs·Sheets·Whiteboards·Data·Motion 아티팩트
+
+사본은 원본과 실시간으로 이어지지 않아요. 처음엔 나만 보는 비공개로 시작하고, 원본이 공유를 멈춰도 내 사본은 남습니다. 원본이 Explore에 있는 동안에는 사본에 "Based on" 표시와 원본 링크가 붙을 수 있어요. 커넥터(Claude에 연결한 외부 앱)는 공유된 아티팩트에서도 사람마다 각자 연결합니다. 사본에서도 내 계정으로 다시 연결한다고 보면 됩니다.
+
+요금제와 기본값
+
+요금제Explore덧붙임
+
+Free·Pro·MaxEveryone 칸을 둘러보고 Make your own을 쓸 수 있다공개 칸에 직접 올리는 방법은 공식 문서에 없다
+
+Ultra위와 같음사용자 이름을 받고 프로필을 공개할 수 있다. 사용자 이름은 나중에 바꿀 수 없다
+
+Team기본으로 켜짐. 처음부터 모든 공유 아티팩트가 대상이다Claude 추천(Claude's picks)·업적 기능도 기본으로 켜짐
+
+Enterprise기본으로 꺼짐. 소유자(Owner)가 켜야 한다추천·업적은 꺼진 채 시작. 역할별로 접근을 제한할 수 있다
+
+HIPAA 대응 조직에서는 Explore를 쓸 수 없어요. 공개 칸과 공개 프로필은 EU·영국에서 열리지 않고, 일부 다른 지역에서도 제한됩니다. Team·Enterprise 구성원의 프로필은 공개로 바꿀 수 없고, 조직의 아티팩트는 개인 프로필에 올라가지 않아요. 다만 Your org 안에서는 이름·사진·아티팩트·조회 수와 재사용 수가 담긴 페이지가 동료에게 보입니다.
+
+관리자 설정
+
+관리 화면은 대부분 Organization settings > Artifacts에 있어요. Explore가 동작하려면 Artifacts와 Organization-wide sharing이 먼저 켜져 있어야 합니다. 설정이 많아 표는 접어 두었어요.
+
+Explore 관리 설정 10행
+
+설정하는 일
+
+Organization artifacts in Explore구성원이 Your org 칸을 보게 한다. 꺼도 아무것도 지워지거나 공유가 풀리지 않고 링크는 그대로 열린다
+
+Public artifacts in ExploreEveryone 칸을 보일지 정한다. 일부 지역에서는 쓸 수 없다
+
+What shows on Explore기본 노출 범위. Only what members add(구성원이 직접 올린 것만), New artifacts(새로 공유되는 것), All artifacts(공유된 전부) 중에서 고른다
+
+Choose what shows on Explore공유 시점(최근 7일에서 전체 기간까지)으로 거르고 하나씩 빼거나, Add new ones automatically로 새 공유분을 자동 추가한다
+
+Review artifacts예전에 공유된 아티팩트를 한 번에 최대 5,000개까지 골라 올린다
+
+Who can feature추천(Feature on Explore)할 수 있는 사람을 정한다. 추천은 조직당 15개(Enterprise는 그룹마다 15개, 그룹 합계 45개)까지이고, 만든 사람에게 알림이 가지 않는다
+
+Personalized recommendationsClaude가 사람마다 골라 주는 추천(Claude's picks)을 켜고 끈다
+
+Achievements업적 표시를 켜고 끈다
+
+Viewer activity소유자와 편집자가 누가 열어 봤는지 보게 한다
+
+Edit role access (Enterprise)Your org 칸을 볼 수 있는 역할을 제한한다. Owner·Admin·User와 All capabilities 역할은 항상 볼 수 있다
+
+관리자는 개별 아티팩트를 Explore에서 내리거나 Lock으로 묶어 둘 수 있어요. 공유 창의 Keep off Explore도 같은 역할입니다. 다만 "구성원이 자기 아티팩트를 올리지 못하게" 막는 별도 설정이나 "Make your own을 막는" 설정은 공식 문서에 없어요. 사본 만들기는 아티팩트를 만들 권한(Enterprise에서는 Artifacts 기능)으로만 통제됩니다. 설정 변경은 대개 2분 안에 반영되고, 역할 접근 변경은 15분까지 걸릴 수 있어요.
+
+기록과 개인정보
+
+감사 기록: Compliance API(조직 활동을 감사용으로 내려받는 Anthropic의 API)에 조회, 사본 만들기, 공유, 추천, Explore 설정 변경이 남아요. 관리 화면의 Explore usage는 아티팩트별 조회 수·사람 수·재사용 수를 보여 주고 CSV로 내려받을 수 있지만, 누가 봤는지는 보여 주지 않습니다.
+
+자동 라벨: Claude가 아티팩트마다 제목·설명과, 많은 경우 내용의 앞부분을 읽고 분류 라벨을 붙여요. 앞부분에는 저장된 데이터가 섞일 수 있습니다. 라벨 작업은 사용량에서 차감되지 않아요.
+
+Claude's picks: 역할, 관심사, 열어 보거나 공유한 아티팩트, 조회 수를 보고 골라요. 대화·프로젝트·공유하지 않은 아티팩트를 직접 읽지는 않지만, 메모리가 켜져 있으면 메모리에 대화 내용이 들어 있을 수 있습니다. 하루에 한 번쯤 새로 고쳐지고 그 사람의 사용량에서 차감돼요. 사용 한도에 닿으면 초기화될 때까지 갱신되지 않습니다.
+
+알림 없음: 내 아티팩트가 Explore에 올라가도(관리자가 일괄로 올린 경우 포함) 따로 알림이 오지 않아요.
+
+보존과 특수 구성: 조직 안에 공유된 아티팩트는 Explore 노출과 상관없이 조직의 보존 기간을 따라요. CMEK·ZDR 조직에서는 라벨과 추천을 쓸 수 없고 일부 설정이 꺼진 채 시작합니다. 검색 엔진에는 프로필과 Explore 아티팩트를 색인하지 말라고 요청해 둡니다.
+
+조직에 도입한다면 — 점검 순서
+
+아래는 이 위키가 공식 문서를 바탕으로 정리한 순서예요. Anthropic의 공식 권고는 아닙니다.
+
+요금제부터 확인: Team이면 이미 켜져 있고 모든 공유 아티팩트가 대상이에요. 먼저 Explore에 무엇이 보이는지 둘러봅니다. Enterprise라면 켜기 전에 범위를 정해요.
+
+노출 범위를 좁게 시작: What shows on Explore를 Only what members add로 두면, 만든 사람이 고른 것만 올라갑니다. 저장된 데이터가 든 아티팩트가 일괄로 노출되는 일을 막을 수 있어요.
+
+데이터가 든 아티팩트 점검: 고객 정보나 내부 수치를 저장한 아티팩트는 접근 범위가 Anyone with the link로 열려 있지 않은지 확인합니다. 그 경우 조직 안 누구나 데이터를 바꿀 수 있어요.
+
+추천 담당자 정하기: Who can feature에 팀별 담당자를 넣고, 검증된 도구만 추천합니다. 추천 15개 한도가 있으니 "공식 도구 진열대"로 쓰기 좋아요.
+
+사용량과 기록 안내: Claude's picks가 개인 사용량을 쓴다는 점, 조회·사본 만들기가 Compliance API에 남는다는 점을 구성원에게 미리 알립니다.
+
+사실검증 노트
+
+출시일(2026년 12월 9일)과 베타·지원 플랫폼, 두 칸의 구성, 공개 칸의 지역 제한, Ultra의 사용자 이름은 Anthropic 발표문 Explore artifacts 기준이다. 올리기·찾기·Make your own의 절차와 사본에 복사되는 항목, 공개 아티팩트의 제약, 추천의 사용량 차감은 Use Explore to find and make your own artifacts 기준이다. 요금제별 기본값, 관리 설정 이름, 추천 한도, Compliance API 기록 범위, 라벨과 추천이 읽는 정보, 특수 구성(HIPAA·CMEK·ZDR), 반영 시간은 Manage Explore on Team and Enterprise plans 기준이다. 네 문서 모두 2026년 12월 10일(KST)에 확인했다. 공유 창의 접근 범위 이름은 도움말 두 곳이 서로 다르게 적는다(General access와 Who has access). 이 문서는 선택지 이름만 옮겼다. Free·Pro·Max 사용자가 공개 칸에 올릴 수 있는지, 관리자가 사본 만들기를 따로 막을 수 있는지는 공식 문서에 적혀 있지 않아 "문서에 없다"로 적었다. "조직에 도입한다면"의 순서는 이 위키의 정리다. 베타 기능이라 메뉴 이름·기본값·제한이 바뀔 수 있다.
+
+---
+
+# Claude Code 2.1.340 — 조직 관리자가 볼 변경: effort 고정, 게이트웨이 설정 확인, mv 확인
+Section: AI · Claude · Code · Release
+URL: https://dewytear.github.io/docs/ko/ai/claude/code/release/rel-2-1-340
+
+Claude Code 2.1.340 — 조직 관리자가 볼 변경: effort 고정, 게이트웨이 설정 확인, mv 확인
+
+세 줄 요약
+
+2026년 12월 8일에 나온 Claude Code 2.1.340은 변경이 75개(추가 8, 변경 14, 개선 9, 수정 44)다. 조직 관리자에게 중요한 것은 조직 전체의 effort를 고정하는 lockedEffortLevel과, 조직 설정을 읽지 않은 클라이언트를 막는 게이트웨이 옵션 managed.require_loaded_settings이다.
+
+자동화를 돌리는 팀은 먼저 확인할 것이 있다. accept-edits 모드가 이제 mv마다 묻기 때문에, 헤드리스·백그라운드·예약 실행이 그 모드로 돌고 있다면 Bash(mv *) 같은 허용 규칙을 넣지 않는 한 멈출 수 있다.
+
+auto 모드는 안전 점검에 걸린 MCP 브라우저·시뮬레이터 조작을 허용 규칙이 있어도 막는다. 64KB가 넘는 frontmatter를 가진 스킬·명령·에이전트는 읽지 않는다. 자체 호스팅 러너에는 호환이 깨지는 변경이 하나 있다.
+
+문서 정보 (출처)
+· 근거: Claude Code 공식 changelog(2.1.340 항목), 설정 문서 Model configuration·Permissions·Claude apps gateway·Auto mode (2026-12-10 기준) — 새 설정 몇 가지는 changelog에만 있고 설정 문서에는 아직 없다
+
+왜 조직에 중요한가
+
+Claude Code를 회사에서 여럿이 쓰면 두 가지가 문제가 된다. 하나는 비용과 품질의 기준을 사람마다 다르게 잡는 것이다. 다른 하나는 관리자가 정한 정책을 클라이언트가 실제로 따르는지 확인할 길이 약하다는 것이다. 2.1.340의 추가 항목 여덟 개 가운데 다섯 개가 이 두 문제를 다룬다. 반대로 변경 열네 개 중 몇 개는 이미 돌고 있는 자동화를 멈추게 할 수 있어, 업데이트 전에 확인할 목록이 된다.
+
+조직 관리 기능
+
+effort를 조직 단위로 고정 — lockedEffortLevel
+
+effort는 모델이 답하기 전에 얼마나 오래 생각할지 정하는 수준이다. 값은 low·medium·high·xhigh·max이고, 높을수록 결과가 나아질 여지가 있지만 토큰과 시간이 더 든다. 지금까지 관리자가 쓸 수 있는 것은 두 가지였다. 관리형 설정의 effortLevel은 기본값일 뿐이라 사용자가 /effort나 --effort로 바꿀 수 있었다. maxEffortLevel은 상한이라 그보다 높게는 못 가지만 낮추는 것은 자유였다.
+
+2.1.340은 관리형 설정(managed settings, 관리자가 배포해 사용자가 덮어쓸 수 없게 하는 설정)에 lockedEffortLevel을 더해 "조직의 effort를 잠근다". 예를 들어 비용 때문에 모두 medium으로 맞추거나, 리뷰 품질 때문에 모두 high로 맞추는 정책을 걸 수 있다. 다만 허용 값과, 사용자의 /effort나 환경 변수 CLAUDE_CODE_EFFORT_LEVEL보다 우선하는지는 아직 공식 설정 문서에 없다. 현재 문서의 우선순위는 환경 변수, 세션에서 고른 값, 실행 인자, 저장된 설정, 모델 기본값 순이다. 잠금이 이 순서를 어떻게 바꾸는지는 실제로 배포해 확인해야 한다.
+
+설정을 읽지 않은 클라이언트 거절 — 게이트웨이 managed.require_loaded_settings
+
+Claude apps gateway는 개발자의 Claude Code와 모델 제공자 사이에 회사가 직접 띄우는 중계 서버다. claude 실행 파일에 들어 있고 claude gateway --config gateway.yaml로 돌린다. 새 옵션 managed.require_loaded_settings를 켜면, 조직 설정을 아직 읽어 들이지 않은 Claude Code의 요청을 게이트웨이가 거절한다. 오래된 버전이나 설정을 건너뛴 클라이언트가 정책 없이 모델을 부르는 틈을 막는 장치다. 같은 릴리스에서 게이트웨이의 감사 이벤트에 로그인 기록과 요청마다의 IP 주소·사용자 에이전트가 더해졌다. 또 Claude Desktop이 2026년 12월 17일부터 받지 않는 설정 네 개(chatTabEnabled 등)를 쓰고 있으면 시작할 때 경고가 뜬다. 옵션의 정확한 문법은 changelog에 없고, 게이트웨이 설정 문서에서 확인해야 한다.
+
+그 밖의 관리 항목
+
+Vertex AI의 Google 로그인: Vertex AI를 쓰고 Anthropic의 Enterprise Admin Console로 관리되는 조직은 /login에서 Google 계정으로 로그인할 수 있다. 각자 gcloud 자격 증명을 쓰던 방식을 대신한다. 같은 조직에서 Bedrock·Vertex·Foundry 사용 시 /logout이 안 보이던 문제도 고쳤다.
+
+로그인 만료 시 멈춤: Team·Enterprise 로그인이 만료되면 이제 대개 멈춘다. 예전에는 저장된 Console 로그인으로 계속 돌았다. 조직 계정 밖으로 사용이 새는 것을 막는 변경이다.
+
+Remote Control의 계정 분리: 컴퓨터가 다른 계정으로 로그인하면 Remote Control이 멈춘다. 데스크톱 앱은 다른 계정의 이전 메시지를 띄우지 않고 시작한다.
+
+설정 오타 경고: 관리형 설정의 maxEffortLevel이나 forceLoginMethod를 잘못 쓰면 예전에는 경고 없이 무시됐는데, 이제 알려 준다.
+
+설치 실패 경고: 조직이 설정한 플러그인을 설치할 수 없을 때, claude -p가 대화 기록을 저장하지 못할 때 경고가 뜬다.
+
+Claude Tag 기록: Enterprise에서 Claude가 Slack 채널에 처음 추가되거나 처음 쓰이면 Slack ID와 함께 Compliance API에 기록이 남는다.
+
+자동화가 멈출 수 있는 변경
+
+accept-edits 모드가 mv마다 묻는다
+
+accept-edits는 파일 수정을 묻지 않고 받아들이는 권한 모드다. 지금까지는 작업 폴더 안의 mkdir·touch·mv·cp 같은 흔한 파일 명령도 묻지 않았다(권한 문서에는 아직 이 설명이 남아 있다). 2.1.340부터 mv는 매번 확인을 받는다. 바뀐 이유는 changelog에 적혀 있지 않다.
+
+사람이 앞에 있으면 한 번 누르면 끝이다. 문제는 아무도 답하지 않는 실행이다. 헤드리스(claude -p), 백그라운드, 예약 실행이 accept-edits 모드로 돌고 있었다면, mv를 만나는 순간 답을 기다리며 멈출 수 있다. 공식 안내는 허용 규칙을 넣으라는 것이다. 규칙은 사용자 설정(~/.claude/settings.json), 팀이 공유하는 프로젝트 설정(.claude/settings.json), 개인 프로젝트 설정(.claude/settings.local.json) 중 한 곳에 둔다.
+
+{
+"permissions": {
+"allow": [
+"Bash(mv *)"
+]
+}
+}
+Bash(mv *)는 인자 없는 mv와 mv a b를 모두 허용한다. 범위가 넓으니, 옮길 경로가 정해져 있다면 더 좁은 규칙을 검토하는 편이 낫다. 다만 권한 문서는 명령의 인자를 패턴으로 제한하는 규칙이 쉽게 깨진다고 경고한다.
+
+auto 모드가 MCP 브라우저·시뮬레이터 조작을 막는다
+
+auto 모드는 분류기가 작업마다 위험도를 판단해 승인 없이 진행하는 모드다. 이제 MCP 서버가 하는 브라우저·시뮬레이터 조작(예: Playwright 클릭)이 안전 점검에 걸리면, 허용 규칙이 있어도 막는다. MCP로 브라우저 테스트를 auto 모드에서 돌리던 팀은 일부 단계가 막힐 수 있다. 어떤 조작이 걸리는지 기준은 공식 문서에 없다.
+
+그 밖에 확인할 것
+
+frontmatter 64KB 제한: 프로젝트나 플러그인의 스킬·명령·에이전트 파일 맨 앞 메타데이터 블록(frontmatter)이 64KB를 넘으면 읽지 않는다. /status가 해당 파일을 알려 준다.
+
+서드파티 마켓플레이스 플러그인: 마켓플레이스 목록을 고쳐도 대부분 새 버전이나 재설치 때만 사용자에게 반영된다.
+
+git 주소 재작성: git 템플릿의 insteadOf 재작성을 적용하지 못하면 플러그인 내려받기가 실패한다. 사내 미러로 주소를 바꿔 쓰는 조직은 확인이 필요하다.
+
+자체 호스팅 러너(호환이 깨지는 변경): 세션이 managed-settings.json에 적힌 클라우드 제공자와 로그인 명령을 쓰고, 비용은 그 클라우드 청구서로 간다. 업데이트 전에 그 파일에서 원하지 않는 항목을 지우라고 안내한다.
+
+Windows의 역슬래시: Bash 명령의 역슬래시 처리가 Git Bash와 같아졌다. 역슬래시를 두 번 연달아 쓰는 명령이 든 스킬과 지침을 점검하라고 안내한다.
+
+사용자가 느낄 변화
+
+macOS 15 이상에서 컴퓨터 사용(computer use, Claude가 화면을 보고 앱을 조작하는 기능)이 백그라운드로 돌아, 그동안 Mac을 계속 쓸 수 있다. 예전 방식으로 돌리려면 /config의 "How Claude uses the apps you allow"를 바꾼다. 큰 파일의 작은 수정 diff가 빨라졌고, Windows에서는 세션당 메모리 사용이 약 4분의 1 줄었다.
+
+고친 것 44개 중에는 git이 응답하지 않을 때 멈추던 문제, Claude Code가 응답 도중 종료된 뒤 이어 간 대화에서 메시지가 빠지던 문제, Remote Control에서 Claude가 읽기 전에 종료되면 메시지가 사라지던 문제, 2.1.339 업데이트로 일부 플러그인이 꺼지던 회귀가 있다.
+
+변경 열네 개 전체는 아래에 접어 두었다.
+
+2.1.340의 변경(Changed) 목록 14행
+
+대상변경
+
+accept-edits 모드mv마다 묻는다. 무인 실행은 Bash(mv *) 같은 허용 규칙이 필요하다
+
+auto 모드안전 점검에 걸린 MCP 브라우저·시뮬레이터 조작을 허용 규칙이 있어도 막는다
+
+컴퓨터 사용(macOS 15+)백그라운드로 돈다. /config에서 되돌릴 수 있다
+
+로그인 만료Team·Enterprise 로그인이 만료되면 대개 멈춘다
+
+Remote Control다른 계정으로 로그인하면 멈추고, 데스크톱 앱은 다른 계정의 이전 메시지 없이 시작한다
+
+서드파티 마켓플레이스목록 수정은 대부분 새 버전이나 재설치 때 반영된다
+
+플러그인 내려받기git의 insteadOf 재작성을 적용하지 못하면 실패한다
+
+스킬·명령·에이전트frontmatter가 64KB를 넘으면 읽지 않는다
+
+Esc 키작업 중에 이어 가라고 한 워크플로도 취소한다
+
+"You should know" 플러그인메모를 닫은 이유를 다섯 번에 한 번꼴로만 묻는다
+
+Windows Bash역슬래시를 Git Bash와 같게 처리한다
+
+자체 호스팅 러너(호환 깨짐) managed-settings.json의 클라우드 제공자와 로그인 명령을 쓴다
+
+자체 호스팅 러너오케스트레이터가 종료할 때 --debug-dir에 쓴 파일을 지운다
+
+웹의 Claude Code백그라운드 작업이 도는 유휴 세션을 보관할 때 확인을 대개 생략한다
+
+업데이트 전 점검표
+
+아래는 이 위키가 changelog를 바탕으로 정리한 순서다. Anthropic의 공식 권고는 아니다.
+
+무인 실행 목록 만들기: 헤드리스·백그라운드·예약 실행 가운데 accept-edits 모드로 도는 것을 찾고, mv를 쓰는 작업이면 허용 규칙을 먼저 넣는다.
+
+auto 모드의 MCP 브라우저 작업 시험: Playwright 같은 MCP로 브라우저를 다루는 작업은 업데이트한 한 대에서 먼저 돌려 막히는 단계가 있는지 본다.
+
+큰 frontmatter 찾기: 사내 스킬·플러그인 저장소에서 frontmatter가 큰 파일이 있는지 확인한다. 업데이트 뒤에는 /status가 알려 준다.
+
+effort 정책 정하기: 지금 effortLevel이나 maxEffortLevel로 운영 중이면 lockedEffortLevel로 바꿀지 정한다. 잠금이 사용자 명령과 환경 변수보다 우선하는지는 시험 배포로 확인한다.
+
+게이트웨이 운영 중이면: managed.require_loaded_settings를 켜기 전에 모든 클라이언트가 2.1.340 이상인지 확인한다. 12월 17일에 Claude Desktop이 받지 않는 설정 네 개도 시작 경고를 보고 정리한다.
+
+자체 호스팅 러너: managed-settings.json의 클라우드 제공자와 로그인 명령이 의도한 값인지 확인한 뒤 올린다.
+
+사실검증 노트
+
+릴리스 날짜(2026년 12월 8일), 변경 수(추가 8, 변경 14, 개선 9, 수정 44), 각 항목의 내용은 Claude Code 공식 changelog 기준이며 2026년 12월 10일(KST)에 확인했다. effort 값과 우선순위, effortLevel·maxEffortLevel의 동작은 Model configuration, 허용 규칙의 문법과 설정 파일 위치는 Permissions, 게이트웨이의 정의와 실행 명령은 Claude apps gateway 기준이다. lockedEffortLevel의 허용 값과 우선순위, managed.require_loaded_settings의 설정 문법, auto 모드가 MCP 조작을 막는 기준, mv 변경의 이유는 changelog에만 있고 설정 문서에서 찾지 못했다. 권한 문서는 아직 accept-edits가 mv를 묻지 않는다고 적고 있어 changelog와 어긋나며, 이 문서는 더 최근인 changelog를 따랐다. 확인 시점에 2.1.341이 이미 나와 있었으나 그 내용은 다루지 않았다. "업데이트 전 점검표"는 이 위키의 정리다.
 
 ---
 
