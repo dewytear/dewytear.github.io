@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認</title>
+<meta name="description" content="2026年12月8日に出た Claude Code 2.1.340 を組織の管理者の視点で整理した。組織の effort をロックする lockedEffortLevel、設定を読み込んでいないクライアントを拒否するゲートウェイのオプション、無人実行を止めうる mv の確認・auto モードの MCP ブラウザ操作ブロック・64KB 制限と、アップデート前のチェックリストを収めた。">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/rel-2-1-340/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/rel-2-1-340/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/rel-2-1-340/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/rel-2-1-340/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/rel-2-1-340/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認">
+<meta property="og:description" content="2026年12月8日に出た Claude Code 2.1.340 を組織の管理者の視点で整理した。組織の effort をロックする lockedEffortLevel、設定を読み込んでいないクライアントを拒否するゲートウェイのオプション、無人実行を止めうる mv の確認・auto モードの MCP ブラウザ操作ブロック・64KB 制限と、アップデート前のチェックリストを収めた。">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/rel-2-1-340/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認">
+<meta name="twitter:description" content="2026年12月8日に出た Claude Code 2.1.340 を組織の管理者の視点で整理した。組織の effort をロックする lockedEffortLevel、設定を読み込んでいないクライアントを拒否するゲートウェイのオプション、無人実行を止めうる mv の確認・auto モードの MCP ブラウザ操作ブロック・64KB 制限と、アップデート前のチェックリストを収めた。">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認",
+ "description": "2026年12月8日に出た Claude Code 2.1.340 を組織の管理者の視点で整理した。組織の effort をロックする lockedEffortLevel、設定を読み込んでいないクライアントを拒否するゲートウェイのオプション、無人実行を止めうる mv の確認・auto モードの MCP ブラウザ操作ブロック・64KB 制限と、アップデート前のチェックリストを収めた。",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/rel-2-1-340/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!rel-2-1-340",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-12-10T07:37:42+09:00",
+ "dateModified": "2026-12-10T07:37:42+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!rel-2-1-340">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/rel-2-1-340/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/rel-2-1-340/" hreflang="en">English</a>
+</p>
+<article>
+<h2>Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認</h2>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li>2026年12月8日に出た Claude Code 2.1.340 の変更は75件(追加8、変更14、改善9、修正44)である。組織の管理者にとって重要なのは、<strong>組織全体の effort を固定する <code>lockedEffortLevel</code></strong> と、組織の設定を読み込んでいないクライアントを拒否する<strong>ゲートウェイのオプション <code>managed.require_loaded_settings</code></strong> である。</li>
+    <li>自動化を回しているチームには、先に確認すべきことがある。accept-edits モードが <code>mv</code> のたびに確認を求めるようになったため、ヘッドレス・バックグラウンド・予約実行がこのモードで動いているなら、<code>Bash(mv *)</code> のような許可ルールを入れない限り止まる可能性がある。</li>
+    <li>auto モードは、安全チェックに引っかかった MCP のブラウザ・シミュレーター操作を、許可ルールがあってもブロックする。64KB を超える frontmatter を持つスキル・コマンド・エージェントは読み込まれない。セルフホストランナーには互換性を壊す変更が一つある。</li>
+</ul>
+
+<div class="note">
+    <span class="nh">文書情報(出典)</span>
+    · 根拠: Claude Code 公式の <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a>(2.1.340 の項目)、設定ドキュメント <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a>・<a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">Permissions</a>・<a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a>・<a href="https://code.claude.com/docs/en/auto-mode" target="_blank" rel="noopener">Auto mode</a>(2026-12-10 時点) — 新しい設定のいくつかは changelog にしかなく、設定ドキュメントにはまだ載っていない
+</div>
+
+<h3>なぜ組織にとって重要か</h3>
+<p>Claude Code を会社で複数人が使うと、二つのことが問題になる。一つは、コストと品質の基準を人それぞれが違うように決めてしまうことだ。もう一つは、管理者が決めたポリシーをクライアントが実際に守っているかを確かめる手段が弱いことである。2.1.340 の追加項目8件のうち5件がこの二つの問題を扱う。逆に、変更14件のうちいくつかはすでに動いている自動化を止めうるので、アップデート前に確認すべきリストになる。</p>
+
+<h3>組織管理の機能</h3>
+<p><strong>effort を組織単位で固定する — <code>lockedEffortLevel</code></strong></p>
+<p>effort は、モデルが答える前にどれだけ長く考えるかを決める水準である。値は <code>low</code>・<code>medium</code>・<code>high</code>・<code>xhigh</code>・<code>max</code> で、高いほど結果がよくなる余地はあるが、トークンと時間が多くかかる。これまで管理者が使えるものは二つだった。マネージド設定の <code>effortLevel</code> は既定値にすぎず、ユーザーが <code>/effort</code> や <code>--effort</code> で変えられた。<code>maxEffortLevel</code> は上限なので、それより高くはできないが、下げるのは自由だった。</p>
+<p>2.1.340 はマネージド設定(managed settings、管理者が配布し、ユーザーが上書きできないようにする設定)に <code>lockedEffortLevel</code> を加え、「組織の effort をロックする」。たとえばコストのために全員を <code>medium</code> にそろえたり、レビュー品質のために全員を <code>high</code> にそろえたりするポリシーをかけられる。ただし、<strong>許可される値と、ユーザーの <code>/effort</code> や環境変数 <code>CLAUDE_CODE_EFFORT_LEVEL</code> より優先されるかどうかは、まだ公式の設定ドキュメントにない。</strong> 現在のドキュメントの優先順位は、環境変数、セッションで選んだ値、起動引数、保存された設定、モデルの既定値の順である。ロックがこの順序をどう変えるかは、実際に配布して確かめる必要がある。</p>
+
+<p><strong>設定を読み込んでいないクライアントを拒否する — ゲートウェイの <code>managed.require_loaded_settings</code></strong></p>
+<p>Claude apps gateway は、開発者の Claude Code とモデル提供者のあいだに会社が自分で立てる中継サーバーである。<code>claude</code> 実行ファイルに含まれており、<code>claude gateway --config gateway.yaml</code> で動かす。新しいオプション <code>managed.require_loaded_settings</code> を有効にすると、組織の設定をまだ読み込んでいない Claude Code のリクエストをゲートウェイが拒否する。古いバージョンや設定を飛ばしたクライアントがポリシーなしでモデルを呼ぶ隙をふさぐ仕組みだ。同じリリースで、ゲートウェイの監査イベントにログインの記録と、リクエストごとの IP アドレス・ユーザーエージェントが加わった。また、Claude Desktop が<strong>2026年12月17日</strong>から受け付けなくなる設定4つ(<code>chatTabEnabled</code> など)を使っていると、起動時に警告が出る。オプションの正確な書式は changelog になく、ゲートウェイの設定ドキュメントで確認する必要がある。</p>
+
+<p><strong>その他の管理項目</strong></p>
+<ul>
+    <li><strong>Vertex AI の Google ログイン:</strong> Vertex AI を使い、Anthropic の Enterprise Admin Console で管理されている組織は、<code>/login</code> で Google アカウントでログインできる。各自が gcloud の認証情報を使っていたやり方を置き換える。同じ組織で Bedrock・Vertex・Foundry を使うときに <code>/logout</code> が表示されなかった問題も直った。</li>
+    <li><strong>ログイン期限切れで停止:</strong> Team・Enterprise のログインが期限切れになると、今後はたいてい停止する。以前は保存された Console のログインで動き続けていた。組織アカウントの外へ使用が漏れるのを防ぐ変更である。</li>
+    <li><strong>Remote Control のアカウント分離:</strong> コンピューターが別のアカウントでログインすると Remote Control が止まる。デスクトップアプリは別アカウントの以前のメッセージを表示せずに起動する。</li>
+    <li><strong>設定の誤記の警告:</strong> マネージド設定の <code>maxEffortLevel</code> や <code>forceLoginMethod</code> を書き間違えると、以前は警告なしに無視されていたが、今後は知らせてくれる。</li>
+    <li><strong>インストール失敗の警告:</strong> 組織が設定したプラグインをインストールできないとき、<code>claude -p</code> が会話履歴を保存できないときに警告が出る。</li>
+    <li><strong>Claude Tag の記録:</strong> Enterprise で Claude が Slack チャンネルに初めて追加されたとき、または初めて使われたとき、Slack ID とともに Compliance API に記録が残る。</li>
+</ul>
+
+<h3>自動化が止まりうる変更</h3>
+<p><strong>accept-edits モードが <code>mv</code> のたびに確認を求める</strong></p>
+<p>accept-edits は、ファイルの編集を確認なしで受け入れる権限モードである。これまでは作業フォルダ内の <code>mkdir</code>・<code>touch</code>・<code>mv</code>・<code>cp</code> のようなよく使うファイルコマンドも確認しなかった(権限ドキュメントにはまだこの説明が残っている)。2.1.340 からは、<code>mv</code> は毎回確認を求める。変わった理由は changelog に書かれていない。</p>
+<p>人が画面の前にいれば、一度押せば済む。問題は誰も応答しない実行だ。ヘッドレス(<code>claude -p</code>)、バックグラウンド、予約実行が accept-edits モードで動いていた場合、<code>mv</code> に出会った瞬間に応答を待って止まる可能性がある。公式の案内は許可ルールを入れることだ。ルールはユーザー設定(<code>~/.claude/settings.json</code>)、チームで共有するプロジェクト設定(<code>.claude/settings.json</code>)、個人のプロジェクト設定(<code>.claude/settings.local.json</code>)のいずれかに置く。</p>
+<pre><code>{
+  "permissions": {
+    "allow": [
+      "Bash(mv *)"
+    ]
+  }
+}</code></pre>
+<p><code>Bash(mv *)</code> は引数のない <code>mv</code> と <code>mv a b</code> の両方を許可する。範囲が広いので、移動するパスが決まっているなら、より狭いルールを検討したほうがよい。ただし権限ドキュメントは、コマンドの引数をパターンで制限するルールは簡単に破られると警告している。</p>
+
+<p><strong>auto モードが MCP のブラウザ・シミュレーター操作をブロックする</strong></p>
+<p>auto モードは、分類器が作業ごとに危険度を判断し、承認なしで進めるモードである。今後は、MCP サーバーが行うブラウザ・シミュレーター操作(例: Playwright のクリック)が安全チェックに引っかかると、<strong>許可ルールがあっても</strong>ブロックされる。MCP でブラウザテストを auto モードで回していたチームは、一部のステップがブロックされる可能性がある。どの操作が引っかかるかの基準は公式ドキュメントにない。</p>
+
+<p><strong>その他の確認事項</strong></p>
+<ul>
+    <li><strong>frontmatter の 64KB 制限:</strong> プロジェクトやプラグインのスキル・コマンド・エージェントのファイル先頭にあるメタデータブロック(frontmatter)が 64KB を超えると読み込まれない。<code>/status</code> が該当ファイルを知らせてくれる。</li>
+    <li><strong>サードパーティのマーケットプレイスのプラグイン:</strong> マーケットプレイスの一覧を修正しても、ほとんどの場合、新しいバージョンか再インストールのときにしかユーザーに反映されない。</li>
+    <li><strong>git のアドレス書き換え:</strong> git テンプレートの <code>insteadOf</code> による書き換えを適用できないと、プラグインのダウンロードが失敗する。社内ミラーにアドレスを書き換えて使っている組織は確認が必要だ。</li>
+    <li><strong>セルフホストランナー(互換性を壊す変更):</strong> セッションは <code>managed-settings.json</code> に書かれたクラウドプロバイダーとログインコマンドを使い、費用はそのクラウドの請求書に回る。アップデート前に、そのファイルから望まない項目を削除するよう案内している。</li>
+    <li><strong>Windows のバックスラッシュ:</strong> Bash コマンドのバックスラッシュの扱いが Git Bash と同じになった。バックスラッシュを二つ続けて書くコマンドを含むスキルや指示を点検するよう案内している。</li>
+</ul>
+
+<h3>ユーザーが感じる変化</h3>
+<p>macOS 15 以上では、コンピューター操作(computer use、Claude が画面を見てアプリを操作する機能)がバックグラウンドで動くので、そのあいだも Mac を使い続けられる。以前の方式で動かすには、<code>/config</code> の "How Claude uses the apps you allow" を変更する。大きなファイルへの小さな修正の diff が速くなり、Windows ではセッションあたりのメモリ使用量が約4分の1減った。</p>
+<p>修正44件の中には、git が応答しないときに止まっていた問題、Claude Code が応答の途中で終了したあとに再開した会話でメッセージが抜けていた問題、Remote Control で Claude が読む前に終了するとメッセージが消えていた問題、2.1.339 のアップデートで一部のプラグインが無効になっていたリグレッションがある。</p>
+
+<p>変更14件の全体は下に折りたたんである。</p>
+<details class="tbl-fold">
+<summary>2.1.340 の変更(Changed)一覧 <span class="tf-n">14 行</span></summary>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>対象</th><th>変更</th></tr></thead>
+<tbody>
+<tr><td>accept-edits モード</td><td><code>mv</code> のたびに確認を求める。無人実行には <code>Bash(mv *)</code> のような許可ルールが必要</td></tr>
+<tr><td>auto モード</td><td>安全チェックに引っかかった MCP のブラウザ・シミュレーター操作を、許可ルールがあってもブロックする</td></tr>
+<tr><td>コンピューター操作(macOS 15+)</td><td>バックグラウンドで動く。<code>/config</code> で元に戻せる</td></tr>
+<tr><td>ログインの期限切れ</td><td>Team・Enterprise のログインが期限切れになると、たいてい停止する</td></tr>
+<tr><td>Remote Control</td><td>別のアカウントでログインすると止まり、デスクトップアプリは別アカウントの以前のメッセージなしで起動する</td></tr>
+<tr><td>サードパーティのマーケットプレイス</td><td>一覧の修正はほとんどの場合、新しいバージョンか再インストールのときに反映される</td></tr>
+<tr><td>プラグインのダウンロード</td><td>git の <code>insteadOf</code> による書き換えを適用できないと失敗する</td></tr>
+<tr><td>スキル・コマンド・エージェント</td><td>frontmatter が 64KB を超えると読み込まれない</td></tr>
+<tr><td>Esc キー</td><td>作業中に続けるよう指示したワークフローも取り消す</td></tr>
+<tr><td>"You should know" プラグイン</td><td>メモを閉じた理由を5回に1回程度しか尋ねない</td></tr>
+<tr><td>Windows の Bash</td><td>バックスラッシュを Git Bash と同じように扱う</td></tr>
+<tr><td>セルフホストランナー</td><td>(互換性破壊) <code>managed-settings.json</code> のクラウドプロバイダーとログインコマンドを使う</td></tr>
+<tr><td>セルフホストランナー</td><td>オーケストレーターの終了時に <code>--debug-dir</code> に書いたファイルを削除する</td></tr>
+<tr><td>Web 版 Claude Code</td><td>バックグラウンドタスクが動いているアイドルセッションをアーカイブするとき、確認をたいてい省略する</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h3>アップデート前のチェックリスト</h3>
+<p>以下は、このウィキが changelog をもとに整理した手順である。Anthropic の公式な推奨ではない。</p>
+<ol>
+    <li><strong>無人実行の一覧を作る:</strong> ヘッドレス・バックグラウンド・予約実行のうち accept-edits モードで動いているものを探し、<code>mv</code> を使う作業なら先に許可ルールを入れる。</li>
+    <li><strong>auto モードの MCP ブラウザ作業を試す:</strong> Playwright のような MCP でブラウザを扱う作業は、アップデートした一台で先に回し、ブロックされるステップがないか見る。</li>
+    <li><strong>大きな frontmatter を探す:</strong> 社内のスキル・プラグインのリポジトリに frontmatter の大きいファイルがないか確認する。アップデート後は <code>/status</code> が知らせてくれる。</li>
+    <li><strong>effort のポリシーを決める:</strong> いま <code>effortLevel</code> や <code>maxEffortLevel</code> で運用しているなら、<code>lockedEffortLevel</code> に切り替えるかを決める。ロックがユーザーのコマンドや環境変数より優先されるかは、試験配布で確認する。</li>
+    <li><strong>ゲートウェイを運用しているなら:</strong> <code>managed.require_loaded_settings</code> を有効にする前に、すべてのクライアントが 2.1.340 以上であることを確認する。12月17日に Claude Desktop が受け付けなくなる設定4つも、起動時の警告を見て整理する。</li>
+    <li><strong>セルフホストランナー:</strong> <code>managed-settings.json</code> のクラウドプロバイダーとログインコマンドが意図した値かを確認してから上げる。</li>
+</ol>
+
+<h3>事実検証ノート</h3>
+<p class="scn-sub">リリース日(2026年12月8日)、変更数(追加8、変更14、改善9、修正44)、各項目の内容は Claude Code 公式の <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a> にもとづき、2026年12月10日(KST)に確認した。effort の値と優先順位、<code>effortLevel</code>・<code>maxEffortLevel</code> の動作は <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a>、許可ルールの書式と設定ファイルの場所は <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">Permissions</a>、ゲートウェイの定義と実行コマンドは <a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a> にもとづく。<strong><code>lockedEffortLevel</code> の許可される値と優先順位、<code>managed.require_loaded_settings</code> の設定書式、auto モードが MCP 操作をブロックする基準、<code>mv</code> の変更理由は changelog にしかなく、設定ドキュメントでは見つけられなかった。</strong> 権限ドキュメントはまだ accept-edits が <code>mv</code> を確認しないと書いており changelog と食い違うが、この文書はより新しい changelog に従った。確認時点で 2.1.341 がすでに出ていたが、その内容は扱っていない。「アップデート前のチェックリスト」はこのウィキによる整理である。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · Claude · Code · リリース &middot; <span class="pr-k">作成日</span> 2026-12-10 &middot; <span class="pr-k">更新日</span> 2026-12-10</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/skl-mcp-skills/">MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ</a></li><li><a href="/p/ja/news-20260814-auto-mode-stateless-mcp/">尋ねない既定値 — 承認ボタンとセッションが同じ週に消えた</a></li><li><a href="/p/ja/asp-marketplace/">AIスキルプラットフォーム提案 ③ — マーケットプレイス：登録・配布・探索・設定</a></li><li><a href="/p/ja/tip-advanced/">上級 — 並列・自律・予約の8つ</a></li></ul>
+</nav>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<h2>Claude Code 2.1.340 — Changes for Organization Admins: Locked Effort, Gateway Settings Check, mv Prompts</h2>
+
+<h3>Summary in three lines</h3>
+<ul>
+    <li>Claude Code 2.1.340, released on December 8, 2026, has 75 changes (8 added, 14 changed, 9 improved, 44 fixed). What matters most to organization admins is <strong><code>lockedEffortLevel</code>, which locks effort for the whole organization</strong>, and <strong>the gateway option <code>managed.require_loaded_settings</code></strong>, which blocks clients that have not loaded the organization's settings.</li>
+    <li>Teams that run automation have something to check first. Accept-edits mode now asks before every <code>mv</code>, so headless, background and scheduled runs in that mode can stall unless you add an allow rule such as <code>Bash(mv *)</code>.</li>
+    <li>Auto mode now blocks MCP browser and simulator actions that fail its safety check, even when an allow rule exists. Skills, commands and agents with frontmatter over 64KB are no longer loaded. Self-hosted runners get one breaking change.</li>
+</ul>
+
+<div class="note">
+    <span class="nh">About this document (sources)</span>
+    · Based on: the official Claude Code <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a> (the 2.1.340 entry) and the settings docs <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a>, <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">Permissions</a>, <a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a> and <a href="https://code.claude.com/docs/en/auto-mode" target="_blank" rel="noopener">Auto mode</a> (as of 2026-12-10). Some of the new settings appear only in the changelog and are not yet in the settings docs
+</div>
+
+<h3>Why it matters to organizations</h3>
+<p>When many people at a company use Claude Code, two things become problems. One is that each person sets their own bar for cost and quality. The other is that admins have little way to confirm that clients actually follow the policies they set. Five of the eight added items in 2.1.340 deal with these two problems. On the other side, a few of the fourteen changed items can stop automation that is already running, so they form a list to check before updating.</p>
+
+<h3>Organization management features</h3>
+<p><strong>Locking effort for the organization: <code>lockedEffortLevel</code></strong></p>
+<p>Effort is the level that sets how long the model thinks before it answers. The values are <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> and <code>max</code>. Higher values leave room for better results but cost more tokens and time. Until now admins had two tools. <code>effortLevel</code> in managed settings was only a default, so users could change it with <code>/effort</code> or <code>--effort</code>. <code>maxEffortLevel</code> was a ceiling, so users could not go higher but were free to go lower.</p>
+<p>2.1.340 adds <code>lockedEffortLevel</code> to managed settings (settings that admins deploy and users cannot override) to "lock the organization's effort". For example, you can set a policy that puts everyone on <code>medium</code> to control cost, or everyone on <code>high</code> for review quality. However, <strong>the official settings docs do not yet say which values are allowed, or whether it takes precedence over a user's <code>/effort</code> or the environment variable <code>CLAUDE_CODE_EFFORT_LEVEL</code>.</strong> The current docs give the order as environment variable, value chosen in the session, launch argument, saved setting, then model default. How the lock changes this order has to be confirmed by actually deploying it.</p>
+
+<p><strong>Rejecting clients that have not loaded settings: the gateway's <code>managed.require_loaded_settings</code></strong></p>
+<p>Claude apps gateway is a relay server that a company runs itself between developers' Claude Code and the model provider. It ships inside the <code>claude</code> executable and runs with <code>claude gateway --config gateway.yaml</code>. When the new option <code>managed.require_loaded_settings</code> is on, the gateway rejects requests from Claude Code clients that have not yet loaded the organization's settings. It closes the gap where an old version, or a client that skipped settings, calls the model without any policy. In the same release, the gateway's audit events gained login records and the IP address and user agent of each request. Claude Desktop also shows a warning at startup if you use any of the four settings (such as <code>chatTabEnabled</code>) that it will stop accepting from <strong>December 17, 2026</strong>. The changelog does not give the exact syntax of the option, so check the gateway settings docs.</p>
+
+<p><strong>Other admin items</strong></p>
+<ul>
+    <li><strong>Google sign-in for Vertex AI:</strong> Organizations that use Vertex AI and are managed through Anthropic's Enterprise Admin Console can sign in with a Google account in <code>/login</code>. This replaces having each person use their own gcloud credentials. A bug where <code>/logout</code> did not appear for such organizations using Bedrock, Vertex or Foundry was also fixed.</li>
+    <li><strong>Stopping when sign-in expires:</strong> When a Team or Enterprise sign-in expires, Claude Code now usually stops. Before, it kept running on a saved Console sign-in. The change keeps usage from leaking outside the organization account.</li>
+    <li><strong>Account separation in Remote Control:</strong> If the computer signs in with a different account, Remote Control stops. The desktop app starts without showing the other account's earlier messages.</li>
+    <li><strong>Warnings for setting typos:</strong> A mistyped <code>maxEffortLevel</code> or <code>forceLoginMethod</code> in managed settings used to be ignored silently. Now you are told.</li>
+    <li><strong>Install failure warnings:</strong> A warning appears when a plugin set by the organization cannot be installed, and when <code>claude -p</code> cannot save the conversation history.</li>
+    <li><strong>Claude Tag records:</strong> On Enterprise, the first time Claude is added to or used in a Slack channel, a record with the Slack IDs is written to the Compliance API.</li>
+</ul>
+
+<h3>Changes that can stop automation</h3>
+<p><strong>Accept-edits mode asks before every <code>mv</code></strong></p>
+<p>Accept-edits is the permission mode that accepts file edits without asking. Until now it also did not ask about common file commands inside the working folder, such as <code>mkdir</code>, <code>touch</code>, <code>mv</code> and <code>cp</code> (the permissions docs still describe it this way). From 2.1.340, <code>mv</code> asks for confirmation every time. The changelog does not say why.</p>
+<p>If a person is at the keyboard, one press settles it. The problem is runs where nobody answers. If headless (<code>claude -p</code>), background or scheduled runs were using accept-edits mode, they can stall waiting for an answer as soon as they hit <code>mv</code>. The official advice is to add an allow rule. Put the rule in one of user settings (<code>~/.claude/settings.json</code>), project settings shared with the team (<code>.claude/settings.json</code>) or personal project settings (<code>.claude/settings.local.json</code>).</p>
+<pre><code>{
+  "permissions": {
+    "allow": [
+      "Bash(mv *)"
+    ]
+  }
+}</code></pre>
+<p><code>Bash(mv *)</code> allows both a bare <code>mv</code> and <code>mv a b</code>. It is broad, so if the paths to move are fixed, it is better to consider a narrower rule. Note, though, that the permissions docs warn that rules restricting command arguments with patterns break easily.</p>
+
+<p><strong>Auto mode blocks MCP browser and simulator actions</strong></p>
+<p>Auto mode is the mode in which a classifier judges the risk of each action and proceeds without approval. Now, if a browser or simulator action performed by an MCP server (for example a Playwright click) fails the safety check, it is blocked <strong>even when an allow rule exists</strong>. Teams that ran browser tests through MCP in auto mode may find some steps blocked. The official docs do not say what criteria decide which actions are caught.</p>
+
+<p><strong>Other things to check</strong></p>
+<ul>
+    <li><strong>64KB frontmatter limit:</strong> If the metadata block at the top of a skill, command or agent file in a project or plugin (frontmatter) is over 64KB, the file is not loaded. <code>/status</code> tells you which files.</li>
+    <li><strong>Third-party marketplace plugins:</strong> Edits to a marketplace listing mostly reach users only with a new version or a reinstall.</li>
+    <li><strong>git URL rewriting:</strong> If the <code>insteadOf</code> rewrites in a git template cannot be applied, plugin downloads fail. Organizations that rewrite URLs to an internal mirror should check this.</li>
+    <li><strong>Self-hosted runners (breaking change):</strong> Sessions use the cloud provider and login command written in <code>managed-settings.json</code>, and the cost goes to that cloud bill. You are advised to remove unwanted entries from that file before updating.</li>
+    <li><strong>Backslashes on Windows:</strong> Backslash handling in Bash commands now matches Git Bash. You are advised to review skills and instructions that contain commands with two backslashes in a row.</li>
+</ul>
+
+<h3>Changes users will notice</h3>
+<p>On macOS 15 and later, computer use (the feature where Claude looks at the screen and operates apps) runs in the background, so you can keep using your Mac in the meantime. To go back to the old behavior, change "How Claude uses the apps you allow" in <code>/config</code>. Diffs for small edits to large files are faster, and on Windows memory use per session dropped by about a quarter.</p>
+<p>Among the 44 fixes are a hang when git stopped responding, missing messages in a conversation resumed after Claude Code exited mid-response, messages lost in Remote Control when Claude Code exited before Claude read them, and a regression in the 2.1.339 update that turned some plugins off.</p>
+
+<p>The full list of fourteen changes is folded below.</p>
+<details class="tbl-fold">
+<summary>Changed items in 2.1.340 <span class="tf-n">14 rows</span></summary>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Area</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Accept-edits mode</td><td>Asks before every <code>mv</code>. Unattended runs need an allow rule such as <code>Bash(mv *)</code></td></tr>
+<tr><td>Auto mode</td><td>Blocks MCP browser and simulator actions that fail the safety check, even with an allow rule</td></tr>
+<tr><td>Computer use (macOS 15+)</td><td>Runs in the background. Can be switched back in <code>/config</code></td></tr>
+<tr><td>Sign-in expiry</td><td>Usually stops when a Team or Enterprise sign-in expires</td></tr>
+<tr><td>Remote Control</td><td>Stops when signed in with a different account; the desktop app starts without the other account's earlier messages</td></tr>
+<tr><td>Third-party marketplaces</td><td>Listing edits mostly take effect with a new version or a reinstall</td></tr>
+<tr><td>Plugin downloads</td><td>Fail if git <code>insteadOf</code> rewrites cannot be applied</td></tr>
+<tr><td>Skills, commands, agents</td><td>Not loaded if frontmatter is over 64KB</td></tr>
+<tr><td>Esc key</td><td>Also cancels a workflow you asked to resume while Claude was working</td></tr>
+<tr><td>"You should know" plugin</td><td>Asks why you dismissed a note only about once in five times</td></tr>
+<tr><td>Windows Bash</td><td>Handles backslashes the same way as Git Bash</td></tr>
+<tr><td>Self-hosted runners</td><td>(Breaking) Uses the cloud provider and login command in <code>managed-settings.json</code></td></tr>
+<tr><td>Self-hosted runners</td><td>Deletes files written to <code>--debug-dir</code> when the orchestrator shuts down</td></tr>
+<tr><td>Claude Code on the web</td><td>Usually skips confirmation when archiving idle sessions with background tasks running</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h3>Pre-update checklist</h3>
+<p>The order below is this wiki's own summary based on the changelog. It is not an official recommendation from Anthropic.</p>
+<ol>
+    <li><strong>List your unattended runs:</strong> Find the headless, background and scheduled runs that use accept-edits mode, and add the allow rule first for any job that uses <code>mv</code>.</li>
+    <li><strong>Test MCP browser jobs in auto mode:</strong> Run jobs that drive a browser through an MCP such as Playwright on one updated machine first, and see whether any step is blocked.</li>
+    <li><strong>Find large frontmatter:</strong> Check your internal skill and plugin repositories for files with large frontmatter. After the update, <code>/status</code> will point them out.</li>
+    <li><strong>Decide an effort policy:</strong> If you currently run with <code>effortLevel</code> or <code>maxEffortLevel</code>, decide whether to switch to <code>lockedEffortLevel</code>. Confirm with a trial rollout whether the lock takes precedence over user commands and the environment variable.</li>
+    <li><strong>If you run the gateway:</strong> Before turning on <code>managed.require_loaded_settings</code>, confirm that every client is on 2.1.340 or later. Also use the startup warning to clean up the four settings Claude Desktop stops accepting on December 17.</li>
+    <li><strong>Self-hosted runners:</strong> Confirm that the cloud provider and login command in <code>managed-settings.json</code> are what you intend, then update.</li>
+</ol>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The release date (December 8, 2026), the change counts (8 added, 14 changed, 9 improved, 44 fixed) and the content of each item follow the official Claude Code <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a>, checked on December 10, 2026 (KST). The effort values and precedence and the behavior of <code>effortLevel</code> and <code>maxEffortLevel</code> follow <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a>; the allow rule syntax and settings file locations follow <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">Permissions</a>; the gateway's definition and run command follow <a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a>. <strong>The allowed values and precedence of <code>lockedEffortLevel</code>, the setting syntax of <code>managed.require_loaded_settings</code>, the criteria by which auto mode blocks MCP actions, and the reason for the <code>mv</code> change appear only in the changelog and could not be found in the settings docs.</strong> The permissions docs still say accept-edits does not ask about <code>mv</code>, which conflicts with the changelog; this document follows the more recent changelog. 2.1.341 had already been released at the time of checking, but its contents are not covered. The "Pre-update checklist" is this wiki's own summary.</p>
