@@ -1,0 +1,125 @@
+<h2>Claude Code 2.1.341 — Changes for Organization Admins: Hidden Sandbox Credentials, Gateway Headers, Account-Switch Stops</h2>
+
+<h3>Summary in three lines</h3>
+<ul>
+    <li>Claude Code 2.1.341, released on December 9, 2026, has 90 changes (6 added, 18 changed, 10 improved, 56 fixed). The biggest change is that <strong>commands running inside the sandbox can no longer read saved SSH and cloud logins by default</strong>.</li>
+    <li>Organizations that use an internal gateway get <strong><code>customHeadersHelper</code></strong>, which attaches short-lived tokens as request headers. <code>claude -p</code> stops before resuming a session from a different account or API key (rolling out).</li>
+    <li>Many fixes land in managed settings. Sessions no longer start in auto mode when <code>"defaultMode": "default"</code> is at the top level of managed or user settings, and MDM and <code>managed-settings.json</code> rules are no longer ignored when the server settings are empty. When an organization turns off auto mode, it now applies to sessions that are already running.</li>
+</ul>
+
+<div class="note">
+    <span class="nh">About this document (sources)</span>
+    · Based on: the official Claude Code <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a> (the 2.1.341 entry) and the settings docs <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">Sandboxing</a>, <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">Settings reference</a>, <a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a> and <a href="https://code.claude.com/docs/en/env-vars" target="_blank" rel="noopener">Environment variables</a> (as of 2026-12-11). The flag and environment variable for account switching appear only in the changelog
+</div>
+
+<h3>Why it matters to organizations</h3>
+<p>The previous version, <a href="#!rel-2-1-340">2.1.340</a>, was about "making clients actually follow the policies admins set". 2.1.341 is about "keeping AI away from the credentials stored on developers' computers". The sandbox (the feature that confines the commands Claude runs to an isolated environment) already limited file writes and network access, but it could still read login data in the home folder. This release closes that gap by default. In exchange, automation that deploys through cloud CLIs may break, so there is something to check before updating.</p>
+
+<h3>The sandbox hides saved logins</h3>
+<p>On macOS, Linux and WSL2, commands inside the sandbox can no longer read the locations below. This requires 2.1.341 or later.</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Kind</th><th>Hidden locations</th></tr></thead>
+<tbody>
+<tr><td>SSH</td><td><code>~/.ssh</code> (except <code>known_hosts</code>, <code>allowed_signers</code> and up to 100 public keys <code>*.pub</code>)</td></tr>
+<tr><td>AWS, Google Cloud, Azure</td><td><code>~/.aws</code>, <code>~/.config/gcloud</code>, <code>~/.azure</code></td></tr>
+<tr><td>Okta, Vault</td><td><code>~/.okta</code>, <code>~/.vault-token</code></td></tr>
+<tr><td>Terraform</td><td><code>~/.terraform.d/credentials.tfrc.json</code>, <code>~/.terraformrc</code></td></tr>
+<tr><td>GnuPG and Claude Code</td><td><code>~/.gnupg</code>, Claude Code's own login token file</td></tr>
+</tbody>
+</table>
+</div>
+<p>It is just as important to know what is not hidden. Credentials for npm, GitHub CLI, Git over HTTPS, Docker and Kubernetes, environment variables, the macOS keychain and the API key in <code>~/.claude.json</code> can still be read. This setting also applies only to commands inside the sandbox and does not block Claude's Read tool. To block Read as well, add a separate deny rule such as <code>Read(~/.aws/**)</code>.</p>
+
+<p><strong>Opening access again</strong></p>
+<p>To open a single location, add its path to <code>sandbox.filesystem.allowRead</code>. The official docs say to put it in user settings, and entries for hidden locations written in project or local settings are ignored. This keeps a repository from opening credentials on its own.</p>
+<pre><code>{
+  "sandbox": {
+    "filesystem": {
+      "allowRead": ["~/.aws"]
+    }
+  }
+}</code></pre>
+<p>To open everything as before, set <code>sandbox.credentials.preset</code> to <code>"none"</code>. There are two values, <code>"standard"</code> (hide, the default) and <code>"none"</code> (do not hide), and it can only be set in user settings or managed settings. When managed settings set <code>"standard"</code>, <code>filesystem.disabled</code>, which turns the sandbox off, can also be changed only by managed settings. If an admin turns on <code>allowManagedReadPathsOnly</code>, only <code>allowRead</code> from managed settings is honored.</p>
+<pre><code>{
+  "sandbox": {
+    "credentials": {
+      "preset": "none"
+    }
+  }
+}</code></pre>
+
+<p><strong>What Claude Desktop admins should know</strong></p>
+<p>According to the changelog, this hiding is paused in Claude Desktop for now. The exceptions are when telemetry is turned off, and when Claude Code's own settings turn on the sandbox with a third-party provider. The official docs also note that in some Desktop sessions hidden locations can be read even with <code>"standard"</code>, and that this scope may change. To keep access, put <code>"preset": "none"</code> in managed settings. There is a catch here. Unless the highest-priority managed settings set <code>parentSettingsBehavior</code> to <code>"merge"</code>, writing anything in that file can turn off the sandbox that Desktop had turned on.</p>
+
+<h3>Gateway headers: <code>customHeadersHelper</code></h3>
+<p>This setting is for an internal gateway that requires a short-lived token on every request. You specify a command (a script), and its output is attached to model requests as HTTP headers. The output is a JSON object with header names and values. It is set in user settings or managed settings.</p>
+<pre><code>#!/bin/sh
+token=$(get-workspace-token) || exit 1
+printf '{"X-Workspace-Token": "%s"}\n' "$token"</code></pre>
+<p>Claude Code reruns this script to refresh the token. The refresh interval is set with the environment variable <code>CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS</code>, and the default is 5 minutes (300000). The headers are attached on login, login refresh, settings fetch and model calls, and on Bedrock requests too. However, Claude Desktop sessions connected through <code>bootstrapUrl</code> do not send these headers. Unlike the existing <code>apiKeyHelper</code>, which supplies the API credential itself, this setting adds headers on top of the credential.</p>
+
+<h3>Changes that can stop automation</h3>
+<ul>
+    <li><strong><code>claude -p</code> stops on account switches:</strong> It stops before resuming a session created with a different account or API key (rolling out). To let it resume, add <code>--allow-account-switch</code> or set <code>CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1</code>. Both appear only in the changelog and are not yet in the CLI or environment variable docs.</li>
+    <li><strong>Folder trust prompts:</strong> Demo mode (<code>IS_DEMO</code>) and background sessions also ask for folder trust. To skip it, set <code>projects["&lt;path&gt;"].hasTrustDialogAccepted</code> in <code>~/.claude.json</code> to <code>true</code>. Claude Code also asks first before using a worktree of another, untrusted repository such as a submodule.</li>
+    <li><strong>Connectors restricted by the organization:</strong> claude.ai connectors that the organization has restricted now ask every time they are used, unless a per-tool setting exists.</li>
+    <li><strong>Dialog wording:</strong> Key hints are now lowercase, as in <code>enter to confirm</code>. Scripts that look for the old wording need updating.</li>
+    <li><strong>MCP login port:</strong> The way the local port is chosen has changed. If a provider accepts only one port, specify it with <code>--callback-port</code>.</li>
+    <li><strong>Windows:</strong> Most commands whose backslashes were doubled by a <code>PreToolUse</code> hook are rejected. The advice is to remove such hooks, since they are no longer needed from 2.1.340 and can make <code>rm</code> delete the wrong file. Commands that write, move or delete shortcuts (<code>.lnk</code>) and system files now ask first.</li>
+    <li><strong>Self-hosted runners:</strong> The git commands that start a session have changed, so a <code>git</code> wrapper must allow <code>symbolic-ref</code>, <code>for-each-ref</code>, <code>version</code> and fetches into <code>refs/worktree/</code>. For sessions with a very long tool list, the wrapper script must pass <code>--session-args-file</code>, <code>--sdk-url</code> and <code>CLAUDE_CONFIG_DIR</code>.</li>
+</ul>
+
+<h3>Fixes and improvements in managed settings</h3>
+<ul>
+    <li><strong>Default mode:</strong> Fixed sessions starting in auto mode even though <code>"defaultMode": "default"</code> was at the top level of managed or user settings. They now start in manual mode.</li>
+    <li><strong>Turning off auto mode:</strong> When an organization turns off auto mode, it now applies to sessions already running too, as soon as they next enter auto mode.</li>
+    <li><strong>Ignored rules:</strong> Fixed MDM and <code>managed-settings.json</code> rules, except <code>cleanupPeriodDays</code>, being ignored when the server settings had no valid values. Rules such as <code>sandbox.failIfUnavailable</code> can now block startup. Settings placed under the <code>Settings</code> key in macOS management profiles were also being ignored, and that is fixed.</li>
+    <li><strong>Permission rules:</strong> Fixed "Always allow" rules being asked again after approving a plan in the desktop app or an IDE. Also fixed Claude Code reverting <code>settings.json</code> edits made by other programs, and silently deleting mistyped permission rules.</li>
+    <li><strong>Vertex regression:</strong> Fixed Vertex requests being rejected since 2.1.340 when sent with a credentials file that names its own token service. If they are still rejected, add that host to <code>CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS</code>.</li>
+    <li><strong>Other:</strong> <code>/compact</code>, auto-compaction and <code>/rewind</code> are faster because they write the summary directly without a draft. Fixed memory growing past 1GB when editing a large file many times, and hangs of up to 10 minutes when npm or git stopped responding. Auto mode only stops programs that Claude itself started, and stops other programs only when the user asks. Claude Tag's admin setup gained a step that makes github.com repositories read-only from Slack.</li>
+</ul>
+
+<p>The full list of eighteen changes is folded below.</p>
+<details class="tbl-fold">
+<summary>Changed items in 2.1.341 <span class="tf-n">18 rows</span></summary>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Area</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Sandbox</td><td>Does not read saved SSH and cloud logins by default. Open one with <code>allowRead</code>, or all with <code>preset: "none"</code></td></tr>
+<tr><td>Claude Desktop admins</td><td>Hiding is paused in Desktop (except when telemetry is off and with third-party providers)</td></tr>
+<tr><td>Claude Desktop admins</td><td>To keep access, set <code>preset: "none"</code> in managed settings. Without <code>parentSettingsBehavior: "merge"</code>, the sandbox may turn off</td></tr>
+<tr><td>Demo mode, background sessions</td><td>Ask for folder trust</td></tr>
+<tr><td>Worktrees of other repositories</td><td>Asks before using a worktree of an untrusted repository (such as a submodule)</td></tr>
+<tr><td><code>claude -p</code></td><td>Stops before resuming a session from a different account or API key (rolling out)</td></tr>
+<tr><td>Auto mode</td><td>Only stops programs that Claude started</td></tr>
+<tr><td>Connectors restricted by the organization</td><td>Ask every time unless a per-tool setting exists</td></tr>
+<tr><td>MCP login</td><td>Local port selection changed. Use <code>--callback-port</code> if needed</td></tr>
+<tr><td>"You should know" plugin</td><td>Shows notes less often</td></tr>
+<tr><td>Dialogs</td><td>Key hints are lowercase</td></tr>
+<tr><td>Gateway</td><td>Starts with a warning even if <code>desktop</code> settings removed by Claude Desktop are present</td></tr>
+<tr><td>Windows Bash</td><td>Rejects most commands whose backslashes were doubled by a hook</td></tr>
+<tr><td>Windows Bash</td><td>Asks before writing, moving or deleting shortcuts and system files</td></tr>
+<tr><td>Self-hosted runners</td><td>Session-start git commands changed, so wrappers must allow the new commands</td></tr>
+<tr><td>Self-hosted runners</td><td>For sessions with long tool lists, wrappers must pass the args file and config folder</td></tr>
+<tr><td>VS Code</td><td>Keyboard stays in the input box when a permission prompt appears</td></tr>
+<tr><td>VS Code</td><td>Starts conversations only in trusted folders (including the home folder)</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h3>Pre-update checklist</h3>
+<p>The order below is this wiki's own summary based on the changelog and the settings docs. It is not an official recommendation from Anthropic.</p>
+<ol>
+    <li><strong>Find jobs that use cloud CLIs:</strong> Find jobs that use <code>aws</code>, <code>gcloud</code>, <code>az</code>, <code>terraform</code> or SSH inside the sandbox. Open only what is truly needed with <code>allowRead</code> in user settings. <code>"none"</code>, which opens everything, is a last resort.</li>
+    <li><strong>Check the credentials that are not hidden:</strong> npm, GitHub CLI, Docker and Kubernetes credentials and environment variables can still be read. Cover sensitive ones with Read deny rules or separate management.</li>
+    <li><strong>Check Desktop managed settings:</strong> If you deploy managed settings to Desktop, first check that they include <code>parentSettingsBehavior: "merge"</code>.</li>
+    <li><strong>Settle the gateway token approach:</strong> If your gateway requires short-lived tokens, decide on a <code>customHeadersHelper</code> script and refresh interval (default 5 minutes). Keep in mind that Desktop sessions connecting through <code>bootstrapUrl</code> do not send the headers.</li>
+    <li><strong>Check unattended runs:</strong> See whether automation that resumes sessions with <code>claude -p</code> can run under a different account. Also check folder trust for background sessions and scripts that look for dialog wording.</li>
+    <li><strong>Self-hosted runners:</strong> Confirm that your <code>git</code> wrapper and session wrapper scripts pass the new commands and arguments, then update.</li>
+</ol>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The release date (December 9, 2026), the change counts (6 added, 18 changed, 10 improved, 56 fixed) and the content of each item follow the official Claude Code <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a>, checked on December 11, 2026 (KST). The hidden locations and the credentials that are not hidden, the location limits on <code>allowRead</code> and the Desktop caveats follow <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">Sandboxing</a>; the values, default and setting scope of <code>preset</code> follow <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">Settings reference</a>; the output format, example and attachment points of <code>customHeadersHelper</code> follow <a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a>; the refresh interval follows <a href="https://code.claude.com/docs/en/env-vars" target="_blank" rel="noopener">Environment variables</a>. <strong>That hiding is "paused" in Desktop and its two exceptions, <code>--allow-account-switch</code> and <code>CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG</code>, auto mode's policy on stopping programs, and summaries without a draft appear only in the changelog and could not be found in the settings docs.</strong> On a recheck the same day, 2.1.340's <code>lockedEffortLevel</code> and the gateway's <code>managed.require_loaded_settings</code> were still not in the settings docs, and the permissions docs still said accept-edits does not ask about <code>mv</code>. 2.1.345 (December 10) had already been released at the time of checking, but its contents are not covered. The "Pre-update checklist" is this wiki's own summary.</p>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.341 — 組織の管理者が見るべき変更：サンドボックスの認証情報の非表示、ゲートウェイのヘッダー、アカウント切り替えでの停止</title>
+<meta name="description" content="2026年12月9日に出た Claude Code 2.1.341 を組織の管理者の視点で整理した。サンドボックスが保存された SSH・クラウドのログインを既定で非表示にする変更と再び開く方法、ゲートウェイ向けの customHeadersHelper、claude -p のアカウント切り替えでの停止、マネージド設定の修正とアップデート前のチェックリストを扱う。">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/rel-2-1-341/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/rel-2-1-341/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/rel-2-1-341/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/rel-2-1-341/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/rel-2-1-341/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code 2.1.341 — 組織の管理者が見るべき変更：サンドボックスの認証情報の非表示、ゲートウェイのヘッダー、アカウント切り替えでの停止">
+<meta property="og:description" content="2026年12月9日に出た Claude Code 2.1.341 を組織の管理者の視点で整理した。サンドボックスが保存された SSH・クラウドのログインを既定で非表示にする変更と再び開く方法、ゲートウェイ向けの customHeadersHelper、claude -p のアカウント切り替えでの停止、マネージド設定の修正とアップデート前のチェックリストを扱う。">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/rel-2-1-341/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Claude Code 2.1.341 — 組織の管理者が見るべき変更：サンドボックスの認証情報の非表示、ゲートウェイのヘッダー、アカウント切り替えでの停止">
+<meta name="twitter:description" content="2026年12月9日に出た Claude Code 2.1.341 を組織の管理者の視点で整理した。サンドボックスが保存された SSH・クラウドのログインを既定で非表示にする変更と再び開く方法、ゲートウェイ向けの customHeadersHelper、claude -p のアカウント切り替えでの停止、マネージド設定の修正とアップデート前のチェックリストを扱う。">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Claude Code 2.1.341 — 組織の管理者が見るべき変更：サンドボックスの認証情報の非表示、ゲートウェイのヘッダー、アカウント切り替えでの停止",
+ "description": "2026年12月9日に出た Claude Code 2.1.341 を組織の管理者の視点で整理した。サンドボックスが保存された SSH・クラウドのログインを既定で非表示にする変更と再び開く方法、ゲートウェイ向けの customHeadersHelper、claude -p のアカウント切り替えでの停止、マネージド設定の修正とアップデート前のチェックリストを扱う。",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/rel-2-1-341/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!rel-2-1-341",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-12-11T07:56:18+09:00",
+ "dateModified": "2026-12-11T07:56:18+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!rel-2-1-341">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/rel-2-1-341/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/rel-2-1-341/" hreflang="en">English</a>
+</p>
+<article>
+<h2>Claude Code 2.1.341 — 組織の管理者が見るべき変更：サンドボックスの認証情報の非表示、ゲートウェイのヘッダー、アカウント切り替えでの停止</h2>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li>2026年12月9日に出た Claude Code 2.1.341 の変更は90件(追加6、変更18、改善10、修正56)である。最も大きな変化は、<strong>サンドボックス内で動くコマンドが、保存された SSH・クラウドのログインを既定では読めなくなった</strong>ことだ。</li>
+    <li>社内ゲートウェイを使う組織向けに、短命のトークンをリクエストヘッダーとして付ける <strong><code>customHeadersHelper</code></strong> ができた。<code>claude -p</code> は、別のアカウントや API キーのセッションを続ける前に止まる(段階的に適用中)。</li>
+    <li>マネージド設定まわりの修正が多い。マネージド設定・ユーザー設定の最上位に <code>"defaultMode": "default"</code> を置いたのに auto モードで始まっていた問題、サーバー設定が空だと MDM・<code>managed-settings.json</code> のルールが無視されていた問題が直った。組織が auto モードをオフにすると、すでに動いているセッションにも適用される。</li>
+</ul>
+
+<div class="note">
+    <span class="nh">文書情報(出典)</span>
+    · 根拠: Claude Code 公式の <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a>(2.1.341 の項目)、設定ドキュメント <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">Sandboxing</a>・<a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">Settings reference</a>・<a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a>・<a href="https://code.claude.com/docs/en/env-vars" target="_blank" rel="noopener">Environment variables</a>(2026-12-11 時点) — アカウント切り替えに関するフラグと環境変数は changelog にしかない
+</div>
+
+<h3>なぜ組織にとって重要か</h3>
+<p>直前のバージョン <a href="/p/ja/rel-2-1-340/">2.1.340</a> が「管理者が決めたポリシーをクライアントに実際に守らせる」方向だったとすれば、2.1.341 は「開発者のコンピューターに置かれた認証情報に AI が触れないようにする」方向である。サンドボックス(Claude が実行するコマンドを隔離された環境に閉じ込める機能)は、もともとファイルの書き込みとネットワークを制限していたが、ホームフォルダーのログイン情報は読めた。今回、その穴を既定値でふさいだ。その代わり、クラウド CLI でデプロイしていた自動化が止まる可能性があり、アップデート前に確認すべきことが出てくる。</p>
+
+<h3>サンドボックスが保存されたログインを非表示にする</h3>
+<p>macOS・Linux・WSL2 では、サンドボックス内のコマンドは今後、以下の場所を読めない。2.1.341 以上が必要である。</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>種類</th><th>非表示にする場所</th></tr></thead>
+<tbody>
+<tr><td>SSH</td><td><code>~/.ssh</code>(<code>known_hosts</code>、<code>allowed_signers</code>、公開鍵 <code>*.pub</code> 100個までは除く)</td></tr>
+<tr><td>AWS・Google Cloud・Azure</td><td><code>~/.aws</code>、<code>~/.config/gcloud</code>、<code>~/.azure</code></td></tr>
+<tr><td>Okta・Vault</td><td><code>~/.okta</code>、<code>~/.vault-token</code></td></tr>
+<tr><td>Terraform</td><td><code>~/.terraform.d/credentials.tfrc.json</code>、<code>~/.terraformrc</code></td></tr>
+<tr><td>GnuPG と Claude Code</td><td><code>~/.gnupg</code>、Claude Code 自身のログイントークンファイル</td></tr>
+</tbody>
+</table>
+</div>
+<p>非表示にならないものもはっきり知っておく必要がある。npm・GitHub CLI・HTTPS で使う Git・Docker・Kubernetes の認証情報、環境変数、macOS のキーチェーン、<code>~/.claude.json</code> の API キーはそのまま読める。また、この設定はサンドボックス内のコマンドにだけかかり、Claude の Read ツールは止めない。Read まで止めるには、<code>Read(~/.aws/**)</code> のような拒否ルールを別に入れる。</p>
+
+<p><strong>再び開く</strong></p>
+<p>一つだけ開くには、<code>sandbox.filesystem.allowRead</code> にパスを入れる。公式ドキュメントはユーザー設定に入れるよう案内しており、プロジェクト設定・ローカル設定に書いた非表示の場所の項目は無視される。リポジトリが自分で認証情報を開けないようにしたわけだ。</p>
+<pre><code>{
+  "sandbox": {
+    "filesystem": {
+      "allowRead": ["~/.aws"]
+    }
+  }
+}</code></pre>
+<p>すべてを以前のように開くには、<code>sandbox.credentials.preset</code> を <code>"none"</code> にする。値は <code>"standard"</code>(非表示、既定値)と <code>"none"</code>(非表示にしない)の二つで、ユーザー設定かマネージド設定でしか決められない。マネージド設定が <code>"standard"</code> を指定すると、サンドボックスをオフにする <code>filesystem.disabled</code> もマネージド設定でしか変えられない。管理者が <code>allowManagedReadPathsOnly</code> をオンにしていれば、マネージド設定の <code>allowRead</code> だけが認められる。</p>
+<pre><code>{
+  "sandbox": {
+    "credentials": {
+      "preset": "none"
+    }
+  }
+}</code></pre>
+
+<p><strong>Claude Desktop の管理者が見るべきこと</strong></p>
+<p>changelog によると、Claude Desktop ではこの非表示がしばらく止まっている。例外は、テレメトリーをオフにした場合と、サードパーティのプロバイダーで Claude Code 自体の設定がサンドボックスをオンにした場合である。公式ドキュメントも、一部の Desktop セッションでは <code>"standard"</code> でも非表示の場所を読めることがあり、その範囲は変わりうると書いている。アクセスを維持するには、マネージド設定に <code>"preset": "none"</code> を置く。このとき注意点がある。最も優先されるマネージド設定が <code>parentSettingsBehavior</code> を <code>"merge"</code> にしていないと、そのファイルに何かを書いた瞬間に、Desktop がオンにしていたサンドボックスがオフになる可能性がある。</p>
+
+<h3>ゲートウェイのヘッダー — <code>customHeadersHelper</code></h3>
+<p>社内ゲートウェイがリクエストごとに短命のトークンを求めるときに使う設定である。コマンド(スクリプト)を指定すると、その出力がモデルへのリクエストの HTTP ヘッダーとして付く。出力はヘッダー名と値を入れた JSON オブジェクトだ。ユーザー設定かマネージド設定で決める。</p>
+<pre><code>#!/bin/sh
+token=$(get-workspace-token) || exit 1
+printf '{"X-Workspace-Token": "%s"}\n' "$token"</code></pre>
+<p>Claude Code はこのスクリプトを再実行してトークンを更新する。更新間隔は環境変数 <code>CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS</code> で決め、既定値は5分(300000)である。ヘッダーはログイン、ログインの更新、設定の取得、モデル呼び出しのときに付き、Bedrock へのリクエストにも付く。ただし、<code>bootstrapUrl</code> で接続した Claude Desktop のセッションはこのヘッダーを送らない。API の認証情報そのものを渡す既存の <code>apiKeyHelper</code> と違い、この設定は認証情報の上にヘッダーを付け足す役割である。</p>
+
+<h3>自動化が止まりうる変更</h3>
+<ul>
+    <li><strong><code>claude -p</code> のアカウント切り替えでの停止:</strong> 別のアカウントや API キーで作ったセッションを続ける前に止まる(段階的に適用中)。続けさせるには <code>--allow-account-switch</code> を付けるか、<code>CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1</code> を設定する。どちらも changelog にしかなく、CLI・環境変数のドキュメントにはまだない。</li>
+    <li><strong>フォルダーの信頼の確認:</strong> デモモード(<code>IS_DEMO</code>)とバックグラウンドセッションもフォルダーの信頼を尋ねる。省略するには、<code>~/.claude.json</code> の <code>projects["&lt;パス&gt;"].hasTrustDialogAccepted</code> を <code>true</code> にする。サブモジュールのように信頼していない別リポジトリのワークツリーを使うときも、先に尋ねる。</li>
+    <li><strong>組織が制限したコネクター:</strong> claude.ai のコネクターのうち組織が制限したものは、ツールごとの個別設定がなければ、使うたびに尋ねる。</li>
+    <li><strong>ダイアログの文言:</strong> キーの案内が <code>enter to confirm</code> のように小文字に変わった。以前の文言を探すスクリプトは直す必要がある。</li>
+    <li><strong>MCP のログインポート:</strong> ローカルポートの選び方が変わった。プロバイダーがポートを一つしか受け付けないなら、<code>--callback-port</code> で指定する。</li>
+    <li><strong>Windows:</strong> <code>PreToolUse</code> フックがバックスラッシュを二重にしたコマンドは、ほとんど拒否される。2.1.340 からそうしたフックは不要で、<code>rm</code> が意図しないファイルを消す原因になりうるので削除するよう案内している。ショートカット(<code>.lnk</code>)とシステムファイルを書き込む・移動する・削除するコマンドは、先に尋ねる。</li>
+    <li><strong>セルフホストランナー:</strong> セッションを始める git コマンドが変わったため、<code>git</code> ラッパーは <code>symbolic-ref</code>・<code>for-each-ref</code>・<code>version</code> と、<code>refs/worktree/</code> への fetch を許可する必要がある。ツール一覧がとても長いセッションでは、ラッパースクリプトが <code>--session-args-file</code>・<code>--sdk-url</code>・<code>CLAUDE_CONFIG_DIR</code> を渡す必要がある。</li>
+</ul>
+
+<h3>マネージド設定で直ったこと・よくなったこと</h3>
+<ul>
+    <li><strong>既定のモード:</strong> マネージド設定・ユーザー設定の最上位に <code>"defaultMode": "default"</code> を置いたのに、セッションが auto モードで始まっていた問題を直した。今後は手動モードで始まる。</li>
+    <li><strong>auto モードのオフ:</strong> 組織が auto モードをオフにすると、すでに動いているセッションにも、次に auto モードに入るときすぐ適用される。</li>
+    <li><strong>無視されていたルール:</strong> サーバー設定に有効な値がないとき、MDM と <code>managed-settings.json</code> のルールが <code>cleanupPeriodDays</code> を除いて無視されていた問題を直した。今後は <code>sandbox.failIfUnavailable</code> のようなルールで起動を止められる。macOS の管理プロファイルで <code>Settings</code> キーの下に置いた設定が無視されていた問題も直った。</li>
+    <li><strong>権限ルール:</strong> デスクトップアプリや IDE で計画を承認したあと、"Always allow" ルールを再び尋ねていた問題を直した。Claude Code が他のプログラムが変更した <code>settings.json</code> を元に戻したり、書き間違えた権限ルールを警告なしに消したりしていた問題も直った。</li>
+    <li><strong>Vertex のリグレッション:</strong> 2.1.340 から、独自のトークンサービスを書いた認証情報ファイルで送った Vertex へのリクエストが拒否されていた問題を直した。それでも拒否されるなら、<code>CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS</code> にそのホストを入れる。</li>
+    <li><strong>その他:</strong> <code>/compact</code>・自動圧縮・<code>/rewind</code> が下書きなしで直接要約を書くようになり、速くなった。大きなファイルを何度も編集するとメモリが 1GB 以上増えていた問題、npm や git が応答しないとき最大10分止まっていた問題も直った。auto モードは Claude が自分で起動したプログラムだけを止め、他のプログラムはユーザーが求めたときにだけ止める。Claude Tag の管理者設定には、Slack から github.com のリポジトリを読み取りのみにする手順が加わった。</li>
+</ul>
+
+<p>変更18件の全体は下に折りたたんである。</p>
+<details class="tbl-fold">
+<summary>2.1.341 の変更(Changed)一覧 <span class="tf-n">18 行</span></summary>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>対象</th><th>変更</th></tr></thead>
+<tbody>
+<tr><td>サンドボックス</td><td>保存された SSH・クラウドのログインを既定では読まない。<code>allowRead</code> で一つ、<code>preset: "none"</code> ですべてを開く</td></tr>
+<tr><td>Claude Desktop の管理者</td><td>Desktop では非表示が止まっている(テレメトリーをオフにした場合とサードパーティのプロバイダーは例外)</td></tr>
+<tr><td>Claude Desktop の管理者</td><td>アクセスを維持するにはマネージド設定に <code>preset: "none"</code>。<code>parentSettingsBehavior: "merge"</code> がないとサンドボックスがオフになりうる</td></tr>
+<tr><td>デモモード・バックグラウンドセッション</td><td>フォルダーの信頼を尋ねる</td></tr>
+<tr><td>別リポジトリのワークツリー</td><td>信頼していないリポジトリ(サブモジュールなど)のワークツリーを使う前に尋ねる</td></tr>
+<tr><td><code>claude -p</code></td><td>別のアカウント・API キーのセッションを続ける前に止まる(段階的に適用)</td></tr>
+<tr><td>auto モード</td><td>Claude が起動したプログラムだけを止める</td></tr>
+<tr><td>組織が制限したコネクター</td><td>ツールごとの設定がなければ、使うたびに尋ねる</td></tr>
+<tr><td>MCP のログイン</td><td>ローカルポートの選び方が変わった。必要なら <code>--callback-port</code></td></tr>
+<tr><td>"You should know" プラグイン</td><td>メモを表示する頻度を減らす</td></tr>
+<tr><td>ダイアログ</td><td>キーの案内を小文字で書く</td></tr>
+<tr><td>ゲートウェイ</td><td>Claude Desktop が廃止した <code>desktop</code> 設定があっても、警告を出して起動する</td></tr>
+<tr><td>Windows の Bash</td><td>フックがバックスラッシュを二重にしたコマンドをほとんど拒否する</td></tr>
+<tr><td>Windows の Bash</td><td>ショートカットとシステムファイルを書き込む・移動する・削除する前に尋ねる</td></tr>
+<tr><td>セルフホストランナー</td><td>セッション開始の git コマンドが変わり、ラッパーが新しいコマンドを許可する必要がある</td></tr>
+<tr><td>セルフホストランナー</td><td>ツール一覧が長いセッションでは、ラッパーが引数ファイルと設定フォルダーを渡す必要がある</td></tr>
+<tr><td>VS Code</td><td>権限の確認が出ても、キーボードは入力欄に残る</td></tr>
+<tr><td>VS Code</td><td>信頼したフォルダー(ホームフォルダーを含む)でだけ会話を始める</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h3>アップデート前のチェックリスト</h3>
+<p>以下は、このウィキが changelog と設定ドキュメントをもとに整理した手順である。Anthropic の公式な推奨ではない。</p>
+<ol>
+    <li><strong>クラウド CLI を使う作業を探す:</strong> サンドボックス内で <code>aws</code>・<code>gcloud</code>・<code>az</code>・<code>terraform</code>・SSH を使う作業を探す。本当に必要なものだけをユーザー設定の <code>allowRead</code> で開く。すべてを開く <code>"none"</code> は最後の手段である。</li>
+    <li><strong>非表示にならない認証情報の点検:</strong> npm・GitHub CLI・Docker・Kubernetes の認証情報と環境変数は、いまも読める。機密性の高いものは、Read の拒否ルールや別の管理で補う。</li>
+    <li><strong>Desktop のマネージド設定の確認:</strong> Desktop にマネージド設定を配布しているなら、<code>parentSettingsBehavior: "merge"</code> が入っているかを先に見る。</li>
+    <li><strong>ゲートウェイのトークン方式の整理:</strong> ゲートウェイが短命のトークンを求めるなら、<code>customHeadersHelper</code> のスクリプトと更新間隔(既定5分)を決める。<code>bootstrapUrl</code> で接続する Desktop セッションはヘッダーを送らない点を考慮する。</li>
+    <li><strong>無人実行の点検:</strong> <code>claude -p</code> でセッションを続ける自動化が、別のアカウントで動きうるかを見る。バックグラウンドセッションのフォルダーの信頼、ダイアログの文言を探すスクリプトも確認する。</li>
+    <li><strong>セルフホストランナー:</strong> <code>git</code> ラッパーとセッションのラッパースクリプトが新しいコマンドと引数を渡すかを確認してから上げる。</li>
+</ol>
+
+<h3>事実検証ノート</h3>
+<p class="scn-sub">リリース日(2026年12月9日)、変更数(追加6、変更18、改善10、修正56)、各項目の内容は Claude Code 公式の <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">changelog</a> にもとづき、2026年12月11日(KST)に確認した。非表示にする場所と非表示にならない認証情報、<code>allowRead</code> の場所の制限、Desktop に関する注意点は <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">Sandboxing</a>、<code>preset</code> の値・既定値・設定範囲は <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">Settings reference</a>、<code>customHeadersHelper</code> の出力形式・例・ヘッダーが付くタイミングは <a href="https://code.claude.com/docs/en/claude-apps-gateway" target="_blank" rel="noopener">Claude apps gateway</a>、更新間隔は <a href="https://code.claude.com/docs/en/env-vars" target="_blank" rel="noopener">Environment variables</a> にもとづく。<strong>Desktop で非表示が「止まっている」ことと、その例外二つ、<code>--allow-account-switch</code> と <code>CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG</code>、auto モードのプログラム停止の方針、下書きなしの要約は changelog にしかなく、設定ドキュメントでは見つけられなかった。</strong> 同じ日に再確認したときも、2.1.340 の <code>lockedEffortLevel</code> とゲートウェイの <code>managed.require_loaded_settings</code> は設定ドキュメントになく、権限ドキュメントはまだ accept-edits が <code>mv</code> を確認しないと書いていた。確認時点で 2.1.345(12月10日)がすでに出ていたが、その内容は扱っていない。「アップデート前のチェックリスト」はこのウィキによる整理である。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · Claude · Code · リリース &middot; <span class="pr-k">作成日</span> 2026-12-11 &middot; <span class="pr-k">更新日</span> 2026-12-11</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/rel-2-1-340/">Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認</a></li><li><a href="/p/ja/skl-mcp-skills/">MCP サーバーが配るスキル — Skills over MCP の構造・使い方・承認とセキュリティ</a></li><li><a href="/p/ja/asp-marketplace/">AIスキルプラットフォーム提案 ③ — マーケットプレイス：登録・配布・探索・設定</a></li></ul>
+</nav>
+</body>
+</html>
