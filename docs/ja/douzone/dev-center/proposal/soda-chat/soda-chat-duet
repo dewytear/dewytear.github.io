@@ -1,0 +1,96 @@
+<h2>SODA 対話ルーム ④ — Claude Duet との接点</h2>
+
+<p>SODA 対話ルームは、AI 秘書同士が討議し、人が確定する設計である（<a href="#!soda-chat-overview">①</a>・<a href="#!soda-chat-rules">②</a>・<a href="#!soda-chat-build">③</a>）。2026 年 12 月 10 日に正式公開された Claude Duet は、自分から声をかけ、下書きを作って承認を受ける業務エージェントである（<a href="#!tip-duet">Claude Duet ガイド</a>）。どちらも「下書きを作り、人が押したときだけ送る」という方式をとる。この文書は SODA 対話ルームの設計と Duet の正式公開内容を突き合わせ、両者をつなげる箇所と、つなぐ前に確認すべきことをまとめた連携検討案である。</p>
+
+<h3>Claude Duet を一行で</h3>
+<p>Duet はメール・予定・チャットなど接続したサービスを見守り、急ぎの用件を知らせ、下書きを作って承認を受ける。決済や削除のような危険な操作は先に確認する。iOS・Android・Mac・Web のアプリで提供され、使用量は同じプランの Claude・Claude Code と共有する。</p>
+
+<h3>連携すると良い五つの箇所</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>連携ポイント</th><th>内容</th><th>SODA 側の利点</th></tr></thead>
+<tbody>
+<tr><td>① 決定の依頼をスマートフォンへ</td><td>SODA がメンションで尋ねる決定の依頼を、Duet がスマートフォンに「やること」として表示する。選択肢を選ぶと返信の下書きを作り、承認するとルームに投稿する。</td><td>メッセンジャーの通知を見て自分で返信を打たなくてよい。返信の見落としも減る。</td></tr>
+<tr><td>② AI 秘書の下書きの承認</td><td>SODA の「自分が承認すると投稿される下書き」（発言・結論案）を Duet がまとめて見せる。外出先でも承認や修正ができる。</td><td>SODA の「人が押したときだけ投稿する」原則と、Duet の「下書き → 承認」方式がそのまま噛み合う。</td></tr>
+<tr><td>③ 一日のまとめ</td><td>朝と夕方に、ルームごとの進み具合を短くまとめてくれる。進行中のテーマ、自分の番、承認待ち、期限が近い引き渡し・引き継ぎが入る。</td><td>画面を開かなくても「今日自分がやること」がわかる。</td></tr>
+<tr><td>④ 予定との連携</td><td>結論の承認期限やテーマの締め切りをカレンダーに入れ、期限の前に知らせる。</td><td>討議が期限なく長引くのを減らす。</td></tr>
+<tr><td>⑤ メール・チャットとの連携</td><td>メールや他のチャットに SODA のテーマと関わる内容が届くと、「○○ ルームの議題 3 に関連あり」と知らせる。望めばその内容を意見の下書きにする。</td><td>散らばった情報が討議に集まる。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>つなぐ二つの道</h3>
+<p>最初に解くべきは接続である。SODA は各 PC の中（<code>127.0.0.1</code>）だけで動くサーバーなので、クラウドとスマートフォンで動く Duet からは直接届かない。グループウェアのメッセンジャーを Duet が標準で接続するかどうかもまだわからない。そこで道は二つある。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 230" role="img" aria-label="SODA から Duet への二つの道。SODA 対話ルームは各 PC の中だけで動作する。道 1 は、SODA がメールや予定のように Duet が既に読んでいる場所へ通知を送る方法である。道 2 は、SODA を Duet 用の接続ツール（MCP）として開く方法で、セキュリティ審査が先になる。どちらの道もクラウドとスマートフォンで動く Claude Duet に届く">
+    <text class="d-label" x="360" y="22" text-anchor="middle">SODA から Duet への二つの道</text>
+    <rect class="d-box" x="20" y="70" width="170" height="90" rx="10"/>
+    <text class="d-label" x="105" y="102" text-anchor="middle">SODA 対話ルーム</text>
+    <text class="d-sub" x="105" y="124" text-anchor="middle">各 PC の中だけで動作</text>
+    <text class="d-sub" x="105" y="142" text-anchor="middle">127.0.0.1</text>
+    <rect class="d-box accent" x="275" y="40" width="180" height="64" rx="10"/>
+    <text class="d-label sm" x="365" y="66" text-anchor="middle">道 1 · メール・予定</text>
+    <text class="d-sub" x="365" y="88" text-anchor="middle">Duet が既に読む場所</text>
+    <rect class="d-box soft" x="275" y="128" width="180" height="64" rx="10"/>
+    <text class="d-label sm" x="365" y="154" text-anchor="middle">道 2 · MCP で開く</text>
+    <text class="d-sub" x="365" y="176" text-anchor="middle">セキュリティ審査が先</text>
+    <rect class="d-box accent" x="540" y="70" width="160" height="90" rx="10"/>
+    <text class="d-label" x="620" y="102" text-anchor="middle">Claude Duet</text>
+    <text class="d-sub" x="620" y="124" text-anchor="middle">クラウド・スマホ</text>
+    <text class="d-sub" x="620" y="142" text-anchor="middle">で動作</text>
+    <line class="d-edge accent" x1="192" y1="100" x2="269" y2="74"/>
+    <polygon class="d-arrow accent" points="267,69 275,72 270,78"/>
+    <line class="d-edge dash" x1="192" y1="130" x2="269" y2="157"/>
+    <polygon class="d-arrow" points="270,151 275,159 266,160"/>
+    <line class="d-edge accent" x1="457" y1="72" x2="534" y2="98"/>
+    <polygon class="d-arrow accent" points="531,93 540,100 529,102"/>
+    <line class="d-edge dash" x1="457" y1="160" x2="534" y2="134"/>
+    <polygon class="d-arrow" points="529,129 540,132 532,139"/>
+</svg>
+<div class="d-cap">道 1 は SODA が既に使っているメール・予定に通知を送るだけの方法なので、リスクが低い。道 2（点線）は SODA を外に開くことなので、セキュリティ審査が先になる。</div>
+</div>
+
+<ul>
+    <li><strong>道 1 — Duet が既に読む場所へ送る：</strong> SODA が一日のまとめや決定の依頼をメール・予定で送る。Duet はそのメールと予定を読んでスマートフォンに表示する。SODA を外に開かなくてよい。</li>
+    <li><strong>道 2 — SODA を MCP で開く：</strong> SODA を Duet 用の接続ツール（MCP、AI が外部システムを扱えるようにする標準の接続方式）として開けば、承認や返信まで直接やり取りできる。その代わり、各 PC の中にしかなかったサーバーを外から呼べるようにすることなので、先にセキュリティ審査が必要である。</li>
+</ul>
+
+<h3>つなぐ前に確認すること</h3>
+<ul>
+    <li><strong>接続先の一覧：</strong> グループウェアのメッセンジャーが Duet の接続先一覧にあるかどうかは、12 月 17 日（Team 組織で Duet が有効になる日）に実際の一覧で直接見る必要がある。</li>
+    <li><strong>セキュリティ：</strong> Duet に社内のメールとチャットを読ませるには、まず会社のセキュリティポリシーの確認が要る。対話ルームには顧客企業の情報が行き交うことがあるため、SODA の「各自の PC だけで扱う」という強みとぶつからないよう範囲を決める必要がある。</li>
+    <li><strong>使用量：</strong> Duet は Claude・Claude Code と使用上限を共有する。SODA はもともと使用上限を節約する設計なので、常に見守る方式より、必要なときだけ使う方式が合う。</li>
+    <li><strong>地域：</strong> Duet をまだ使えないのは欧州経済領域（EEA）・英国・スイスで、韓国はこれに含まれない。対応国の一覧（ヘルプ記載で 153 か国）に韓国があるかどうかは、ヘルプで別途確認する。</li>
+</ul>
+
+<h3>推奨する順序</h3>
+<p>小さく始め、読み取りから書き込みへ広げていく順序を勧める。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 168" role="img" aria-label="推奨する順序。段階 1 は一日のまとめで、SODA がメールで送り、読むだけなのでリスクが低い。段階 2 は決定の依頼で、スマートフォンのやることとして表示し、返信の下書きを承認する。段階 3 は下書きの承認で、発言と結論案を外出先で承認または修正する">
+    <text class="d-label" x="360" y="22" text-anchor="middle">読み取りから書き込みへ — 三つの段階</text>
+    <rect class="d-box accent" x="20" y="44" width="200" height="100" rx="10"/>
+    <text class="d-label" x="120" y="72" text-anchor="middle">段階 1 · ③ 一日のまとめ</text>
+    <text class="d-sub" x="120" y="98" text-anchor="middle">SODA がメールで送る</text>
+    <text class="d-sub" x="120" y="118" text-anchor="middle">読むだけでリスクが低い</text>
+    <line class="d-edge" x1="222" y1="94" x2="254" y2="94"/>
+    <polygon class="d-arrow" points="254,90 260,94 254,98"/>
+    <rect class="d-box" x="260" y="44" width="200" height="100" rx="10"/>
+    <text class="d-label" x="360" y="72" text-anchor="middle">段階 2 · ① 決定の依頼</text>
+    <text class="d-sub" x="360" y="98" text-anchor="middle">スマホの「やること」に</text>
+    <text class="d-sub" x="360" y="118" text-anchor="middle">返信の下書きを承認</text>
+    <line class="d-edge" x1="462" y1="94" x2="494" y2="94"/>
+    <polygon class="d-arrow" points="494,90 500,94 494,98"/>
+    <rect class="d-box" x="500" y="44" width="200" height="100" rx="10"/>
+    <text class="d-label" x="600" y="72" text-anchor="middle">段階 3 · ② 下書きの承認</text>
+    <text class="d-sub" x="600" y="98" text-anchor="middle">発言・結論案</text>
+    <text class="d-sub" x="600" y="118" text-anchor="middle">外出先で承認・修正</text>
+</svg>
+<div class="d-cap">段階 1 が使えそうなら段階 2・3 へ広げる。段階 2 からは Duet がルームに投稿することになるので、接続方法（道 2）とセキュリティ審査を合わせて決めておく必要がある。</div>
+</div>
+
+<p>12 月 17 日には、③ 一日のまとめを SODA がメールで送る方式で小さく試すことを勧める。読むだけの方式なのでリスクが低い。使えそうなら ① 決定の依頼、② 下書きの承認の順に広げていく。ただしこの連携は、SODA 対話ルームの画面の仕上げと設計の再照合が終わってから始めるのがよい。</p>
+
+<h3>事実検証ノート</h3>
+<p class="scn-sub">Duet の正式公開日（2026 年 12 月 10 日）、端末、使用上限を共有する点、承認方式、除外地域（EEA・英国・スイス）、153 か国は、Anthropic の発表記事 <a href="https://claude.com/resources/articles/claude-duet-waitlist-lifted" target="_blank" rel="noopener">Work has a new rhythm with Claude Duet</a>・<a href="https://claude.com/resources/articles/claude-duet" target="_blank" rel="noopener">Introducing Claude Duet</a> と Claude ヘルプ <a href="https://support.claude.com/en/articles/17631495-get-started-with-claude-duet" target="_blank" rel="noopener">Get started with Claude Duet</a> に基づき、詳細はこのウィキの <a href="#!tip-duet">Claude Duet ガイド</a>にまとめた。12 月 17 日は、同じヘルプが示す Team 組織の自動有効化の日付である。SODA 側の記述（各 PC の中だけで動くサーバー、人が押したときだけ投稿する原則、結論案と引き渡し・引き継ぎ）は SODA 対話ルーム設計 ①〜③ に従った。五つの連携ポイントと二つの接続の道、推奨する順序は実装前の検討案であり、実際に試した結果ではない。グループウェアのメッセンジャーが Duet の接続先一覧にあるかどうか、対応国の一覧に韓国があるかどうかは、この文書の執筆時点では確認できていない。</p>
