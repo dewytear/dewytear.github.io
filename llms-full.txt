@@ -2,7 +2,7 @@
 
 > Claude Code·플러그인·하네스·LLM Wiki·세컨드 브레인을 다루는 dewytear의 위키 — 한국어·영어·일본어 병행. AI(Claude)가 쓰고 사람이 큐레이션하는 공개 발행형 LLM Wiki이자 세컨드 브레인으로, 사람에게는 개념·관계로 이어진 지식 그래프와 Graph Studio를, AI에게는 llms.txt·knowledge-graph.json 기계 인터페이스를 함께 제공하는 RAG-ready 지식 정본.
 > License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — cite the source when quoting.
-> 102 documents · 364 concepts. Summary/index version: https://dewytear.github.io/llms.txt · Knowledge graph: https://dewytear.github.io/data/knowledge-graph.json
+> 104 documents · 367 concepts. Summary/index version: https://dewytear.github.io/llms.txt · Knowledge graph: https://dewytear.github.io/data/knowledge-graph.json
 
 ---
 
@@ -1613,6 +1613,108 @@ auto 모드의 검사분류기는 코드가 돌기 전에 코드 전체를 본�
 사실검증 노트
 
 기능·조건·제한은 2026년 11월 30일(KST)에 Claude Code 공식 문서 Run tool calls from code with Code Mode와 변경 내역(v2.1.323 11월 12일 도입, v2.1.326 11월 16일 에이전트 팀, v2.1.328 11월 19일 훅 변경, v2.1.331 11월 23일 클라우드 제공자)을 직접 읽고 옮겼다. 수치는 Anthropic 엔지니어링 글 Code execution with MCP(2025-11-04, 15만 → 2천 토큰, 5만 토큰 회의록, 1만 행 예)와 Introducing advanced tool use on the Claude Developer Platform(2025-11-24, 43,588 → 27,297 토큰, 200KB → 1KB, 25.6% → 28.5%, 46.5% → 51.2%, 추론 19번 이상)에서 가져왔다. 이 수치들은 Claude API 기능과 예시 구현에서 나온 것이며 Claude Code의 Code Mode를 잰 값이 아니다. Cloudflare 글 Code Mode: the better way to use MCP(2025-09-26)는 이 세션의 네트워크에서 열리지 않아 원문을 읽지 못했고, 게시일과 요지(MCP 도구를 TypeScript API로 바꿔 모델이 코드를 쓰게 함)는 검색 결과와 Anthropic 글의 인용으로 확인했다. 일부 해설 기사는 "에이전트 팀과 함께 쓸 수 없다"고 적었으나, 공식 변경 내역상 v2.1.326부터 지원한다. 장보기 비유, 비교 도식, 대표 이미지, 예시 화면은 이 위키가 만들었고, 예시 화면의 숫자와 파일 이름은 설명용이다. Code Mode는 실험 기능이라 어느 릴리스에서든 바뀌거나 사라질 수 있다.
+
+---
+
+# 음성 통화와 원격 SSH 세션 — 말로 맡기고, 다른 컴퓨터에서 돌린다
+Section: AI · Claude · Code · Introduction
+URL: https://dewytear.github.io/docs/ko/ai/claude/code/introduction/voice-ssh
+
+음성 통화와 원격 SSH 세션 — 말로 맡기고, 다른 컴퓨터에서 돌린다
+
+세 줄 요약
+
+2026년 12월 15일 Claude Code에 두 기능이 들어왔다. 하나는 음성 통화(베타)다. 웹과 데스크톱의 Claude Code에서 Talk to Claude를 누르고 말로 일을 맡기면 Claude가 소리로 답하며 작업을 이어 간다. Pro·Max·Ultra·Team에서 쓴다.
+
+다른 하나는 Claude Desktop Code 탭의 원격 SSH 세션이 정식이 된 것이다. 내 컴퓨터의 화면으로 원격 서버에 접속하면, Claude Code는 그 서버에서 돈다. Enterprise까지 모든 유료 요금제에서 쓸 수 있다.
+
+터미널의 /voice는 이와 다른 기능이다. 말을 입력창 글자로 옮기는 받아쓰기이고, Claude가 소리로 답하지 않는다. 받아쓰기는 SSH·클라우드 세션에서 쓸 수 없다.
+
+문서 정보 (출처)
+· 근거: Claude 변경 내역 Voice conversations in Claude Code·SSH sessions in Claude Desktop are generally available, Claude Code 문서 Desktop·SSH sessions·Voice dictation (2026-12-17 기준) — 음성 통화는 베타라 화면과 대상이 바뀔 수 있다
+
+음성 통화 — 말로 맡기고 소리로 듣는다
+
+세션의 입력창에 있는 Talk to Claude 버튼(가운데가 가장 높은 세로 막대 다섯 개 모양)을 누르면 통화가 시작된다. 말로 일을 맡기면 Claude가 소리로 답하면서 요청을 세션에 넘기고, 시킨 일을 하고 결과를 알려 주며 대화를 이어 간다. 끝내려면 End call을 누른다.
+
+권한 확인과 계획 승인은 말로 하지 않고 화면에서 누른다. 음성 통화는 로컬 세션과 클라우드 세션(claude.ai/code) 모두에서 된다. 다만 통화가 사용 한도에 어떻게 잡히는지, 어떤 언어를 지원하는지, 말을 중간에 끊을 수 있는지, 음성을 저장하는지는 공식 문서에 아직 없다.
+
+두 음성 기능은 이름이 비슷하지만 하는 일이 다르다.
+
+항목음성 통화(Talk to Claude)음성 받아쓰기(/voice)
+
+어디서Claude Desktop Code 탭, claude.ai/code터미널의 Claude Code
+
+하는 일말로 대화하고 Claude가 소리로 답하며 일을 진행내 말을 입력창의 글자로 옮김
+
+시작과 끝Talk to Claude 버튼, End call/voice로 켜고 hold·tap·off 중 고름
+
+상태와 대상베타. Pro·Max·Ultra·Teamclaude.ai 로그인 필요. API 키·Bedrock·Vertex·Foundry로는 쓸 수 없음
+
+SSH·클라우드 세션클라우드 세션은 됨. SSH는 문서에 없음둘 다 안 됨(내 컴퓨터의 마이크가 필요)
+
+사용량문서에 없음받아쓰기는 메시지·토큰·사용량에 잡히지 않음
+
+언어문서에 없음한국어·일본어를 포함한 20개 언어(기본 영어)
+
+받아쓰기의 음성은 내 컴퓨터에서 처리하지 않고 Anthropic 서버로 보내 글자로 바꾼다. 한국어로 받아쓰려면 설정의 language를 바꾼다.
+
+원격 SSH 세션 — 화면은 여기, 일은 저기서
+
+SSH(다른 컴퓨터에 암호화된 연결로 접속하는 표준 방식)로 원격 서버에 붙으면, Claude Desktop은 처음 연결할 때 그 서버에 Claude Code와 보조 프로그램을 설치한다. 대화 화면은 내 컴퓨터에 있고, 코드를 읽고 명령을 돌리는 일은 서버에서 한다.
+
+화면은 내 컴퓨터, 실행은 원격 컴퓨터 내 컴퓨터 Claude Desktop Code 탭 화면과 대화는 여기 내 ssh 프로그램으로 접속 원격 컴퓨터 Claude Code가 여기서 실행 ~/.claude/remote에 설치 Linux·macOS·Windows SSH(키·에이전트·config) SFTP(파일·diff·미리보기)
+Desktop은 내 컴퓨터의 ssh 프로그램을 그대로 쓰므로, 평소의 ~/.ssh/config·키·에이전트 설정이 적용된다. 이 위키가 공식 SSH 문서를 바탕으로 그렸다.
+
+연결하는 순서
+
+Code 탭에서 환경 선택 메뉴(툴팁 Runs on 또는 Environment)를 열고 Add SSH connection을 고른다(Other machines 아래에 있을 수도 있다).
+
+SSH host에 ~/.ssh/config의 이름(예: devbox)이나 user@hostname을 적는다.
+
+Test connection을 누른다. 처음 접속하면 호스트 키를 확인하고 Trust and connect를 누른다.
+
+필요하면 Worktree folder(예: ~/worktrees)를 정하고 Add SSH connection으로 저장한다.
+
+Select remote folder에서 작업할 폴더를 고르고, 묻는다면 Trust workspace를 누른 뒤 할 일을 적는다.
+
+원격 서버에 필요한 것
+
+내 컴퓨터 터미널에서 ssh로 로그인할 수 있어야 한다. 원격 OS는 Linux·macOS·Windows(x86_64·arm64)다.
+
+SFTP가 켜져 있어야 한다. 없으면 이미지·문서 미리보기, 파일 첨부, diff 보기, 내 컴퓨터의 플러그인을 쓸 수 없다.
+
+홈 폴더에 약 1GB의 여유 공간이 있어야 하고, 그 파일 시스템이 실행 금지(noexec)여서는 안 된다.
+
+Claude Code가 필요로 하는 네트워크 접근이 열려 있어야 한다. Git 자격 증명은 복사되지 않으니 원격 서버에서 따로 설정한다.
+
+SSH 세션에서 안 되는 것
+
+브라우저 창 도구, 자동 검증, Dev servers 메뉴가 없다. Merge when ready를 쓸 수 없고, Continue in cloud로 세션을 클라우드로 옮길 수 없다. 원격 서버가 재시작되면 작업이 멈춘다. Windows에서 Microsoft Store 판 Desktop을 쓰거나 OpenSSH 9.4 미만이면 내장 SSH 클라이언트를 쓰는데, 이때는 ProxyJump·Kerberos·인증서 파일을 쓸 수 없다.
+
+관리자 설정
+
+조직은 관리형 설정으로 SSH 세션을 다룰 수 있다. 공식 문서에 나오는 키는 sshConfigs, sshHostCommands, sshHostAllowlist, disableSshSavedPasswords, disableDesktopLocalSessions이고, 일부는 Desktop의 최소 버전이 정해져 있다. 각 키의 정확한 동작은 공식 SSH 관리자 문서에서 확인해야 한다. 서드파티 제공자(Bedrock 등)로 배포한 Desktop은 별도 안내를 따른다.
+
+같은 날 나온 것
+
+Design·Slides 정식(서드파티 제공자 Desktop): 서드파티 제공자로 배포한 Claude Desktop에서 Design과 Slides가 정식이 됐다. Enterprise Admin Console의 Organization settings > Desktop 3P > Capabilities에서 Artifacts를 켠 뒤 Design·Slides를 켠다. 하루 전인 12월 14일에는 Claude Design이 Claude 안으로 들어오고 단독 사이트가 닫혔다(Claude Duet 안내의 일정에도 나온다).
+
+Salesforce in Claude 정식: Salesforce와 함께 만든 플러그인으로, 스킬 37개와 Salesforce·Slack 커넥터 두 개가 들어 있다. Team·Enterprise에서 관리자가 조직 단위로 한 번 연결하며, Claude가 Salesforce에 쓰기 전에는 기본으로 영업 담당자의 승인을 받는다.
+
+조직에서 쓰기 전 점검
+
+아래는 이 위키가 공식 문서를 바탕으로 정리한 순서다. Anthropic의 공식 권고는 아니다.
+
+SSH 접속 대상 정하기: 개발 서버에 Claude Code가 설치되고 실행되는 구조라, 접속을 허용할 서버 목록(sshHostAllowlist)과 저장 비밀번호 사용 여부부터 정한다.
+
+서버 쪽 권한 점검: Claude Code는 원격 서버에서 접속한 계정의 권한으로 돈다. 운영 서버보다 개발 서버에서 먼저 시작한다.
+
+음성 통화 범위 알리기: 베타이고 사용량·음성 저장 여부가 문서에 없다. 회의실이나 공개된 자리에서 코드를 말로 다루는 일의 기준을 먼저 정한다.
+
+사실검증 노트
+
+두 기능의 날짜(2026년 12월 15일), 음성 통화의 베타 상태·대상 요금제·클라우드와 로컬 세션 지원, SSH 세션의 정식 공개와 대상 요금제는 Claude 변경 내역 Voice conversations in Claude Code·SSH sessions GA 기준이다. Talk to Claude 버튼과 End call, 화면에서 답하는 권한 확인은 Desktop 문서, 연결 순서·원격 서버 요구 사항·인증·제한·관리형 설정 키는 SSH 문서, 받아쓰기의 모드·대상·언어·사용량·음성 처리는 Voice dictation 문서, Design·Slides는 변경 내역, Salesforce는 발표문 기준이다. 모두 2026년 12월 17일(KST)에 확인했다. Design·Slides의 정식 공개는 서드파티 제공자로 배포한 Desktop에 대한 것으로, 일부 정리 글이 적은 "Claude Desktop 정식"과 범위가 다르다. 음성 통화의 언어·끼어들기·사용량·음성 저장·SSH 지원과 관리형 설정 키 각각의 동작은 공식 문서에서 확인하지 못했다. 공식 변경 내역의 이미지는 이 세션의 네트워크에서 내려받을 수 없어 싣지 않았고, 도식은 이 위키가 그렸다.
 
 ---
 
@@ -7687,6 +7789,96 @@ Mac 앱은 따로 판단하기: 컴퓨터 사용·Remote Control은 기본으로
 사실검증 노트
 
 정식 공개일(2026년 12월 10일), 기기, "150개국 이상", 기본 모델, 15,000개 이상의 커넥터와 플러그인, 새 기능, 묻는 빈도가 약 3분의 1 줄었다는 설명은 Anthropic 발표문 Claude Duet 대기자 명단 해제 기준이다. 153개국, 요금제와 모델 선택, 사용량 계산, Team 자동 켜짐과 데이터 삭제, 승인 규칙, 한계는 Get started with Claude Duet, Mac 요구 사항과 관리 설정·Compliance API·제외 구성은 Claude Duet for Mac, 로그인 정보 처리와 분류기 등급은 안전·개인정보·보안, Link 결제는 Link by Stripe 기준이다. 모두 2026년 12월 13일(KST)에 확인했다. 나라 수는 발표문과 제품 페이지가 "150개국 이상", 도움말이 153개국으로 적는다. 미리보기 열의 "미국 Pro·Max"는 이 위키의 10월 기사가 당시 발표에서 옮긴 내용이고, 같은 공식 글은 12월 10일 갱신 뒤 지금 "지원 국가의 Pro·Max·Ultra·Team"으로 읽힌다. "약 67"은 발표의 "약 3분의 1"을 상대값으로 옮긴 것이다. 두 이미지는 제품 페이지의 공식 이미지를 이 저장소에 복사해 실었다. Apple Watch 지원 여부와 Duet 대화의 데이터 보존 기간은 공식 문서에서 찾지 못했다. 정식 공개를 처음 보도한 매체 기사는 이 세션의 네트워크에서 열리지 않아 읽지 못했다. "조직에서 쓰기 전 점검"은 이 위키의 정리다.
+
+---
+
+# Sign in with Claude — Claude 계정으로 플러그인에 가입·로그인하기
+Section: AI · Claude · Tip
+URL: https://dewytear.github.io/docs/ko/ai/claude/tip/tip-sign-in-with-claude
+
+Sign in with Claude — Claude 계정으로 플러그인에 가입·로그인하기
+
+Sign in with Claude 발표문의 대표 이미지 (이미지: Anthropic)
+
+세 줄 요약
+
+Sign in with Claude는 Claude 계정으로 다른 앱과 플러그인에 가입하거나 로그인하는 기능이에요. 2026년 12월 16일 베타로 나왔고, Free·Pro·Max·Ultra·Team 요금제에서 쓸 수 있습니다. Airtable·Zapier·Vercel 등 22개 플러그인이 먼저 지원해요.
+
+로그인 전용이에요. 앱은 앱마다 다른 사용자 ID와, 요청한 경우 이메일과 이름만 받습니다. Claude 대화·프로젝트·파일·메모리는 넘어가지 않고, Claude 요금제의 사용량이나 크레딧도 앱이 쓸 수 없어요.
+
+조직 관리자에게 중요한 점이 있어요. Team 소유자는 이 기능을 끄거나 쓸 수 있는 앱을 제한할 수 없고, 구성원이 어떤 앱에 로그인했는지도 볼 수 없습니다. Enterprise에서는 일부 구성원이 이 방법으로 로그인하지 못해요.
+
+문서 정보 (출처)
+· 근거: Anthropic 발표문 Connect plugins with your Claude account, Claude 도움말 Use your Claude account to sign in to other apps·Team·Enterprise 안내·개발자 안내, 개발자 문서 Sign in with Claude (2026-12-17 기준) — 베타라서 지원 앱과 화면 문구가 바뀔 수 있습니다
+
+한눈에: 네 단계로 끝나는 로그인
+
+Google이나 Apple 계정으로 로그인하는 것과 같은 방식이에요. Claude가 "이 사람이 맞다"고 확인해 주고, 앱은 그 확인만 받아 갑니다.
+
+로그인 네 단계 ① 앱에서 시작 Continue with Claude 버튼 누르기 ② 승인 화면 이름·이메일 공유를 고르고 Authorize ③ 앱이 받는 것 앱마다 다른 ID 이메일·이름(요청 시) ④ 로그인 끝 Claude 대화·요금제는 넘어가지 않음
+같은 사람이라도 앱마다 다른 ID가 간다. 앱들이 서로 정보를 맞춰 한 사람을 추적하기 어렵게 만든 설계다. 이 위키가 공식 도움말과 개발자 문서를 바탕으로 그렸다.
+
+무엇이 넘어가고, 무엇은 안 넘어가나
+
+앱이 받는 것앱이 받지 못하는 것
+
+앱마다 다른 사용자 IDClaude 대화, 프로젝트, 파일, 메모리
+
+이메일과 인증 여부(요청하고 내가 허락한 경우)Claude 요금제와 사용량, 크레딧
+
+이름(요청하고 내가 허락한 경우)나 대신 Claude를 쓰거나 Claude로 청구하는 권한
+
+다시 로그인하지 않고 접근을 이어 가는 권한(허락한 경우)Claude 비밀번호(앱에는 비밀번호가 생기지 않음)
+
+승인 화면에는 "Confirm your identity", "Share your email address", "Share your name", "Let (앱 이름) keep this access without you signing in again" 같은 항목이 뜨고, Authorize나 Decline을 고릅니다. Anthropic은 이 앱들을 운영하지 않으므로, 가입한 뒤에는 그 앱의 약관과 개인정보처리방침이 적용돼요.
+
+지원하는 플러그인
+
+출시 때 지원하는 곳은 22개예요. Airtable, Apollo, Clerk, Consensus, Descript, Evernote, Harvest, HyperFrames, Lucid, monday.com, Netlify, Runway, Sentry, Supabase, Supermetrics, Vercel, vidIQ, Webflow, Wix, WordPress.com, Zapier, Zoho입니다. HubSpot과 Plaud는 곧 지원한다고 합니다.
+
+플러그인을 Claude에 연결할 때 Continue with Claude나 No account needed를 고르면 바로 가입돼요. 이미 그 앱에 계정이 있고 이메일이 같으면 그 계정이 열리거나 한 번 로그인하라고 묻습니다. Anthropic은 중복 계정을 합쳐 주지 못해요. 모바일 앱에서는 아직 이 방법으로 가입할 수 없습니다.
+
+연결 끊기
+
+Claude의 Settings > Account로 갑니다(Claude Console에서는 Settings > Profile).
+
+External apps you signed in to with Claude에서 앱 옆 메뉴를 열고 Unlink를 고릅니다.
+
+확인 창에서 다시 Unlink를 누릅니다.
+
+연결을 끊어도 그 앱의 계정은 지워지지 않아요. 앱 계정을 없애려면 앱에서 따로 지워야 합니다. Anthropic은 내가 Claude 계정을 지우거나 연결을 끊어도 앱에 알리지 않아요.
+
+Team·Enterprise 관리자가 알아야 할 것
+
+끌 수 없다: Team 소유자는 이 기능을 끄거나 구성원이 로그인할 수 있는 앱을 제한할 수 없어요.
+
+볼 수 없다: 소유자는 구성원이 어떤 앱에 Claude로 로그인했는지 볼 수 없습니다.
+
+SSO는 그대로: 조직의 SSO를 우회하지 않아요. 다만 구성원을 조직에서 내보내도 그 사람이 연결해 둔 앱은 자동으로 끊기지 않습니다.
+
+Enterprise: 플러그인을 Claude에 연결하면서 새로 가입하는 것은 막혀 있고, 일부 Enterprise 구성원은 이 방법으로 로그인할 수 없어요. 확인된 도메인의 Enterprise 조직에만 속한 사람은 승인 자체를 할 수 없습니다.
+
+회사 계정으로 외부 서비스에 가입하는 길이 하나 더 생긴 셈이라, 구성원에게 "업무용 Claude 계정으로 가입해도 되는 서비스"의 기준을 먼저 알려 두는 편이 좋아요. 이 기준은 이 위키의 제안이고 공식 권고는 아닙니다.
+
+개발자: 내 앱에 붙이기
+
+Claude는 OpenID Connect(OIDC, 로그인 정보를 주고받는 표준 규약) 제공자로 동작해요. 흐름은 PKCE를 쓰는 인가 코드 방식입니다.
+
+Claude Console의 OAuth apps 화면에서 Create를 누르고, "What the app can do"를 Sign in with Claude for individuals로 정한 뒤 약관에 동의해요. 1st-party API를 쓰는 Console 조직의 Admin 역할이 필요합니다.
+
+앱 종류를 고릅니다. 서버가 있으면 기밀 클라이언트, 데스크톱·모바일·CLI처럼 서버가 없으면 공개 클라이언트예요. 브라우저만 있는 앱은 서버를 둬야 합니다.
+
+리디렉션 주소를 등록해요. HTTPS만 되고 정확히 일치해야 하며, 앱당 10개까지입니다. localhost는 HTTP로 둘 수 있어요.
+
+요청할 범위를 고릅니다. openid(필수), email, profile, offline_access(새로고침 토큰, Permissions 탭에서 먼저 켜야 함)예요.
+
+처음에는 테스트 상태로 시작해 테스트 사용자 10명까지만 쓸 수 있어요. 도메인을 DNS TXT 레코드로 증명하고 Submit for review로 심사를 받으면 공개됩니다. 심사 기간은 밝히지 않았어요.
+
+플러그인 개발자는 자기 MCP 서버에 Claude 로그인을 붙일 수 있어요. 연결 화면의 "Continue with Claude"는 확인된(Verified) 목록의 플러그인에만 뜨고, Anthropic이 켜 줘야 보입니다. ID 토큰은 10분, 접근 토큰은 1시간, 새로고침 토큰은 최대 1년 유효해요.
+
+사실검증 노트
+
+출시일(2026년 12월 16일)과 베타, 대상 요금제, 로그인 전용이라는 점, 지원 플러그인 22개와 곧 지원할 2개, MCP 서버에 붙이는 방식은 Anthropic 발표문 Connect plugins with your Claude account 기준이다. 공유되는 정보와 승인 화면 항목, 연결 끊기 경로, 계정 연결은 사용자 도움말, Team·Enterprise의 제한은 관리자 도움말, 개발자 절차·범위·토큰 유효 기간·리디렉션 규칙·심사는 개발자 문서와 하위 페이지 기준이다. 모두 2026년 12월 17일(KST)에 확인했다. 지원 플러그인 수는 매체에 따라 "20개 이상"으로 적기도 하지만, 공식 발표문의 목록은 22개다. 지원 지역과 Enterprise 관리자용 설정 이름은 공식 문서에서 찾지 못했다. 앱마다 다른 ID가 추적을 어렵게 한다는 설명과 관리자에게 권한 기준을 권한 대목은 이 위키의 해석이다. 대표 이미지는 발표문의 공식 이미지를 이 저장소에 복사해 실었다.
 
 ---
 

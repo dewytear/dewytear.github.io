@@ -1,0 +1,102 @@
+<h2>Voice Calls and Remote SSH Sessions — Hand Work Over by Voice, Run It on Another Machine</h2>
+
+<h3>Summary in three lines</h3>
+<ul>
+    <li>On December 15, 2026, two features arrived in Claude Code. The first is <strong>voice calls</strong> (beta). In Claude Code on the web and desktop, you press <strong>Talk to Claude</strong> and hand over work by speaking, and Claude answers out loud while it keeps working. It is available on Pro, Max, Ultra and Team.</li>
+    <li>The second is that <strong>remote SSH sessions</strong> in the Claude Desktop Code tab are now generally available. You connect to a remote server from the screen on your own computer, and Claude Code runs on that server. It works on every paid plan up to Enterprise.</li>
+    <li><code>/voice</code> in the terminal is a different feature. It is dictation that turns your speech into text in the input box, and Claude does not answer out loud. Dictation does not work in SSH or cloud sessions.</li>
+</ul>
+
+<div class="note">
+    <span class="nh">About this page (sources)</span>
+    · Based on the Claude changelog entries <a href="https://claude.com/changelog/voice-conversations-in-claude-code" target="_blank" rel="noopener">Voice conversations in Claude Code</a> and <a href="https://claude.com/changelog/ssh-sessions-in-claude-desktop-are-generally-available" target="_blank" rel="noopener">SSH sessions in Claude Desktop are generally available</a>, and the Claude Code docs <a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Desktop</a>, <a href="https://code.claude.com/docs/en/desktop-ssh" target="_blank" rel="noopener">SSH sessions</a> and <a href="https://code.claude.com/docs/en/voice" target="_blank" rel="noopener">Voice dictation</a> (as of 2026-12-17). Voice calls are in beta, so the screens and eligible plans may change
+</div>
+
+<h3>Voice calls: speak to hand work over, listen to the answer</h3>
+<p>Press the <strong>Talk to Claude</strong> button in the session's input box (it looks like five vertical bars, the middle one tallest) to start a call. When you hand over work by speaking, Claude answers out loud, passes the request to the session, does the work, tells you the result and keeps the conversation going. To finish, press <strong>End call</strong>.</p>
+<p>Permission prompts and plan approvals are not answered by voice; you click them on screen. Voice calls work in both local sessions and cloud sessions (claude.ai/code). The official docs do not yet say how calls count against usage limits, which languages are supported, whether you can interrupt Claude mid-sentence, or whether audio is stored.</p>
+
+<p>The two voice features have similar names but do different jobs.</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Item</th><th>Voice call (Talk to Claude)</th><th>Voice dictation (<code>/voice</code>)</th></tr></thead>
+<tbody>
+<tr><td>Where</td><td>Claude Desktop Code tab, claude.ai/code</td><td>Claude Code in the terminal</td></tr>
+<tr><td>What it does</td><td>You talk, Claude answers out loud and moves the work forward</td><td>Turns your speech into text in the input box</td></tr>
+<tr><td>Start and stop</td><td>Talk to Claude button, End call</td><td>Turn on with <code>/voice</code> and choose hold, tap or off</td></tr>
+<tr><td>Status and plans</td><td>Beta. Pro, Max, Ultra, Team</td><td>Requires a claude.ai login. Not available with an API key, Bedrock, Vertex or Foundry</td></tr>
+<tr><td>SSH and cloud sessions</td><td>Cloud sessions work. SSH is not mentioned in the docs</td><td>Neither works (it needs the microphone on your computer)</td></tr>
+<tr><td>Usage</td><td>Not in the docs</td><td>Dictation does not count toward messages, tokens or usage</td></tr>
+<tr><td>Languages</td><td>Not in the docs</td><td>20 languages including Korean and Japanese (English by default)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Dictated audio is not processed on your computer. It is sent to Anthropic's servers and converted to text there. To dictate in another language, change <code>language</code> in the settings.</p>
+
+<h3>Remote SSH sessions: the screen is here, the work happens there</h3>
+<p>When you connect to a remote server over SSH (the standard way to reach another computer over an encrypted connection), Claude Desktop installs Claude Code and a helper program on that server the first time. The chat screen stays on your computer, while reading code and running commands happen on the server.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 200" role="img" aria-label="Structure of a remote SSH session. On your computer, the Claude Desktop Code tab holds the screen and the chat, and it connects using your computer's ssh program. On the remote computer, Claude Code runs and is installed in ~/.claude/remote. The two are linked by SSH (keys, agent, ssh config file) and SFTP (files, diffs, previews)">
+    <text class="d-label" x="360" y="22" text-anchor="middle">Screen on your computer, execution on the remote one</text>
+    <rect class="d-box" x="20" y="48" width="250" height="120" rx="10"/>
+    <text class="d-label" x="145" y="76" text-anchor="middle">Your computer</text>
+    <text class="d-sub" x="145" y="100" text-anchor="middle">Claude Desktop Code tab</text>
+    <text class="d-sub" x="145" y="120" text-anchor="middle">Screen and chat live here</text>
+    <text class="d-sub" x="145" y="140" text-anchor="middle">Connects via your ssh program</text>
+    <rect class="d-box accent" x="450" y="48" width="250" height="120" rx="10"/>
+    <text class="d-label" x="575" y="76" text-anchor="middle">Remote computer</text>
+    <text class="d-sub" x="575" y="100" text-anchor="middle">Claude Code runs here</text>
+    <text class="d-sub" x="575" y="120" text-anchor="middle">Installed in ~/.claude/remote</text>
+    <text class="d-sub" x="575" y="140" text-anchor="middle">Linux · macOS · Windows</text>
+    <text class="d-sub" x="360" y="88" text-anchor="middle">SSH (keys, agent, config)</text>
+    <line class="d-edge accent" x1="278" y1="98" x2="442" y2="98"/>
+    <polygon class="d-arrow accent" points="436,94 442,98 436,102"/>
+    <polygon class="d-arrow accent" points="284,94 278,98 284,102"/>
+    <text class="d-sub" x="360" y="128" text-anchor="middle">SFTP (files, diffs)</text>
+    <line class="d-edge" x1="278" y1="138" x2="442" y2="138"/>
+    <polygon class="d-arrow" points="436,134 442,138 436,142"/>
+    <polygon class="d-arrow" points="284,134 278,138 284,142"/>
+</svg>
+<div class="d-cap">Desktop uses the ssh program on your computer as is, so your usual ~/.ssh/config, keys and agent settings apply. Drawn by this wiki from the official SSH docs.</div>
+</div>
+
+<p><strong>How to connect</strong></p>
+<ol>
+    <li>In the Code tab, open the environment menu (tooltip <strong>Runs on</strong> or <strong>Environment</strong>) and choose <strong>Add SSH connection</strong> (it may sit under <strong>Other machines</strong>).</li>
+    <li>In <strong>SSH host</strong>, enter a name from <code>~/.ssh/config</code> (for example <code>devbox</code>) or <code>user@hostname</code>.</li>
+    <li>Press <strong>Test connection</strong>. On the first connection, check the host key and press <strong>Trust and connect</strong>.</li>
+    <li>If needed, set a <strong>Worktree folder</strong> (for example <code>~/worktrees</code>) and save with <strong>Add SSH connection</strong>.</li>
+    <li>In <strong>Select remote folder</strong>, pick the folder to work in, press <strong>Trust workspace</strong> if asked, and then type the task.</li>
+</ol>
+
+<p><strong>What the remote server needs</strong></p>
+<ul>
+    <li>You must be able to log in with <code>ssh</code> from a terminal on your computer. The remote OS can be Linux, macOS or Windows (x86_64 or arm64).</li>
+    <li>SFTP must be enabled. Without it you lose image and document previews, file attachments, diff views and the plugins on your computer.</li>
+    <li>The home folder needs about 1GB of free space, and its file system must not be mounted no-execute (<code>noexec</code>).</li>
+    <li>The network access Claude Code needs must be open. Git credentials are not copied over, so set them up separately on the remote server.</li>
+</ul>
+
+<p><strong>What does not work in SSH sessions</strong></p>
+<p>There is no browser window tool, no automatic verification and no Dev servers menu. You cannot use <strong>Merge when ready</strong>, and you cannot move the session to the cloud with <strong>Continue in cloud</strong>. If the remote server restarts, the work stops. On Windows, the Microsoft Store version of Desktop or OpenSSH older than 9.4 falls back to the built-in SSH client, and then <code>ProxyJump</code>, Kerberos and certificate files are not available.</p>
+
+<p><strong>Admin settings</strong></p>
+<p>Organizations can control SSH sessions with managed settings. The keys named in the official docs are <code>sshConfigs</code>, <code>sshHostCommands</code>, <code>sshHostAllowlist</code>, <code>disableSshSavedPasswords</code> and <code>disableDesktopLocalSessions</code>, and some require a minimum Desktop version. Check the exact behavior of each key in the official SSH admin docs. Desktop deployed through a third-party provider (Bedrock and others) follows separate guidance.</p>
+
+<h3>Also released the same day</h3>
+<ul>
+    <li><strong>Design and Slides GA (third-party provider Desktop):</strong> Design and Slides became generally available in Claude Desktop deployed through a third-party provider. Turn on Artifacts in the Enterprise Admin Console under Organization settings &gt; Desktop 3P &gt; Capabilities, then turn on Design and Slides. One day earlier, on December 14, Claude Design moved inside Claude and its standalone site closed (this also appears in the timeline of the <a href="#!tip-duet">Claude Duet guide</a>).</li>
+    <li><strong>Salesforce in Claude GA:</strong> A plugin built with Salesforce, containing 37 skills and two connectors, Salesforce and Slack. On Team and Enterprise an admin connects it once for the whole organization, and by default Claude gets the sales rep's approval before writing to Salesforce.</li>
+</ul>
+
+<h3>Checks before rolling it out in an organization</h3>
+<p>The steps below were put together by this wiki from the official docs. They are not an official Anthropic recommendation.</p>
+<ol>
+    <li><strong>Decide which hosts SSH can reach:</strong> Claude Code is installed and runs on the development server, so first settle the list of servers allowed for connection (<code>sshHostAllowlist</code>) and whether saved passwords may be used.</li>
+    <li><strong>Check permissions on the server side:</strong> Claude Code runs on the remote server with the permissions of the account you connected as. Start with development servers before production ones.</li>
+    <li><strong>Set expectations for voice calls:</strong> They are in beta, and the docs say nothing about usage or whether audio is stored. Agree first on rules for discussing code out loud in meeting rooms or public places.</li>
+</ol>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">The date of both features (December 15, 2026), the beta status of voice calls, their eligible plans and support for cloud and local sessions, and the general availability and eligible plans of SSH sessions are based on the Claude changelog entries <a href="https://claude.com/changelog/voice-conversations-in-claude-code" target="_blank" rel="noopener">Voice conversations in Claude Code</a> and <a href="https://claude.com/changelog/ssh-sessions-in-claude-desktop-are-generally-available" target="_blank" rel="noopener">SSH sessions GA</a>. The Talk to Claude button, End call and on-screen permission prompts are based on the <a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Desktop docs</a>; the connection steps, remote server requirements, authentication, limits and managed settings keys on the <a href="https://code.claude.com/docs/en/desktop-ssh" target="_blank" rel="noopener">SSH docs</a>; the dictation modes, eligibility, languages, usage and audio processing on the <a href="https://code.claude.com/docs/en/voice" target="_blank" rel="noopener">Voice dictation docs</a>; Design and Slides on the <a href="https://claude.com/changelog/design-and-slides-desktop-3p-generally-available" target="_blank" rel="noopener">changelog</a>; and Salesforce on the <a href="https://claude.com/resources/articles/salesforce-in-claude" target="_blank" rel="noopener">announcement</a>. All were checked on December 17, 2026 (KST). <strong>The general availability of Design and Slides applies to Desktop deployed through a third-party provider, which is a narrower scope than the "Claude Desktop GA" some summaries reported.</strong> The languages, interruption, usage, audio storage and SSH support of voice calls, and the behavior of each managed settings key, could not be confirmed in the official docs. The images in the official changelog could not be downloaded from this session's network, so they are not included; the diagram was drawn by this wiki.</p>
