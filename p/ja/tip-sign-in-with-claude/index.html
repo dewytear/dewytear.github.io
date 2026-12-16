@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in with Claude — Claude アカウントでプラグインに登録・ログインする</title>
+<meta name="description" content="2026年12月16日にベータで登場した Sign in with Claude の実用ガイド。Claude アカウントで22のプラグインに登録・ログインする四段階、アプリが受け取る情報と受け取れない情報、接続の解除、Team オーナーがオフにできないという管理上の制約、開発者向けの OIDC 連携手順をまとめた。">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/ja/tip-sign-in-with-claude/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/tip-sign-in-with-claude/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/tip-sign-in-with-claude/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/tip-sign-in-with-claude/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/tip-sign-in-with-claude/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sign in with Claude — Claude アカウントでプラグインに登録・ログインする">
+<meta property="og:description" content="2026年12月16日にベータで登場した Sign in with Claude の実用ガイド。Claude アカウントで22のプラグインに登録・ログインする四段階、アプリが受け取る情報と受け取れない情報、接続の解除、Team オーナーがオフにできないという管理上の制約、開発者向けの OIDC 連携手順をまとめた。">
+<meta property="og:url" content="https://dewytear.github.io/p/ja/tip-sign-in-with-claude/">
+<meta property="og:image" content="https://dewytear.github.io/assets/ai/claude/tip/tip-sign-in-with-claude/hero.webp">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sign in with Claude — Claude アカウントでプラグインに登録・ログインする">
+<meta name="twitter:description" content="2026年12月16日にベータで登場した Sign in with Claude の実用ガイド。Claude アカウントで22のプラグインに登録・ログインする四段階、アプリが受け取る情報と受け取れない情報、接続の解除、Team オーナーがオフにできないという管理上の制約、開発者向けの OIDC 連携手順をまとめた。">
+<meta name="twitter:image" content="https://dewytear.github.io/assets/ai/claude/tip/tip-sign-in-with-claude/hero.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Sign in with Claude — Claude アカウントでプラグインに登録・ログインする",
+ "description": "2026年12月16日にベータで登場した Sign in with Claude の実用ガイド。Claude アカウントで22のプラグインに登録・ログインする四段階、アプリが受け取る情報と受け取れない情報、接続の解除、Team オーナーがオフにできないという管理上の制約、開発者向けの OIDC 連携手順をまとめた。",
+ "inLanguage": "ja",
+ "url": "https://dewytear.github.io/p/ja/tip-sign-in-with-claude/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!tip-sign-in-with-claude",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-12-17T08:01:19+09:00",
+ "dateModified": "2026-12-17T08:01:19+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!tip-sign-in-with-claude">これは静的スナップショットです — ウィキで開く &#8599;</a>
+  &middot; <a href="/p/tip-sign-in-with-claude/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/en/tip-sign-in-with-claude/" hreflang="en">English</a>
+</p>
+<article>
+<h2>Sign in with Claude — Claude アカウントでプラグインに登録・ログインする</h2>
+
+<figure class="doc-img">
+    <img src="assets/ai/claude/tip/tip-sign-in-with-claude/hero.webp" width="1440" height="756"
+         alt="杏色の背景に白い星形のバッジがあり、その中央に黒いチェックマークが描かれ、手描き風の手がバッジを下から支えている絵">
+    <figcaption>Sign in with Claude 発表記事の代表画像(画像: Anthropic)</figcaption>
+</figure>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li><strong>Sign in with Claude</strong> は、Claude アカウントでほかのアプリやプラグインに登録・ログインできる機能です。2026年12月16日にベータで登場し、Free・Pro・Max・Ultra・Team プランで使えます。Airtable・Zapier・Vercel など22のプラグインが先行して対応しています。</li>
+    <li>ログイン専用です。アプリが受け取るのは、アプリごとに異なるユーザー ID と、要求された場合のメールアドレスと名前だけです。Claude の会話・プロジェクト・ファイル・メモリは渡らず、Claude プランの使用量やクレジットをアプリが使うこともできません。</li>
+    <li>組織の管理者には大事な点があります。<strong>Team のオーナーはこの機能をオフにしたり、使えるアプリを制限したりできません</strong>。メンバーがどのアプリにログインしたかも見られません。Enterprise では、一部のメンバーがこの方法でログインできません。</li>
+</ul>
+
+<div class="note">
+    <span class="nh">このページについて(出典)</span>
+    · 根拠: Anthropic の発表記事 <a href="https://claude.com/resources/articles/connect-plugins-with-claude-account" target="_blank" rel="noopener">Connect plugins with your Claude account</a>、Claude ヘルプ <a href="https://support.claude.com/en/articles/19079089-use-your-claude-account-to-sign-in-to-other-apps" target="_blank" rel="noopener">Use your Claude account to sign in to other apps</a>・<a href="https://support.claude.com/en/articles/19079163-sign-in-to-other-apps-with-claude-on-team-and-enterprise-plans" target="_blank" rel="noopener">Team・Enterprise 向け案内</a>・<a href="https://support.claude.com/en/articles/19079180-let-people-sign-in-to-your-app-with-claude" target="_blank" rel="noopener">開発者向け案内</a>、開発者ドキュメント <a href="https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude" target="_blank" rel="noopener">Sign in with Claude</a>(2026-12-17 時点)。ベータなので、対応アプリや画面の文言は変わることがあります
+</div>
+
+<h3>ひと目で: 四段階で終わるログイン</h3>
+<p>Google や Apple のアカウントでログインするのと同じ仕組みです。Claude が「この人で間違いない」と確認し、アプリはその確認だけを受け取ります。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 176" role="img" aria-label="Sign in with Claude の四段階。一、アプリで Continue with Claude ボタンを押す。二、Claude の承認画面で名前とメールアドレスを共有するかを選び、Authorize を押す。三、アプリはアプリごとに異なるユーザー ID と、要求した場合はメールアドレスと名前を受け取る。四、ログインが完了し、Claude の会話とプランは渡らない">
+    <text class="d-label" x="360" y="22" text-anchor="middle">ログインの四段階</text>
+    <rect class="d-box" x="12" y="44" width="160" height="104" rx="10"/>
+    <text class="d-label sm" x="92" y="72" text-anchor="middle">① アプリで開始</text>
+    <text class="d-sub" x="92" y="98" text-anchor="middle">Continue with Claude</text>
+    <text class="d-sub" x="92" y="118" text-anchor="middle">ボタンを押す</text>
+    <line class="d-edge" x1="174" y1="96" x2="186" y2="96"/>
+    <polygon class="d-arrow" points="186,92 192,96 186,100"/>
+    <rect class="d-box" x="192" y="44" width="160" height="104" rx="10"/>
+    <text class="d-label sm" x="272" y="72" text-anchor="middle">② 承認画面</text>
+    <text class="d-sub" x="272" y="98" text-anchor="middle">名前・メールの共有を</text>
+    <text class="d-sub" x="272" y="118" text-anchor="middle">選んで Authorize</text>
+    <line class="d-edge" x1="354" y1="96" x2="366" y2="96"/>
+    <polygon class="d-arrow" points="366,92 372,96 366,100"/>
+    <rect class="d-box accent" x="372" y="44" width="160" height="104" rx="10"/>
+    <text class="d-label sm" x="452" y="72" text-anchor="middle">③ アプリが受け取る</text>
+    <text class="d-sub" x="452" y="98" text-anchor="middle">アプリごとに別の ID</text>
+    <text class="d-sub" x="452" y="118" text-anchor="middle">メール・名前(要求時)</text>
+    <line class="d-edge" x1="534" y1="96" x2="546" y2="96"/>
+    <polygon class="d-arrow" points="546,92 552,96 546,100"/>
+    <rect class="d-box" x="552" y="44" width="160" height="104" rx="10"/>
+    <text class="d-label sm" x="632" y="72" text-anchor="middle">④ ログイン完了</text>
+    <text class="d-sub" x="632" y="98" text-anchor="middle">Claude の会話・プランは</text>
+    <text class="d-sub" x="632" y="118" text-anchor="middle">渡らない</text>
+</svg>
+<div class="d-cap">同じ人でも、アプリごとに別の ID が渡る。アプリ同士が情報を突き合わせて一人の人を追跡しにくくするための設計である。このウィキが公式ヘルプと開発者ドキュメントをもとに描いた。</div>
+</div>
+
+<h3>何が渡り、何は渡らないのか</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>アプリが受け取るもの</th><th>アプリが受け取れないもの</th></tr></thead>
+<tbody>
+<tr><td>アプリごとに異なるユーザー ID</td><td>Claude の会話、プロジェクト、ファイル、メモリ</td></tr>
+<tr><td>メールアドレスと認証済みかどうか(要求され、自分が許可した場合)</td><td>Claude のプランと使用量、クレジット</td></tr>
+<tr><td>名前(要求され、自分が許可した場合)</td><td>自分の代わりに Claude を使ったり、Claude で請求したりする権限</td></tr>
+<tr><td>再ログインせずにアクセスを続ける権限(許可した場合)</td><td>Claude のパスワード(アプリ側にパスワードは作られない)</td></tr>
+</tbody>
+</table>
+</div>
+<p>承認画面には「Confirm your identity」「Share your email address」「Share your name」「Let (アプリ名) keep this access without you signing in again」といった項目が表示され、<strong>Authorize</strong> か <strong>Decline</strong> を選びます。Anthropic はこれらのアプリを運営していないので、登録したあとはそのアプリの利用規約とプライバシーポリシーが適用されます。</p>
+
+<h3>対応しているプラグイン</h3>
+<p>リリース時点で対応しているのは22です。Airtable、Apollo、Clerk、Consensus、Descript、Evernote、Harvest、HyperFrames、Lucid、monday.com、Netlify、Runway、Sentry、Supabase、Supermetrics、Vercel、vidIQ、Webflow、Wix、WordPress.com、Zapier、Zoho です。HubSpot と Plaud も近く対応する予定とのことです。</p>
+<p>プラグインを Claude に接続するときに <strong>Continue with Claude</strong> か <strong>No account needed</strong> を選ぶと、その場で登録されます。そのアプリにすでにアカウントがあってメールアドレスが同じなら、そのアカウントが開くか、一度ログインするよう求められます。Anthropic は重複したアカウントを統合できません。モバイルアプリからは、まだこの方法で登録できません。</p>
+
+<h3>接続を解除する</h3>
+<ol>
+    <li>Claude の <strong>Settings &gt; Account</strong> を開きます(Claude Console では Settings &gt; Profile)。</li>
+    <li><strong>External apps you signed in to with Claude</strong> で、アプリの横のメニューを開いて <strong>Unlink</strong> を選びます。</li>
+    <li>確認ウィンドウでもう一度 <strong>Unlink</strong> を押します。</li>
+</ol>
+<p>接続を解除しても、そのアプリのアカウントは消えません。アプリのアカウントをなくしたいときは、アプリ側で別に削除します。Claude アカウントを削除したり接続を解除したりしても、Anthropic はアプリに知らせません。</p>
+
+<h3>Team・Enterprise の管理者が知っておくこと</h3>
+<ul>
+    <li><strong>オフにできない:</strong> Team のオーナーは、この機能をオフにすることも、メンバーがログインできるアプリを制限することもできません。</li>
+    <li><strong>見えない:</strong> オーナーは、メンバーがどのアプリに Claude でログインしたかを見られません。</li>
+    <li><strong>SSO はそのまま:</strong> 組織の SSO を迂回することはありません。ただし、メンバーを組織から外しても、その人が接続しておいたアプリは自動では解除されません。</li>
+    <li><strong>Enterprise:</strong> プラグインを Claude に接続しながら新規登録することはできず、一部の Enterprise メンバーはこの方法でログインできません。確認済みドメインの Enterprise 組織だけに所属している人は、承認そのものができません。</li>
+</ul>
+<p>会社のアカウントで外部サービスに登録する道がもう一つ増えたことになるので、「業務用の Claude アカウントで登録してよいサービス」の基準を先にメンバーへ伝えておくとよいでしょう。この基準はこのウィキの提案で、公式の推奨ではありません。</p>
+
+<h3>開発者向け: 自分のアプリに組み込む</h3>
+<p>Claude は OpenID Connect(OIDC、ログイン情報をやり取りする標準規約)のプロバイダーとして動きます。フローは PKCE を使う認可コード方式です。</p>
+<ol>
+    <li>Claude Console の <strong>OAuth apps</strong> 画面で <strong>Create</strong> を押し、「What the app can do」を <strong>Sign in with Claude for individuals</strong> にして規約に同意します。1st-party API を使う Console 組織の Admin ロールが必要です。</li>
+    <li>アプリの種類を選びます。サーバーがあれば機密クライアント、デスクトップ・モバイル・CLI のようにサーバーがなければ公開クライアントです。ブラウザーだけのアプリはサーバーを置く必要があります。</li>
+    <li>リダイレクト先のアドレスを登録します。HTTPS のみで完全一致が必要、アプリあたり10個までです。<code>localhost</code> は HTTP でも構いません。</li>
+    <li>要求するスコープを選びます。<code>openid</code>(必須)、<code>email</code>、<code>profile</code>、<code>offline_access</code>(リフレッシュトークン。先に Permissions タブでオンにする必要あり)です。</li>
+    <li>最初はテスト状態で始まり、テストユーザー10人までしか使えません。ドメインを DNS TXT レコードで証明し、<strong>Submit for review</strong> で審査を受けると公開されます。審査期間は明らかにされていません。</li>
+</ol>
+<p>プラグイン開発者は、自分の MCP サーバーに Claude ログインを組み込めます。接続画面の「Continue with Claude」は確認済み(Verified)リストのプラグインにだけ表示され、Anthropic が有効にしてはじめて見えるようになります。ID トークンは10分、アクセストークンは1時間、リフレッシュトークンは最長1年有効です。</p>
+
+<h3>ファクトチェックノート</h3>
+<p class="scn-sub">リリース日(2026年12月16日)とベータであること、対象プラン、ログイン専用である点、対応プラグイン22と近く対応する2つ、MCP サーバーに組み込む方式は Anthropic の発表記事 <a href="https://claude.com/resources/articles/connect-plugins-with-claude-account" target="_blank" rel="noopener">Connect plugins with your Claude account</a> に従った。共有される情報と承認画面の項目、接続解除の手順、アカウントの紐づけは <a href="https://support.claude.com/en/articles/19079089-use-your-claude-account-to-sign-in-to-other-apps" target="_blank" rel="noopener">ユーザー向けヘルプ</a>、Team・Enterprise の制限は <a href="https://support.claude.com/en/articles/19079163-sign-in-to-other-apps-with-claude-on-team-and-enterprise-plans" target="_blank" rel="noopener">管理者向けヘルプ</a>、開発者向けの手順・スコープ・トークンの有効期間・リダイレクトの規則・審査は <a href="https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude" target="_blank" rel="noopener">開発者ドキュメント</a>とその下位ページによる。いずれも2026年12月17日(KST)に確認した。<strong>対応プラグイン数は媒体によって「20以上」と書かれることもあるが、公式発表記事のリストは22である。</strong>対応地域と Enterprise 管理者向けの設定名は公式ドキュメントで見つからなかった。アプリごとに別の ID が追跡を難しくするという説明と、管理者に権限の基準を勧めたくだりはこのウィキの解釈である。代表画像は発表記事の公式画像をこのリポジトリにコピーして載せた。</p>
+</article>
+<p class="pr-meta"><span class="pr-k">分類</span> AI · Claude · Tip &middot; <span class="pr-k">作成日</span> 2026-12-17 &middot; <span class="pr-k">更新日</span> 2026-12-17</p>
+
+<nav class="pr-rel"><h2>関連文書</h2>
+<ul><li><a href="/p/ja/sso-proposal/">DOUZONE 統合認証（SSO）ソリューションの提案 — 一度のログインで人と AI ツールをまとめて</a></li><li><a href="/p/ja/rel-2-1-340/">Claude Code 2.1.340 — 組織の管理者が見るべき変更：effort の固定、ゲートウェイの設定確認、mv の確認</a></li><li><a href="/p/ja/tip-duet/">Claude Duet — 正式公開された常時稼働の業務エージェント、使い方と組織の管理者設定</a></li><li><a href="/p/ja/tip-explore/">Explore — 同僚が作ったアーティファクトを見つけて自分用に作り直す</a></li></ul>
+</nav>
+</body>
+</html>

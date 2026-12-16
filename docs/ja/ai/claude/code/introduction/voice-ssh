@@ -1,0 +1,102 @@
+<h2>音声通話とリモート SSH セッション — 声で任せ、別のコンピューターで動かす</h2>
+
+<h3>三行まとめ</h3>
+<ul>
+    <li>2026年12月15日、Claude Code に二つの機能が入った。一つは<strong>音声通話</strong>(ベータ)である。Web とデスクトップの Claude Code で <strong>Talk to Claude</strong> を押して声で仕事を任せると、Claude が音声で答えながら作業を進める。Pro・Max・Ultra・Team で使える。</li>
+    <li>もう一つは、Claude Desktop の Code タブの<strong>リモート SSH セッション</strong>が正式版になったことだ。自分のコンピューターの画面からリモートサーバーに接続すると、Claude Code はそのサーバー上で動く。Enterprise まで含むすべての有料プランで使える。</li>
+    <li>ターミナルの <code>/voice</code> はこれとは別の機能である。話した内容を入力欄の文字に変える音声入力で、Claude が音声で答えることはない。音声入力は SSH セッションとクラウドセッションでは使えない。</li>
+</ul>
+
+<div class="note">
+    <span class="nh">文書情報(出典)</span>
+    · 根拠: Claude の変更履歴 <a href="https://claude.com/changelog/voice-conversations-in-claude-code" target="_blank" rel="noopener">Voice conversations in Claude Code</a>・<a href="https://claude.com/changelog/ssh-sessions-in-claude-desktop-are-generally-available" target="_blank" rel="noopener">SSH sessions in Claude Desktop are generally available</a>、Claude Code ドキュメント <a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Desktop</a>・<a href="https://code.claude.com/docs/en/desktop-ssh" target="_blank" rel="noopener">SSH sessions</a>・<a href="https://code.claude.com/docs/en/voice" target="_blank" rel="noopener">Voice dictation</a>(2026-12-17 時点)— 音声通話はベータのため、画面や対象が変わる可能性がある
+</div>
+
+<h3>音声通話 — 声で任せ、音声で聞く</h3>
+<p>セッションの入力欄にある <strong>Talk to Claude</strong> ボタン(真ん中がいちばん高い縦棒五本の形)を押すと通話が始まる。声で仕事を任せると、Claude は音声で答えながら依頼をセッションに渡し、頼まれた作業をして結果を知らせ、会話を続ける。終えるときは <strong>End call</strong> を押す。</p>
+<p>権限の確認と計画の承認は声ではなく画面で押す。音声通話はローカルセッションとクラウドセッション(claude.ai/code)のどちらでも使える。ただし、通話が使用量の上限にどう数えられるか、どの言語に対応するか、話の途中で割り込めるか、音声を保存するかは、公式ドキュメントにまだ書かれていない。</p>
+
+<p>二つの音声機能は名前が似ているが、することが違う。</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>項目</th><th>音声通話(Talk to Claude)</th><th>音声入力(<code>/voice</code>)</th></tr></thead>
+<tbody>
+<tr><td>使う場所</td><td>Claude Desktop の Code タブ、claude.ai/code</td><td>ターミナルの Claude Code</td></tr>
+<tr><td>すること</td><td>声で会話し、Claude が音声で答えながら作業を進める</td><td>自分の声を入力欄の文字に変える</td></tr>
+<tr><td>始め方と終わり方</td><td>Talk to Claude ボタン、End call</td><td><code>/voice</code> でオンにし、hold・tap・off から選ぶ</td></tr>
+<tr><td>状態と対象</td><td>ベータ。Pro・Max・Ultra・Team</td><td>claude.ai ログインが必要。API キー・Bedrock・Vertex・Foundry では使えない</td></tr>
+<tr><td>SSH・クラウドセッション</td><td>クラウドセッションは可。SSH はドキュメントに記載なし</td><td>どちらも不可(自分のコンピューターのマイクが必要)</td></tr>
+<tr><td>使用量</td><td>ドキュメントに記載なし</td><td>音声入力はメッセージ・トークン・使用量に数えられない</td></tr>
+<tr><td>言語</td><td>ドキュメントに記載なし</td><td>韓国語・日本語を含む20言語(既定は英語)</td></tr>
+</tbody>
+</table>
+</div>
+<p>音声入力の音声は自分のコンピューターでは処理せず、Anthropic のサーバーに送って文字に変える。日本語で音声入力するには設定の <code>language</code> を変える。</p>
+
+<h3>リモート SSH セッション — 画面はここ、作業はあちら</h3>
+<p>SSH(暗号化された接続で別のコンピューターに入る標準的な方法)でリモートサーバーにつなぐと、Claude Desktop は初回接続時にそのサーバーへ Claude Code と補助プログラムをインストールする。会話の画面は自分のコンピューターにあり、コードを読んだりコマンドを実行したりする作業はサーバーで行う。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 200" role="img" aria-label="リモート SSH セッションの構成。自分のコンピューターの Claude Desktop Code タブには画面と会話があり、自分のコンピューターの ssh プログラムで接続する。リモートコンピューターでは Claude Code が実行され、~/.claude/remote にインストールされる。両者は SSH(鍵、エージェント、ssh 設定ファイル)と SFTP(ファイル、diff、プレビュー)でつながる">
+    <text class="d-label" x="360" y="22" text-anchor="middle">画面は自分のコンピューター、実行はリモート</text>
+    <rect class="d-box" x="20" y="48" width="250" height="120" rx="10"/>
+    <text class="d-label" x="145" y="76" text-anchor="middle">自分のコンピューター</text>
+    <text class="d-sub" x="145" y="100" text-anchor="middle">Claude Desktop Code タブ</text>
+    <text class="d-sub" x="145" y="120" text-anchor="middle">画面と会話はここ</text>
+    <text class="d-sub" x="145" y="140" text-anchor="middle">自分の ssh プログラムで接続</text>
+    <rect class="d-box accent" x="450" y="48" width="250" height="120" rx="10"/>
+    <text class="d-label" x="575" y="76" text-anchor="middle">リモートコンピューター</text>
+    <text class="d-sub" x="575" y="100" text-anchor="middle">Claude Code がここで実行</text>
+    <text class="d-sub" x="575" y="120" text-anchor="middle">~/.claude/remote にインストール</text>
+    <text class="d-sub" x="575" y="140" text-anchor="middle">Linux・macOS・Windows</text>
+    <text class="d-sub" x="360" y="88" text-anchor="middle">SSH(鍵・エージェント)</text>
+    <line class="d-edge accent" x1="278" y1="98" x2="442" y2="98"/>
+    <polygon class="d-arrow accent" points="436,94 442,98 436,102"/>
+    <polygon class="d-arrow accent" points="284,94 278,98 284,102"/>
+    <text class="d-sub" x="360" y="128" text-anchor="middle">SFTP(ファイル・diff)</text>
+    <line class="d-edge" x1="278" y1="138" x2="442" y2="138"/>
+    <polygon class="d-arrow" points="436,134 442,138 436,142"/>
+    <polygon class="d-arrow" points="284,134 278,138 284,142"/>
+</svg>
+<div class="d-cap">Desktop は自分のコンピューターの ssh プログラムをそのまま使うため、普段の ~/.ssh/config・鍵・エージェントの設定が適用される。このウィキが公式の SSH ドキュメントをもとに描いた。</div>
+</div>
+
+<p><strong>接続の手順</strong></p>
+<ol>
+    <li>Code タブで環境選択メニュー(ツールチップは <strong>Runs on</strong> または <strong>Environment</strong>)を開き、<strong>Add SSH connection</strong> を選ぶ(<strong>Other machines</strong> の下にある場合もある)。</li>
+    <li><strong>SSH host</strong> に <code>~/.ssh/config</code> のホスト名(例: <code>devbox</code>)か <code>user@hostname</code> を入力する。</li>
+    <li><strong>Test connection</strong> を押す。初回接続ではホスト鍵を確認して <strong>Trust and connect</strong> を押す。</li>
+    <li>必要なら <strong>Worktree folder</strong>(例: <code>~/worktrees</code>)を決め、<strong>Add SSH connection</strong> で保存する。</li>
+    <li><strong>Select remote folder</strong> で作業するフォルダーを選び、尋ねられたら <strong>Trust workspace</strong> を押してから、やることを書く。</li>
+</ol>
+
+<p><strong>リモートサーバーに必要なもの</strong></p>
+<ul>
+    <li>自分のコンピューターのターミナルから <code>ssh</code> でログインできること。リモートの OS は Linux・macOS・Windows(x86_64・arm64)である。</li>
+    <li>SFTP が有効であること。ないと、画像・文書のプレビュー、ファイル添付、diff の表示、自分のコンピューターのプラグインが使えない。</li>
+    <li>ホームフォルダーに約 1GB の空き容量があり、そのファイルシステムが実行禁止(<code>noexec</code>)でないこと。</li>
+    <li>Claude Code が必要とするネットワークアクセスが開いていること。Git の認証情報はコピーされないので、リモートサーバーで別に設定する。</li>
+</ul>
+
+<p><strong>SSH セッションでできないこと</strong></p>
+<p>ブラウザーウィンドウのツール、自動検証、Dev servers メニューがない。<strong>Merge when ready</strong> は使えず、<strong>Continue in cloud</strong> でセッションをクラウドに移すこともできない。リモートサーバーが再起動すると作業は止まる。Windows で Microsoft Store 版の Desktop を使っているか、OpenSSH 9.4 未満の場合は内蔵の SSH クライアントが使われ、そのときは <code>ProxyJump</code>・Kerberos・証明書ファイルが使えない。</p>
+
+<p><strong>管理者向けの設定</strong></p>
+<p>組織は管理対象設定で SSH セッションを制御できる。公式ドキュメントに載っているキーは <code>sshConfigs</code>、<code>sshHostCommands</code>、<code>sshHostAllowlist</code>、<code>disableSshSavedPasswords</code>、<code>disableDesktopLocalSessions</code> で、一部は Desktop の最低バージョンが決まっている。各キーの正確な動作は公式の SSH 管理者向けドキュメントで確認する必要がある。サードパーティプロバイダー(Bedrock など)で配布した Desktop は別の案内に従う。</p>
+
+<h3>同じ日に出たもの</h3>
+<ul>
+    <li><strong>Design・Slides 正式版(サードパーティプロバイダー版 Desktop):</strong> サードパーティプロバイダーで配布した Claude Desktop で、Design と Slides が正式版になった。Enterprise Admin Console の Organization settings &gt; Desktop 3P &gt; Capabilities で Artifacts をオンにしてから Design・Slides をオンにする。前日の12月14日には Claude Design が Claude の中に入り、単独サイトが閉じた(<a href="#!tip-duet">Claude Duet ガイド</a>の日程にも出てくる)。</li>
+    <li><strong>Salesforce in Claude 正式版:</strong> Salesforce と共同で作ったプラグインで、スキル37個と Salesforce・Slack の二つのコネクターが入っている。Team・Enterprise で管理者が組織単位で一度接続し、Claude が Salesforce に書き込む前には既定で営業担当者の承認を得る。</li>
+</ul>
+
+<h3>組織で使う前の点検</h3>
+<p>以下はこのウィキが公式ドキュメントをもとにまとめた手順である。Anthropic の公式な推奨ではない。</p>
+<ol>
+    <li><strong>SSH の接続先を決める:</strong> 開発サーバーに Claude Code がインストールされて実行される仕組みなので、接続を許すサーバーの一覧(<code>sshHostAllowlist</code>)と保存パスワードを使うかどうかから決める。</li>
+    <li><strong>サーバー側の権限を点検する:</strong> Claude Code はリモートサーバー上で、接続したアカウントの権限で動く。本番サーバーより先に開発サーバーで始める。</li>
+    <li><strong>音声通話の範囲を周知する:</strong> ベータであり、使用量と音声の保存有無がドキュメントにない。会議室や人前でコードを声で扱うときの基準を先に決めておく。</li>
+</ol>
+
+<h3>事実確認ノート</h3>
+<p class="scn-sub">二つの機能の日付(2026年12月15日)、音声通話のベータ状態・対象プラン・クラウドとローカルセッションへの対応、SSH セッションの正式公開と対象プランは、Claude の変更履歴 <a href="https://claude.com/changelog/voice-conversations-in-claude-code" target="_blank" rel="noopener">Voice conversations in Claude Code</a>・<a href="https://claude.com/changelog/ssh-sessions-in-claude-desktop-are-generally-available" target="_blank" rel="noopener">SSH sessions GA</a> に基づく。Talk to Claude ボタンと End call、画面で答える権限確認は <a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Desktop ドキュメント</a>、接続手順・リモートサーバーの要件・認証・制限・管理対象設定のキーは <a href="https://code.claude.com/docs/en/desktop-ssh" target="_blank" rel="noopener">SSH ドキュメント</a>、音声入力のモード・対象・言語・使用量・音声処理は <a href="https://code.claude.com/docs/en/voice" target="_blank" rel="noopener">Voice dictation ドキュメント</a>、Design・Slides は<a href="https://claude.com/changelog/design-and-slides-desktop-3p-generally-available" target="_blank" rel="noopener">変更履歴</a>、Salesforce は<a href="https://claude.com/resources/articles/salesforce-in-claude" target="_blank" rel="noopener">発表文</a>に基づく。いずれも2026年12月17日(KST)に確認した。<strong>Design・Slides の正式公開はサードパーティプロバイダーで配布した Desktop についてのもので、一部のまとめ記事が書いた「Claude Desktop 正式版」とは範囲が異なる。</strong>音声通話の言語・割り込み・使用量・音声の保存・SSH 対応と、管理対象設定の各キーの動作は、公式ドキュメントで確認できなかった。公式変更履歴の画像はこのセッションのネットワークからダウンロードできなかったため載せておらず、図はこのウィキが描いた。</p>
