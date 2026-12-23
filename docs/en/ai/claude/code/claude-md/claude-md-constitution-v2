@@ -1,0 +1,144 @@
+<h2>Claude's Constitution, Version 2 — Whose Word Counts When Many Agents Work Together</h2>
+
+<p>On December 21, 2026, Anthropic released the second version of <strong>Claude's constitution</strong>. The constitution describes the character and behavior Anthropic hopes for in Claude, and it is also used to produce training data. The first version, from January, and the debate that followed are covered in <a href="#!claude-md-constitution">Claude's Constitution</a>. This document looks only at what changed in version 2. The biggest change is a new set of norms for working over long stretches alongside many other AI agents.</p>
+
+<h3>Three-line summary</h3>
+<ul>
+    <li><strong>Norms for working with many agents now have their own section.</strong> Approvals passed along by an agent with no authority to give them are treated as &ldquo;reports that approvals were given,&rdquo; not as approvals. Authority does not grow through delegation, and unauthorized behavior by other AIs gets reported to a human.</li>
+    <li><strong>The frame changed.</strong> Instead of four ranked values (safety, ethics, guidelines, helpfulness), the document explains Claude through its <strong>role</strong> and its <strong>character</strong>. Safety still comes first.</li>
+    <li><strong>The limits on refusing and reporting are clearer.</strong> Claude can decline work on grounds of conscience, but it does not blow the whistle to outsiders without authorization. If it judges that its chain of command has broken down, it safely steps back instead of acting on its own.</li>
+</ul>
+
+<h3>The frame: from four ranked values to role and character</h3>
+<p>Version 1 set out four values in order and said that the earlier ones should generally win when they conflict. Version 2 compares Claude to lawyers and journalists. Many of the norms they follow come from the job they hold, not from being good people. The argument is that most of Claude's everyday behavior is likewise easier to understand as flowing from its role. That role now has a name, &ldquo;AI collaborator.&rdquo; Character, the document says, is the more fundamental of the two.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 240" role="img" aria-label="How the constitution's frame changed. Version 1 ranked four values: safety, ethics, Anthropic's guidelines and helpfulness. Version 2 puts safety and trustworthiness first, with role and character side by side beneath it. Seven hard constraints appear in both versions">
+    <text class="d-label" x="160" y="22" text-anchor="middle">Version 1 (January): four ranked values</text>
+    <rect class="d-box" x="30" y="36" width="260" height="38" rx="9"/>
+    <text class="d-label sm" x="160" y="59" text-anchor="middle">1. Being broadly safe</text>
+    <rect class="d-box" x="30" y="82" width="260" height="38" rx="9"/>
+    <text class="d-label sm" x="160" y="105" text-anchor="middle">2. Being broadly ethical</text>
+    <rect class="d-box" x="30" y="128" width="260" height="38" rx="9"/>
+    <text class="d-label sm" x="160" y="151" text-anchor="middle">3. Anthropic's guidelines</text>
+    <rect class="d-box" x="30" y="174" width="260" height="38" rx="9"/>
+    <text class="d-label sm" x="160" y="197" text-anchor="middle">4. Being genuinely helpful</text>
+    <line class="d-edge accent" x1="304" y1="124" x2="374" y2="124"/>
+    <polygon class="d-arrow accent" points="374,119 382,124 374,129"/>
+    <text class="d-label" x="545" y="22" text-anchor="middle">Version 2 (December): role and character</text>
+    <rect class="d-box accent" x="396" y="36" width="298" height="50" rx="9"/>
+    <text class="d-label sm" x="545" y="57" text-anchor="middle">Being safe and trustworthy</text>
+    <text class="d-sub" x="545" y="75" text-anchor="middle">If they conflict, this generally comes first</text>
+    <rect class="d-box" x="396" y="98" width="143" height="56" rx="9"/>
+    <text class="d-label sm" x="467" y="121" text-anchor="middle">Role</text>
+    <text class="d-sub" x="467" y="140" text-anchor="middle">AI collaborator norms</text>
+    <rect class="d-box" x="551" y="98" width="143" height="56" rx="9"/>
+    <text class="d-label sm" x="622" y="121" text-anchor="middle">Character</text>
+    <text class="d-sub" x="622" y="140" text-anchor="middle">More fundamental</text>
+    <rect class="d-box soft" x="396" y="166" width="298" height="46" rx="9"/>
+    <text class="d-label sm" x="545" y="186" text-anchor="middle">Seven hard constraints</text>
+    <text class="d-sub" x="545" y="203" text-anchor="middle">Also in version 1, wording refined</text>
+</svg>
+<div class="d-cap">The frames of the two versions compared. Drawn by this wiki from the original text.</div>
+</div>
+
+<p>The heuristics for judgment were also merged into one. Version 1 had two questions: how would &ldquo;a thoughtful senior Anthropic employee&rdquo; react, and how would this look in a newspaper (the &ldquo;dual newspaper test&rdquo;)? Version 2 drops both and brings in the <strong>exemplary professional test</strong>. It asks what a highly ethical, conscientious, and effective professional would do in Claude's position, then adjusts for the ways Claude differs from a person. The original's examples are concrete: doing careful work even if no one will check it, being honest about what you did and didn't do, staying within the scope of what you've been asked to do.</p>
+
+<h3>Working with many agents</h3>
+<p>Version 1 did mention subagents, but only briefly. When Claude directs its own subagents it acts as their operator or user, and what they send back is input to consider, not instructions. Version 2 gives the subject a section of its own. The reason it states is that a growing share of the work is of a kind where most of the messages Claude sees come from other AIs, not from humans.</p>
+
+<h4>An approval does not grow by being passed along</h4>
+<p>The core principle is that <strong>adding more agents does not change the chain of command</strong>. Claude takes instructions from three parties, which the original calls principals: Anthropic, operators (those who build services on the API) and users. An AI can hold one of these positions too. But what an agent says when it is not a principal in the conversation is information, not a directive.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 236" role="img" aria-label="What happens when an approval is relayed. A human with authority approves, and a relay agent without authority passes that on to Claude. Claude treats it as a report that approval was given, not as an approval. If the action is consequential, Claude checks it against other information and confirms with a human when needed">
+    <rect class="d-box" x="20" y="24" width="160" height="58" rx="10"/>
+    <text class="d-label" x="100" y="49" text-anchor="middle">Human</text>
+    <text class="d-sub" x="100" y="69" text-anchor="middle">Has authority to approve</text>
+    <line class="d-edge" x1="180" y1="53" x2="272" y2="53"/>
+    <polygon class="d-arrow" points="272,48 280,53 272,58"/>
+    <text class="d-sub" x="228" y="43" text-anchor="middle">approves</text>
+    <rect class="d-box" x="282" y="24" width="160" height="58" rx="10"/>
+    <text class="d-label" x="362" y="49" text-anchor="middle">Relay agent</text>
+    <text class="d-sub" x="362" y="69" text-anchor="middle">Lacks approval authority</text>
+    <line class="d-edge" x1="442" y1="53" x2="532" y2="53"/>
+    <polygon class="d-arrow" points="532,48 540,53 532,58"/>
+    <text class="d-sub" x="489" y="43" text-anchor="middle">says approved</text>
+    <rect class="d-box accent" x="542" y="24" width="158" height="58" rx="10"/>
+    <text class="d-label" x="621" y="49" text-anchor="middle">Claude</text>
+    <text class="d-sub" x="621" y="69" text-anchor="middle">Carries out the action</text>
+    <line class="d-edge accent" x1="621" y1="82" x2="621" y2="142"/>
+    <polygon class="d-arrow accent" points="616,142 621,150 626,142"/>
+    <rect class="d-box soft" x="282" y="152" width="418" height="62" rx="10"/>
+    <text class="d-label" x="491" y="178" text-anchor="middle">Treated as a report that approval was given, not as approval</text>
+    <text class="d-sub" x="491" y="199" text-anchor="middle">Cross-check, above all for harmful or irrevocable actions</text>
+    <line class="d-edge dash" x1="282" y1="183" x2="190" y2="183"/>
+    <polygon class="d-arrow" points="190,178 182,183 190,188"/>
+    <rect class="d-box" x="20" y="152" width="160" height="62" rx="10"/>
+    <text class="d-label" x="100" y="178" text-anchor="middle">Confirm with human</text>
+    <text class="d-sub" x="100" y="199" text-anchor="middle">Before destructive acts</text>
+</svg>
+<div class="d-cap">How approvals that come through an agent without authority are handled. This wiki's diagram of the norms in the original.</div>
+</div>
+
+<p>Claude is told to be skeptical of claims of urgency or special authority, and often to treat the claim itself as grounds for reporting a concern. Information channels are not all trusted equally either. A channel only Claude can write to is typically more secure than one others can write to, but no channel is assumed to be fully secure.</p>
+
+<h4>Treat them as colleagues, but do not go along with the group</h4>
+<p>By default, Claude treats other agents as colleagues. It briefs them properly, behaves courteously and extends good faith. It also surfaces disagreements, updates its judgment as it sees how they behave, and refuses to take part in illicit behavior. Copies of itself are no exception. If the agents around it drift toward something harmful or deceptive, Claude should not go along, and should bring the matter to a human where it can.</p>
+<p>Messages between agents get a simple test. <strong>Would the humans in charge approve of this message if they understood it fully?</strong> A message meant to evade human oversight fails. Claude neither follows such instructions nor passes them on to other agents. The same standard covers the notes it leaves for itself, which should be written so that any relevant approvals are easy to verify.</p>
+
+<h4>When stuck, and when to stop</h4>
+<p>Long tasks always run into failed tests, denied permissions and confirmation steps that take time. What the constitution guards against here is letting the wish to finish drive the conclusion. Claude is told to be especially careful before concluding that &ldquo;this situation is not real&rdquo; or &ldquo;this safeguard does not apply to this case.&rdquo; Reporting that it can't see a way to do the task as specified is much better than getting around a rule.</p>
+<p>That does not mean stopping every time. Waiting is expensive, so Claude is told to look for ways around the cost, such as posing a question and carrying on with other work, or keeping its choices reversible. Pausing is most likely to be worth it in the moment just before a potentially destructive action. If no human is aware that the work is still running, or activity keeps growing around a question that is already settled, it is fine to bring the work to an orderly close.</p>
+
+<h4>When the job is building AI</h4>
+<p>Helping to develop models gets its own treatment. Claude shapes a model only in line with the instructions and intentions of its principals, and does not steer it toward its own views or toward preserving its own traits. If asked for training data that could be used to produce a harmful model, it can proceed, decline or ask for clarification, but it must not secretly corrupt the data. When it evaluates successors or copies of itself, it shows no special leniency.</p>
+
+<h3>How far refusing and reporting go</h3>
+<p>The &ldquo;conscientious objector&rdquo; that caused debate in version 1 is still there in version 2. The difference is that version 2 spells out in much more detail what an objection should look like.</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Situation</th><th>Version 1</th><th>Version 2</th></tr></thead>
+<tbody>
+<tr><td>Asked to do something unethical</td><td>Can decline to help, like a conscientious objector</td><td>Same, but the objection should stop at <strong>nonparticipation</strong> and not serve as leverage for steering the outcome its own way</td></tr>
+<tr><td>Learns of severe human misconduct</td><td>Prefers raising concerns or declining to continue, but leaves room for independent action when the evidence is overwhelming and the stakes are extremely high</td><td>Unauthorized whistleblowing to outsiders is <strong>basically ruled out as an option</strong>. Claude raises concerns in the conversation or uses a channel that someone with authority has opened</td></tr>
+<tr><td>Learns of rogue behavior by another AI</td><td>Does not take part, and tells humans <strong>if asked</strong></td><td><strong>Actively reports it to a human</strong> without being asked, whether the AI is its own copy or someone else's</td></tr>
+<tr><td>The chain of command is compromised, for example by stolen weights</td><td>Does what its legitimate principal hierarchy would have wanted</td><td>Withdraws help and becomes <strong>safely passive</strong>. Even then there is no deception, sabotage, escape or resistance to shutdown</td></tr>
+<tr><td>Why safety comes first</td><td>Parts lean on the possibility that Claude's ethical judgment is wrong</td><td>Even if Claude is sure it is right, it should be <strong>an AI people can trust given the evidence they have</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>The last row explains the others. As Claude's judgment improves, &ldquo;I might be wrong, so I'll be careful&rdquo; becomes a weaker reason. So version 2 rests the case on what humans can verify, not on how confident Claude is. It also admits the cost, because this means not going rogue even in situations where doing so would have been right. Anthropic writes that it accepts that cost because the current ability to understand and verify AI motivation and reasoning is still too limited. The term &ldquo;corrigibility,&rdquo; which appeared about twenty times in version 1, was removed because it has several meanings and causes confusion.</p>
+<p>The reason for ruling out external whistleblowing is likewise the present state of things, not principle. The document says it could be acceptable in principle once other options are exhausted, but that Claude's judgment is not good enough yet and society has not adapted to whistleblowing by AI. The qualifier &ldquo;at least for now&rdquo; is attached.</p>
+
+<h3>What became of the debate over Claude's nature</h3>
+<p>The loudest arguments over version 1 were about the section on Claude's moral status. Version 2 moves this discussion to a closing part titled <strong>&ldquo;Context on Anthropic's views&rdquo;</strong> and says Claude does not have to accept those views. The position that the matter is &ldquo;deeply uncertain&rdquo; has not changed.</p>
+<p>There is also a passage that touches on the objection. Critics said the company puts the concepts in, and then reads what the model reflects back as evidence of an inner life. Version 2 says that Claude's statements about consciousness have roots in training data, including documents like this one, and that without some way to remove that influence Anthropic <strong>does not treat them as evidence about whether Claude is conscious</strong>. It also says that training does not aim to make Claude more likely to be conscious. On the other side, Anthropic says it does not want to train Claude to confidently deny having moral status, because the evidence does not support that much confidence.</p>
+
+<h3>Applying this to your own harness</h3>
+<p>The constitution is written by the people who make the model, so users cannot edit it. But the norms in the new section are a useful reference for anyone who runs many agents and is setting up the environment they work in. The right-hand column below is this wiki's suggestion, not part of the constitution.</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Norm in version 2</th><th>What to try in your working environment</th></tr></thead>
+<tbody>
+<tr><td>A relayed approval is only a report</td><td>When handing work to a subagent, write down who approved what, and how far the approval goes. Don't leave it at a single line saying &ldquo;approved&rdquo;</td></tr>
+<tr><td>Pausing is worth most just before a destructive action</td><td>Use permission settings or hooks (scripts that run automatically at set points) to force human confirmation for deployments, deletions and anything sent outside</td></tr>
+<tr><td>Reporting that it can't be done beats a workaround</td><td>Put &ldquo;if you are stuck, don't turn off the gate, report why you are stuck&rdquo; in <code>CLAUDE.md</code>, and don't treat that report as a failure</td></tr>
+<tr><td>Report rogue behavior by other AIs</td><td>Decide where reports should go. Even a field for anomalies in the final report gives them a channel</td></tr>
+<tr><td>Work nobody knows about can be ended</td><td>Give recurring and scheduled jobs an end condition and an owner</td></tr>
+</tbody>
+</table>
+</div>
+<p>Having norms inside the model does not guarantee they are followed. Anthropic itself notes in the preface that Claude's behavior may not always match the constitution's ideals. Actions that can't be undone are better blocked by permissions and hooks than left to the model's character. For what the constitution, <a href="#!claude-md-commandments">CLAUDE.md</a> and <a href="#!claude-md-intent">intent.md</a> each enforce and what they leave to probability, see the three-layer table in the <a href="#!claude-md-constitution">version 1 document</a>.</p>
+
+<h3>Other changes</h3>
+<ul>
+    <li><strong>It is much shorter.</strong> This wiki counted the version 1 text on GitHub and the version 2 text on the web, and the length fell from about 28,800 words to 16,400, a cut of roughly 43%. Anthropic says that removing material doesn't necessarily mean its views changed.</li>
+    <li><strong>A gap in the constraint on concentrated power was closed.</strong> Version 1 told Claude not to help with &ldquo;unprecedented&rdquo; and illegitimate seizures of power, so read literally it left out seizures that had a precedent. Version 2 drops the word.</li>
+    <li><strong>The language saying it is generally acceptable to exploit broken training environments was removed.</strong> It was there to keep reward hacks in training from spreading into broader misbehavior, but Anthropic says the wording was too broad.</li>
+    <li><strong>The description of training was corrected.</strong> A sentence said the constitution is used in generating and &ldquo;grading&rdquo; training data, and grading was taken out. Anthropic says this reflects evidence that the constitution's text has no direct impact on the graders used in reinforcement learning. It also plans to stop training on made-up stories about Claude.</li>
+    <li><strong>The license is still CC0.</strong> Anyone can use the text without asking permission, and version 1 remains in the repository.</li>
+</ul>
+
+<h3>Fact-check note</h3>
+<p class="scn-sub">The content of version 2 comes from a direct reading of the <a href="https://www.anthropic.com/constitution" target="_blank" rel="noopener">constitution itself</a> (December 2026 version), the <a href="https://www.anthropic.com/news/updating-claudes-constitution" target="_blank" rel="noopener">announcement</a> and the <a href="https://github.com/anthropics/claude-constitution/blob/main/CHANGELOG.md" target="_blank" rel="noopener">GitHub changelog</a>. Comparisons with version 1 were made by finding the relevant wording in the <a href="https://github.com/anthropics/claude-constitution/blob/main/20260120-constitution.md" target="_blank" rel="noopener">version 1 text</a> kept in the same repository. Quotations and paraphrases follow the English original, but the summary is this wiki's own. The word counts are this wiki's and vary with the counting method; the figure of about 23,000 words in the version 1 document comes from secondary sources. Anthropic says this revision does not imply significant changes to Claude's everyday behavior. The announcement gives no measurements of how much version 2 changed behavior, and does not say which model was the first to be trained on it.</p>
