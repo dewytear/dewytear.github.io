@@ -54,7 +54,7 @@
 <tr><td><code>list_sections</code></td><td>섹션과 그 안의 문서를 읽는 순서대로 나열합니다</td></tr>
 </tbody>
 </table>
-<p>서버는 스킬도 두 개 내줍니다. <code>cite-wiki</code>는 찾고, 읽고, 페이지 주소와 사실검증 노트의 한정 표기를 지켜 인용하는 절차이고, <code>traverse-graph</code>는 세 가지 연결(<code>related</code>·<code>relations</code>·<code>citedBy</code>)을 구분해 따라가는 법입니다. 서버가 스킬을 싣는 방식은 <a href="#!skl-mcp-skills">MCP 서버가 주는 스킬</a>이 설명합니다. 규약은 MCP 2026-07-28판이고 그 이전의 초기화 방식도 받습니다. 스킬 확장은 아직 베타라 클라이언트에 따라 도구만 보일 수 있습니다.</p>
+<p>서버는 스킬도 두 개 내줍니다. <code>cite-wiki</code>는 찾고, 읽고, 페이지 주소와 사실검증 노트의 한정 표기를 지켜 인용하는 절차이고, <code>traverse-graph</code>는 세 가지 연결(<code>related</code>·<code>relations</code>·<code>citedBy</code>)을 구분해 따라가는 법입니다. 서버가 스킬을 싣는 방식은 <a href="#!skl-mcp-skills">MCP 서버가 주는 스킬</a>이 설명합니다. 규약은 MCP 2026-07-28 버전이고 그 이전의 초기화 방식도 받습니다. 스킬 확장은 아직 베타라 클라이언트에 따라 도구만 보일 수 있습니다.</p>
 
 <h3>절대 어긋나지 않게 — 드리프트 게이트</h3>
 <p>기계판독 파일이 실제 지식과 어긋나면 없느니만 못합니다. 그래서 이 파일들은 손으로 쓰지 않고 <strong>지식 인덱스에서 자동 생성</strong>되며(robots.txt·피드까지 전부 생성물), CI의 <code>--check</code> 게이트가 "문서를 추가·수정하고 재생성하지 않으면 머지 불가"를 강제합니다. 피드의 시각조차 빌드 시각이 아니라 git 이력(<code>doc-dates.json</code>)에서 오므로 재생성해도 결과가 흔들리지 않습니다. 결과: <strong>문서가 늘어나는 순간 llms.txt·llms-full.txt·피드·그래프 JSON·sitemap·정적 스냅샷이 항상 함께 최신</strong>이 됩니다. 스냅샷 게이트는 한 걸음 더 나아가 <strong>더 이상 생성되지 않는 옛 스냅샷(stale)</strong>까지 잡습니다 — 문서 이름이 바뀌면 옛 페이지가 유령처럼 남아 검색엔진에 계속 노출되기 때문입니다. 이 문서를 쓴 시점(2026년 7월)의 검증에서는 97개 노드의 URL이 전부 실제 파일과 일치하고, 끊어진 참조(dangling)가 0임을 기계적으로 확인했습니다.</p>

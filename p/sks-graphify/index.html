@@ -47,7 +47,7 @@
  },
  "isAccessibleForFree": true,
  "datePublished": "2026-11-24T08:11:38+09:00",
- "dateModified": "2026-11-24T08:11:38+09:00"
+ "dateModified": "2026-12-24T19:40:50+09:00"
 }
 </script>
 <style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
@@ -309,7 +309,7 @@ graphify install --platform codex    # Codex ($graphify 로 호출)</code></pre>
         <tr><td>비용. 코드 그래프는 무료·오프라인이고, 재실행은 해시로 건너뛴다</td><td>의미 패스는 문서·이미지를 설정한 모델로 보낸다. Kimi를 고르면 Moonshot 서버로 간다. 로그 파일 <code>~/.cache/graphify-queries.log</code>가 질문을 남긴다(끄기 가능)</td></tr>
     </tbody>
 </table>
-<p>보안 쪽에서는 2026년 11월 21일 0.9.115가 Windows에서 저장소 안 경로(<code>.sh</code>의 <code>source \\host\share\x</code> 같은 UNC 경로)가 스캔 루트 밖을 건드려 SMB 인증을 유발하던 문제를 고쳤다(GHSA-g6c9-j4vm-mwq4). 낯선 저장소를 그래프로 만드는 도구라 이런 종류의 입력 처리 문제가 생길 수 있다는 뜻이고, 최신판 유지가 답이다. 스킬 파일 자체도 스캔 경로를 셸에 치환하지 않고 따옴표 heredoc으로 넘겨 경로에 섞인 셸 코드가 실행되지 않게 짜여 있다. 공유 HTTP MCP 서버를 띄울 때는 <code>--api-key</code>를 두고, <code>graphify-out/cache/</code>·<code>manifest.json</code>·<code>cost.json</code>은 gitignore에 넣는다.</p>
+<p>보안 쪽에서는 2026년 11월 21일 0.9.115가 Windows에서 저장소 안 경로(<code>.sh</code>의 <code>source \\host\share\x</code> 같은 UNC 경로)가 스캔 루트 밖을 건드려 SMB 인증을 유발하던 문제를 고쳤다(GHSA-g6c9-j4vm-mwq4). 낯선 저장소를 그래프로 만드는 도구라 이런 종류의 입력 처리 문제가 생길 수 있다는 뜻이고, 최신 버전 유지가 답이다. 스킬 파일 자체도 스캔 경로를 셸에 치환하지 않고 따옴표 heredoc으로 넘겨 경로에 섞인 셸 코드가 실행되지 않게 짜여 있다. 공유 HTTP MCP 서버를 띄울 때는 <code>--api-key</code>를 두고, <code>graphify-out/cache/</code>·<code>manifest.json</code>·<code>cost.json</code>은 gitignore에 넣는다.</p>
 
 <h3>7. 이 위키의 그래프와 나란히 놓으면</h3>
 <p>이 위키는 문서 79편을 개념 공유·인용 역링크·선언된 타입 관계의 세 층으로 잇는 자체 지식 그래프를 갖고 있다(<a href="/p/kgs-edges/">연결의 세 층</a>). 재료가 다르다. 이 위키는 사람이 큐레이션한 개념과 본문 링크에서 간선을 만들고, graphify는 구문 트리에서 호출·import·상속을 기계로 뽑는다. 그런데 운영 원칙은 닮았다. 이 위키의 "본문에 실재하는 관계만"은 graphify의 "간선을 지어내지 말고 모르면 AMBIGUOUS"와 같은 자리에 있고, 둘 다 임베딩 없이 구조 자체로 이웃을 찾는다. 다른 점은 쓰임이다. 이 위키의 그래프는 사람과 AI가 문서를 돌아다니는 지도이고, graphify의 그래프는 에이전트가 코드를 읽기 전에 들르는 색인이다. 이 저장소의 <code>app.js</code>·<code>tools/*.py</code>에 graphify를 돌려 보면 문서 그래프 옆에 코드 그래프가 하나 더 생기는 셈인데, 지금은 문서 쪽 그래프만 있으니 다음 실험으로 남겨 둔다.</p>
@@ -317,7 +317,7 @@ graphify install --platform codex    # Codex ($graphify 로 호출)</code></pre>
 <h3>사실검증 노트</h3>
 <p class="scn-sub">파이프라인·세 패스·언어 수(33+7)·신뢰도 규칙표·간선 꼬리표·<code>also_seen</code>·출력 파일·명령과 플래그·종료 코드·<code>.graphifyrc</code>·훅 동작(PreToolUse, strict, 30분)·git 훅·MCP 도구 10개·내보내기 형식·개인정보 항목·정직 규칙은 <a href="https://github.com/Graphify-Labs/graphify" target="_blank" rel="noopener">공식 저장소</a>를 2026년 11월 24일에 받아 README·<code>docs/how-it-works.md</code>·ARCHITECTURE.md·<code>graphify/skill.md</code>·<code>graphify/install.py</code>·CHANGELOG를 직접 읽어 옮겼다(기준 커밋 2026-11-23, 0.9.118). 벤치마크 표(LOCOMO·LongMemEval-S·ERPNext·비용)와 심판 검증 수치는 BENCHMARKS.md(2026-07-05 갱신) 기준이며 모두 Graphify Labs 자체 측정이다. 첫 공개일(2026-04-04, 0.1.1)과 릴리스 수(284)는 PyPI API에서 확인했다. 스타 수는 GitHub API가 이 환경에서 응답하지 않았고 집계 사이트가 76,348·114,794·129,000·152,271로 갈려 본문에 확정 수치를 적지 않았다. 토큰 71.5배는 공식 how-it-works 문서, 독립 측정(7.3배·7~8%·44 대 45·15 대 23)과 비판(글자 수 어림, 작은 코퍼스 역효과, 에이전트가 그래프를 건너뜀, 그래프 노후화 이슈 번호)은 <a href="https://gist.github.com/YourAKShaw/46c01330c7edfd1e82a4b0339b6846de" target="_blank" rel="noopener">Zero-to-Hero 가이드</a>(2026-10-20)의 인용과 검색 발췌 기준이고, KubeBlogs·Medium·Exchangepedia 원문은 이 글을 쓴 환경의 네트워크 정책 때문에 직접 열지 못했다. 라이선스는 LICENSE(Apache-2.0)와 LICENSE-MIT가 함께 있어 이중으로 적었다. 회사 정보(Graphify Labs, YC S26, ROSS Index Q3 2026 2위 배지)는 README의 배지 기준이다. 작성자는 공인이 아니라 핸들·이름을 적지 않았고 NOTICE의 저작권 표기만 저장소에서 확인할 수 있다. 히어로 이미지는 저장소의 <code>docs/graph-hero.png</code>를 Apache-2.0 조건 아래 1400px로 줄여 실었다.</p>
 </article>
-<p class="pr-meta"><span class="pr-k">분류</span> AI · Claude · 스킬 카탈로그 &middot; <span class="pr-k">생성일자</span> 2026-11-24 &middot; <span class="pr-k">수정일자</span> 2026-11-24</p>
+<p class="pr-meta"><span class="pr-k">분류</span> AI · Claude · 스킬 카탈로그 &middot; <span class="pr-k">생성일자</span> 2026-11-24 &middot; <span class="pr-k">수정일자</span> 2026-12-24</p>
 
 <nav class="pr-rel"><h2>연관 문서</h2>
 <ul><li><a href="/p/hns-evidence/">하네스가 점수를 바꾼다는 증거 — Microsoft 백서와 RHO·HarnessPro 연구를 겹쳐 읽기</a></li><li><a href="/p/tip-intermediate/">중급 — 세션을 시스템으로 만드는 11가지</a></li><li><a href="/p/kgs-edges/">문서는 어떻게 이어지는가</a></li><li><a href="/p/welcome/">시작하기</a></li></ul>
