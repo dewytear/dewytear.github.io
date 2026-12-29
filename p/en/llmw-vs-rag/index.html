@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Wiki or RAG, and When — Choosing by What the Comparison Studies Found</title>
+<meta name="description" content="Weighs an LLM wiki, organized in advance, against RAG, searched at question time, using four 2026 comparison studies and two on agent memory: why quality and cost split, which facts vanish while organizing, and how to choose by the shape of the question.">
+<meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dewytear.github.io/p/en/llmw-vs-rag/">
+    <link rel="alternate" hreflang="ko" href="https://dewytear.github.io/p/llmw-vs-rag/">
+    <link rel="alternate" hreflang="en" href="https://dewytear.github.io/p/en/llmw-vs-rag/">
+    <link rel="alternate" hreflang="ja" href="https://dewytear.github.io/p/ja/llmw-vs-rag/">
+    <link rel="alternate" hreflang="x-default" href="https://dewytear.github.io/p/llmw-vs-rag/">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LLM Wiki or RAG, and When — Choosing by What the Comparison Studies Found">
+<meta property="og:description" content="Weighs an LLM wiki, organized in advance, against RAG, searched at question time, using four 2026 comparison studies and two on agent memory: why quality and cost split, which facts vanish while organizing, and how to choose by the shape of the question.">
+<meta property="og:url" content="https://dewytear.github.io/p/en/llmw-vs-rag/">
+<meta property="og:image" content="https://dewytear.github.io/og-image.png">
+<meta property="og:site_name" content="Aaron&#x27;s Claude Wiki">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLM Wiki or RAG, and When — Choosing by What the Comparison Studies Found">
+<meta name="twitter:description" content="Weighs an LLM wiki, organized in advance, against RAG, searched at question time, using four 2026 comparison studies and two on agent memory: why quality and cost split, which facts vanish while organizing, and how to choose by the shape of the question.">
+<meta name="twitter:image" content="https://dewytear.github.io/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "LLM Wiki or RAG, and When — Choosing by What the Comparison Studies Found",
+ "description": "Weighs an LLM wiki, organized in advance, against RAG, searched at question time, using four 2026 comparison studies and two on agent memory: why quality and cost split, which facts vanish while organizing, and how to choose by the shape of the question.",
+ "inLanguage": "en",
+ "url": "https://dewytear.github.io/p/en/llmw-vs-rag/",
+ "mainEntityOfPage": "https://dewytear.github.io/#!llmw-vs-rag",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "author": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "publisher": {
+  "@type": "Person",
+  "name": "dewytear"
+ },
+ "isAccessibleForFree": true,
+ "datePublished": "2026-12-30T07:42:36+09:00",
+ "dateModified": "2026-12-30T07:42:36+09:00"
+}
+</script>
+<style>body{max-width:760px;margin:0 auto;padding:24px 18px 64px;font-family:Pretendard,system-ui,sans-serif;line-height:1.7}.pr-live{font-size:13px;margin:0 0 18px}.pr-meta{font-size:12.5px;color:#666;margin:0 0 24px}.pr-k{color:#999;margin-right:4px}.pr-rel{margin-top:40px;font-size:14px}.pr-hub h3{margin:28px 0 6px;font-size:15px}.pr-hub ul{margin:0;padding-left:20px;font-size:14px}</style>
+</head>
+<body class="day prerender">
+<p class="pr-live"><a href="/#!llmw-vs-rag">This is a static snapshot — open it in the wiki &#8599;</a>
+  &middot; <a href="/p/llmw-vs-rag/" hreflang="ko">한국어</a>
+  &middot; <a href="/p/ja/llmw-vs-rag/" hreflang="ja">日本語</a>
+</p>
+<article>
+<h2>LLM Wiki or RAG, and When — Choosing by What the Comparison Studies Found</h2>
+
+<h3>Three-line summary</h3>
+<ul>
+    <li><strong>Neither side simply wins.</strong> On questions that connect several sources, two studies put the wiki ahead and one found no difference. When the answer sits in one place, RAG was level or slightly better.</li>
+    <li><strong>Who wins on cost depends on how the material is read.</strong> For what looks like the same comparison, one study had the wiki spending 21 times more tokens (the units of text an AI reads and writes) and another had it spending half.</li>
+    <li><strong>The shared lesson is not to throw away the originals.</strong> Facts drop out while the material is being organized, and no amount of good searching brings a dropped fact back. Two studies on how agents remember conversations point the same way.</li>
+</ul>
+
+<h3>An open-book exam and a set of summary notes</h3>
+<p>Exam study makes the two easy to picture. <strong>RAG</strong> (retrieval-augmented generation) is an open-book exam. When a question arrives, the AI finds a few pages that look relevant in the pile of books, reads them and answers. An <strong>LLM wiki</strong> is a set of summary notes. The AI reads the material in advance, organizes it by topic and links it up, then opens those notes when a question comes. Where the idea starts is covered in <a href="/p/en/llmw-overview/">LLM Wiki — the System and Capture</a>, and a team's use of it in <a href="/p/en/news-20260710-llm-wiki-knowledge-context/">LLM Wiki and Knowledge Context</a>.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 232" role="img" aria-label="RAG finds chunks in the originals after a question arrives and answers from them. An LLM wiki has the AI organize the originals into topic pages before any question, then reads the pages it needs to answer">
+    <text class="d-label" x="12" y="26" text-anchor="start">RAG · open-book exam</text>
+    <rect class="d-box" x="12" y="38" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="124" y="64" text-anchor="middle">A question arrives</text>
+    <text class="d-sub" x="124" y="85" text-anchor="middle">originals are stored in chunks</text>
+    <line class="d-edge" x1="236" y1="69" x2="242" y2="69"/>
+    <polygon class="d-arrow" points="241,65 248,69 241,73"/>
+    <rect class="d-box accent" x="248" y="38" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="360" y="64" text-anchor="middle">Find related chunks</text>
+    <text class="d-sub" x="360" y="85" text-anchor="middle">busy when: a question comes</text>
+    <line class="d-edge" x1="472" y1="69" x2="478" y2="69"/>
+    <polygon class="d-arrow" points="477,65 484,69 477,73"/>
+    <rect class="d-box" x="484" y="38" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="596" y="64" text-anchor="middle">Answer from a few chunks</text>
+    <text class="d-sub" x="596" y="85" text-anchor="middle">missed chunks leave gaps</text>
+    <text class="d-label" x="12" y="146" text-anchor="start">LLM wiki · summary notes</text>
+    <rect class="d-box accent" x="12" y="158" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="124" y="184" text-anchor="middle">AI organizes in advance</text>
+    <text class="d-sub" x="124" y="205" text-anchor="middle">busy when: material comes in</text>
+    <line class="d-edge" x1="236" y1="189" x2="242" y2="189"/>
+    <polygon class="d-arrow" points="241,185 248,189 241,193"/>
+    <rect class="d-box" x="248" y="158" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="360" y="184" text-anchor="middle">A question arrives</text>
+    <text class="d-sub" x="360" y="205" text-anchor="middle">topic pages are linked up</text>
+    <line class="d-edge" x1="472" y1="189" x2="478" y2="189"/>
+    <polygon class="d-arrow" points="477,185 484,189 477,193"/>
+    <rect class="d-box" x="484" y="158" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="596" y="184" text-anchor="middle">Read the pages needed</text>
+    <text class="d-sub" x="596" y="205" text-anchor="middle">facts dropped earlier are gone</text>
+</svg>
+<div class="d-cap">The colored box is the step that takes the most work. RAG works each time a question comes; the wiki works when material goes in.</div>
+</div>
+<p>The wiki looks attractive for two reasons. It can connect what is scattered across documents ahead of time, and once organized it ought to be cheap to query. Studies published in 2026 put both expectations to the test.</p>
+
+<h3>What four studies answered</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Study</th><th>What it tested with</th><th>Answer quality</th><th>Tokens per question</th></tr></thead>
+    <tbody>
+        <tr><td><a href="https://arxiv.org/abs/2605.18490" target="_blank" rel="noopener">24 research papers</a><br>AI for Altruism, a nonprofit</td><td>24 papers, 13 questions. Claude Opus 4.7 answered, and two other AIs graded without knowing which system wrote what. The analysis was registered in advance</td><td>The wiki was far ahead at connecting papers. On single-fact questions RAG was level or slightly better</td><td>Wiki used <strong>21 times more</strong></td></tr>
+        <tr><td><a href="https://arxiv.org/abs/2612.35420" target="_blank" rel="noopener">Company documents</a><br>Amazon</td><td>150 to 600 documents modeled on company files. 100 questions answerable from one document and 62 needing several</td><td>No clear wiki advantage. Even on questions needing several documents, no statistically confirmed difference</td><td>Wiki used <strong>about half</strong></td></tr>
+        <tr><td><a href="https://arxiv.org/abs/2612.02851" target="_blank" rel="noopener">University course</a><br>University of Virginia</td><td>81 machine learning course files, 100 questions. Claude Opus 5 answered</td><td>Questions linking topics favored the wiki (9.96 vs. 9.49). Single-topic questions leaned to RAG (9.93 vs. 9.73), within the margin of error</td><td>Nearly equal (wiki 7% more)</td></tr>
+        <tr><td><a href="https://arxiv.org/abs/2605.07068" target="_blank" rel="noopener">Reading the whole wiki</a><br>Zinnia</td><td>17 fields, 6,800 questions. The entire wiki was loaded into a small model (Llama 3.1 8B)</td><td>A wiki compiled in a single pass fell far behind RAG (2.14–2.32 vs. 3.64 out of 5)</td><td>Hard to compare directly, since the whole wiki is read once and stored</td></tr>
+    </tbody>
+</table>
+</div>
+<p>The course study shows the reason well. On questions linking topics, every fact needed for the answer was in front of the AI 87% of the time with the wiki and 53% with RAG. RAG looks for chunks similar to the question as a whole, so when a question spans two topics it tends to gather chunks from whichever one gets more words. The wiki lets the AI look at an index and open a page for each topic. When everything was loaded at once, the difference between the two disappeared. The wiki's strength, in other words, was not better content but <strong>helping the AI pick the right places to read</strong>.</p>
+
+<h3>Why cost came out in opposite directions</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 192" role="img" aria-label="Tokens per question in three studies. Research papers: RAG 6,007 against wiki 127,027, 21 times more for the wiki. Company documents: browsing originals 139,474 against wiki 65,945, half for the wiki. Course files: RAG 18,847 against wiki 20,186, about the same">
+    <rect class="d-box soft" x="8" y="8" width="228" height="176" rx="10"/>
+    <text class="d-label sm" x="122" y="32" text-anchor="middle">24 research papers</text>
+    <text class="d-sub" x="122" y="50" text-anchor="middle">one search vs. wiki browsing</text>
+    <text class="d-sub" x="20" y="74" text-anchor="start">RAG 6,007</text>
+    <rect class="d-box" x="20" y="80" width="10" height="13" rx="3"/>
+    <text class="d-sub" x="20" y="116" text-anchor="start">Wiki 127,027</text>
+    <rect class="d-box accent" x="20" y="122" width="204" height="13" rx="3"/>
+    <text class="d-label sm" x="122" y="170" text-anchor="middle">wiki 21x</text>
+    <rect class="d-box soft" x="246" y="8" width="228" height="176" rx="10"/>
+    <text class="d-label sm" x="360" y="32" text-anchor="middle">239 company documents</text>
+    <text class="d-sub" x="360" y="50" text-anchor="middle">browsing originals vs. wiki</text>
+    <text class="d-sub" x="258" y="74" text-anchor="start">Originals 139,474</text>
+    <rect class="d-box" x="258" y="80" width="204" height="13" rx="3"/>
+    <text class="d-sub" x="258" y="116" text-anchor="start">Wiki 65,945</text>
+    <rect class="d-box accent" x="258" y="122" width="96" height="13" rx="3"/>
+    <text class="d-label sm" x="360" y="170" text-anchor="middle">wiki about half</text>
+    <rect class="d-box soft" x="484" y="8" width="228" height="176" rx="10"/>
+    <text class="d-label sm" x="598" y="32" text-anchor="middle">81 course files</text>
+    <text class="d-sub" x="598" y="50" text-anchor="middle">one search vs. capped reading</text>
+    <text class="d-sub" x="496" y="74" text-anchor="start">RAG 18,847</text>
+    <rect class="d-box" x="496" y="80" width="190" height="13" rx="3"/>
+    <text class="d-sub" x="496" y="116" text-anchor="start">Wiki 20,186</text>
+    <rect class="d-box accent" x="496" y="122" width="204" height="13" rx="3"/>
+    <text class="d-label sm" x="598" y="170" text-anchor="middle">about the same</text>
+</svg>
+<div class="d-cap">Average tokens spent on one question. Compare bar lengths only within a box. The company figure is for the 62 questions needing several documents.</div>
+</div>
+<p>The wikis in the three studies are alike. What differs is the opponent and the reading rules.</p>
+<ul>
+    <li><strong>In the research-paper study</strong>, RAG searched once and read just five chunks. On the wiki side an agent could turn pages up to 30 times. Next to a single light search, the wiki looks expensive.</li>
+    <li><strong>In the company-document study</strong>, an agent dug through files on both sides. When both dig the same way, the organized side finishes sooner: 6.1 wiki pages on average instead of 10.5 documents.</li>
+    <li><strong>In the course study</strong>, both sides had the same cap on how much they could read. Cost evened out and only the quality difference remained.</li>
+</ul>
+<p>So "wikis are expensive" and "wikis are cheap" are both wrong. What decides cost is the rule for <strong>how many pages the AI may turn and how much it may read</strong>.</p>
+
+<h3>RAG catches up when it splits the question</h3>
+<p>The research-paper study has a sequel. The author had RAG break each question into two to five smaller ones and search for each. This was an exploratory test added later, not part of the registered experiment.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th></th><th>RAG, one search</th><th>RAG, question split</th><th>LLM wiki</th></tr></thead>
+    <tbody>
+        <tr><td>Score for connecting papers (out of 10)</td><td>3.25</td><td>9.50</td><td><strong>9.88</strong></td></tr>
+        <tr><td>Tokens for 13 questions</td><td><strong>78,000</strong></td><td>491,000</td><td>1,651,000</td></tr>
+        <tr><td>Share of citations that really support the claim (automatic grading)</td><td><strong>53.8%</strong></td><td>32.4%</td><td>41.5%</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Splitting the question alone closed about 94% of the score gap with the wiki, at under a third of its tokens. In exchange, citation accuracy was the lowest of the three. Weaving sources together and citing them correctly are different skills. Treat the citation shares as rough, because the automatic grader agreed with people only 65–69% of the time. In a sample checked by people, RAG scored 78% and the wiki 78% or 86%, too close to call.</p>
+
+<h3>What disappears during organizing</h3>
+<p>A wiki's weakness arises not when it is read but <strong>when it is made</strong>. The lowest score in the course study came from a question about an algorithm called GUIDE. The originals explained it, but the name appeared nowhere in the wiki. Every setup that read the originals scored 10.</p>
+<ul>
+    <li><strong>Shrinking everything in one pass loses a lot.</strong> In the study that loaded the whole wiki, the AI cut two to three times deeper than its target, and 53–60% of answers were serious failures. After one or two rounds of using test questions to find dropped facts and put them back, 80% of the lost quality returned.</li>
+    <li><strong>The capacity of the organizing model matters.</strong> In the company study, Claude Sonnet 4.6 lost 3–4% of facts while organizing. Qwen3-32B, which can read far less at once, lost 17% at 150 documents and 53% at 600. Most of the loss at 600 came from skipping whole documents when the reading exceeded its limit.</li>
+    <li><strong>Building gets steeply more expensive with size.</strong> In the same study, going from 150 to 600 documents, four times as many, raised the tokens read from about 20 million to 200 million, ten times as many, and the time from 4.6 to 17.1 hours. The cause is rereading the whole index for every new document.</li>
+</ul>
+
+<h3>Remembering conversations told the same story</h3>
+<p>"Memory", which lets an agent recall past conversations, faces the same choice: keep the originals and search them, or extract and organize in advance. Two studies favored the simple side and also marked its limits.</p>
+<ul>
+    <li>The <a href="https://arxiv.org/abs/2610.30755" target="_blank" rel="noopener">Raw-RAG study</a> left conversations as they were and only searched and re-ranked them. It still beat the more complex memory systems in six of the seven settings compared. Even when the AI was shown all of the organized memory, accuracy was lower than with the originals.</li>
+    <li>Bridge, from a <a href="https://arxiv.org/abs/2611.22179" target="_blank" rel="noopener">University of Chicago study</a>, is a simple design that attaches a short note to each block of conversation and keeps the original beside it. On three standard tests it matched or beat complex systems. On tasks where the agent must <strong>recall and use a memory on its own</strong>, though, each design was good at different things.</li>
+</ul>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>Task (pass rate)</th><th>Facts extracted one by one (LangMem)</th><th>Notes kept with originals (Bridge)</th></tr></thead>
+    <tbody>
+        <tr><td>Applying a rule the user stated once</td><td><strong>80%</strong></td><td>35%</td></tr>
+        <tr><td>Avoiding a method the user banned</td><td><strong>90%</strong></td><td>55%</td></tr>
+        <tr><td>Following a coding style only shown by example</td><td>47%</td><td><strong>81%</strong></td></tr>
+        <tr><td>Following a work order only shown by example</td><td>55%</td><td><strong>88%</strong></td></tr>
+    </tbody>
+</table>
+</div>
+<p>Rules stated outright are better pulled out line by line, while habits shown only by example need the original context to survive. One result deserves more attention. Bridge <strong>found the rule and still did not use it</strong>. With the same content, simply placing a list of "standing rules" at the top raised the pass rate from 53% to 95%. It is the same reason to write rules where they are read every time, as in <code>CLAUDE.md</code>, and not leave them to search.</p>
+
+<h3>How to choose</h3>
+<p>The criteria below are this wiki's own proposal after reading the six studies. No single paper recommends them in this form.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 266" role="img" aria-label="Choosing by where the answer is. In one document: RAG over the originals. Scattered across documents: a wiki, or RAG that splits the question. A rule that always applies: a file read every time. In every case keep the originals and cite sources on each page">
+    <rect class="d-box accent" x="210" y="10" width="300" height="40" rx="10"/>
+    <text class="d-label" x="360" y="35" text-anchor="middle">Where is the answer?</text>
+    <path class="d-edge" d="M360,50 L360,62 L122,62 L122,72"/>
+    <polygon class="d-arrow" points="118,71 122,78 126,71"/>
+    <rect class="d-box" x="8" y="78" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="122" y="101" text-anchor="middle">In one document</text>
+    <text class="d-sub" x="122" y="121" text-anchor="middle">a clause, a date, an amount</text>
+    <line class="d-edge" x1="122" y1="134" x2="122" y2="146"/>
+    <polygon class="d-arrow" points="118,145 122,152 126,145"/>
+    <rect class="d-box accent" x="8" y="152" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="122" y="175" text-anchor="middle">RAG over the originals</text>
+    <text class="d-sub" x="122" y="195" text-anchor="middle">fast, keeps the details</text>
+    <path class="d-edge" d="M360,50 L360,62 L360,62 L360,72"/>
+    <polygon class="d-arrow" points="356,71 360,78 364,71"/>
+    <rect class="d-box" x="246" y="78" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="360" y="101" text-anchor="middle">Across several documents</text>
+    <text class="d-sub" x="360" y="121" text-anchor="middle">history, comparison, trends</text>
+    <line class="d-edge" x1="360" y1="134" x2="360" y2="146"/>
+    <polygon class="d-arrow" points="356,145 360,152 364,145"/>
+    <rect class="d-box accent" x="246" y="152" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="360" y="175" text-anchor="middle">LLM wiki</text>
+    <text class="d-sub" x="360" y="195" text-anchor="middle">or RAG that splits questions</text>
+    <path class="d-edge" d="M360,50 L360,62 L598,62 L598,72"/>
+    <polygon class="d-arrow" points="594,71 598,78 602,71"/>
+    <rect class="d-box" x="484" y="78" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="598" y="101" text-anchor="middle">A rule that always applies</text>
+    <text class="d-sub" x="598" y="121" text-anchor="middle">bans, working agreements</text>
+    <line class="d-edge" x1="598" y1="134" x2="598" y2="146"/>
+    <polygon class="d-arrow" points="594,145 598,152 602,145"/>
+    <rect class="d-box accent" x="484" y="152" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="598" y="175" text-anchor="middle">A file read every time</text>
+    <text class="d-sub" x="598" y="195" text-anchor="middle">somewhere like CLAUDE.md</text>
+    <rect class="d-box soft" x="8" y="222" width="704" height="36" rx="10"/>
+    <text class="d-sub" x="360" y="244" text-anchor="middle">In every case: keep the originals, and cite sources on each wiki page so there is a way back</text>
+</svg>
+<div class="d-cap">Look at the shape of the question before the type of material. Using all three inside one organization is natural.</div>
+</div>
+<ul>
+    <li><strong>Does the material change often?</strong> Each change means organizing the wiki again. For material that changes several times a day, searching the originals is easier.</li>
+    <li><strong>Do the same questions keep coming back?</strong> The work of organizing pays off only when the result is read many times. Material looked up once in a while does not need a wiki.</li>
+    <li><strong>Do people read it too?</strong> The studies measured only the AI's answers. The benefit of ending up with documents people can read and correct is not in these numbers.</li>
+</ul>
+
+<h3>Putting it into practice</h3>
+<ul>
+    <li><strong>Let the agent drop down to the originals when the wiki runs out.</strong> The course study suggests this. With sources cited on every page, the agent can fill in missing details from the original.</li>
+    <li><strong>Test the wiki after building it.</strong> Write down likely questions in advance and check whether the answers come out. The ones it misses tell you which facts were dropped. This wiki's measurement of itself is in <a href="/p/en/kgs-accuracy/">How Often Does This Wiki Get It Right</a>.</li>
+    <li><strong>Keep the index small.</strong> In one big lump, the cost of reading the index grows with every document added. Splitting by topic lowers both the cost of building and the cost of finding.</li>
+    <li><strong>Cap how much gets read.</strong> This is where 21 times and one half parted ways. Set a limit on pages opened or text read, and watch whether quality drops.</li>
+</ul>
+
+<h3>Fact-check notes</h3>
+<p class="scn-sub">For all six papers, the abstract and the relevant results were read directly in the arXiv originals (HTML) on December 30, 2026, and the figures were taken from there. The appendices were not all read. Every one is a small experiment or limited to particular models, and most were graded by AI. The quality gap in the research-paper study comes from 4 of its 13 questions, and the paper's first version claimed better citation accuracy for the wiki, then withdrew the claim after a grading error was fixed. The per-question figures 6,007 and 127,027 are the paper's totals (78,093 and 1,651,357) divided by 13 questions. In the company study the wiki's opponent was an agent browsing the original files, not vector search. Tokens in the course study are totals over all calls. Pass rates in the memory tasks were measured on 20 scenarios per task, and the rise from 53% to 95% comes from a separate rerun of the same task, so its starting point differs from the 35% in the table. These figures were also checked against the tables in the authors' <a href="https://github.com/Jingyu6/rag-in-a-trenchcoat" target="_blank" rel="noopener">code repository</a>.</p>
+</article>
+<p class="pr-meta"><span class="pr-k">Section</span> AI · Claude · Code · LLM Wiki &middot; <span class="pr-k">Created</span> 2026-12-30 &middot; <span class="pr-k">Updated</span> 2026-12-30</p>
+
+<nav class="pr-rel"><h2>Related documents</h2>
+<ul><li><a href="/p/en/llmw-overview/">LLM Wiki — the System and Capture</a></li><li><a href="/p/en/news-20260710-llm-wiki-knowledge-context/">LLM Wiki and Knowledge Context — Team Knowledge Compiled at Write Time</a></li><li><a href="/p/en/wr-knowledge-vault/">The Man Who Records Everything, and the Wiki That Publishes — Reflections on Knowledge Vaults</a></li></ul>
+</nav>
+</body>
+</html>

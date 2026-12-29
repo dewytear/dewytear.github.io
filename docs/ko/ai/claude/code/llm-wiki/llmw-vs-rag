@@ -1,0 +1,196 @@
+<h2>LLM 위키와 RAG, 언제 무엇을 쓸까 — 비교 연구로 본 선택 기준</h2>
+
+<h3>세 줄 요약</h3>
+<ul>
+    <li><strong>한쪽이 이기는 싸움이 아니다.</strong> 여러 자료를 엮는 질문에서는 위키가 앞선 연구가 둘, 차이가 없다는 연구가 하나였다. 답이 한 곳에 있는 질문에서는 RAG가 대등하거나 조금 나았다.</li>
+    <li><strong>비용의 승패는 읽는 방식에 달렸다.</strong> 같은 비교인데 한 연구에서는 위키가 토큰(AI가 읽고 쓰는 글자 단위)을 21배 더 썼고, 다른 연구에서는 절반만 썼다.</li>
+    <li><strong>공통된 교훈은 원문을 버리지 말라는 것이다.</strong> 정리하는 과정에서 사실이 빠지고, 빠진 사실은 아무리 잘 찾아도 나오지 않는다. 에이전트의 대화 기억을 다룬 연구 두 편도 같은 곳을 가리킨다.</li>
+</ul>
+
+<h3>오픈북 시험과 요약 노트</h3>
+<p>두 방식은 시험공부에 빗대면 쉽다. <strong>RAG</strong>(검색 증강 생성)는 오픈북 시험이다. 질문을 받으면 책 더미에서 관련 있어 보이는 쪽을 몇 장 찾아 읽고 답한다. <strong>LLM 위키</strong>는 요약 노트다. AI가 자료를 미리 읽어 주제별로 정리하고 서로 연결해 두면, 질문이 왔을 때 그 노트를 펼쳐 답한다. 개념의 출발점은 <a href="#!llmw-overview">LLM Wiki — 체계와 캡처</a>에, 팀에서 쓴 사례는 <a href="#!news-20260710-llm-wiki-knowledge-context">LLM Wiki와 날리지 컨텍스트</a>에 있다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 232" role="img" aria-label="RAG는 질문이 온 뒤 원문에서 조각을 찾아 답하고, LLM 위키는 질문이 오기 전에 AI가 원문을 주제별 쪽으로 정리해 두고 질문이 오면 필요한 쪽을 읽어 답한다">
+    <text class="d-label" x="12" y="26" text-anchor="start">RAG · 오픈북 시험</text>
+    <rect class="d-box" x="12" y="38" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="124" y="64" text-anchor="middle">질문이 온다</text>
+    <text class="d-sub" x="124" y="85" text-anchor="middle">원문은 조각내어 보관해 둠</text>
+    <line class="d-edge" x1="236" y1="69" x2="242" y2="69"/>
+    <polygon class="d-arrow" points="241,65 248,69 241,73"/>
+    <rect class="d-box accent" x="248" y="38" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="360" y="64" text-anchor="middle">관련 조각을 찾는다</text>
+    <text class="d-sub" x="360" y="85" text-anchor="middle">일이 몰리는 때: 질문할 때</text>
+    <line class="d-edge" x1="472" y1="69" x2="478" y2="69"/>
+    <polygon class="d-arrow" points="477,65 484,69 477,73"/>
+    <rect class="d-box" x="484" y="38" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="596" y="64" text-anchor="middle">조각 몇 개로 답한다</text>
+    <text class="d-sub" x="596" y="85" text-anchor="middle">못 찾은 조각은 답에서 빠짐</text>
+    <text class="d-label" x="12" y="146" text-anchor="start">LLM 위키 · 요약 노트</text>
+    <rect class="d-box accent" x="12" y="158" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="124" y="184" text-anchor="middle">AI가 미리 정리한다</text>
+    <text class="d-sub" x="124" y="205" text-anchor="middle">일이 몰리는 때: 자료가 들어올 때</text>
+    <line class="d-edge" x1="236" y1="189" x2="242" y2="189"/>
+    <polygon class="d-arrow" points="241,185 248,189 241,193"/>
+    <rect class="d-box" x="248" y="158" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="360" y="184" text-anchor="middle">질문이 온다</text>
+    <text class="d-sub" x="360" y="205" text-anchor="middle">주제별 쪽이 서로 연결돼 있음</text>
+    <line class="d-edge" x1="472" y1="189" x2="478" y2="189"/>
+    <polygon class="d-arrow" points="477,185 484,189 477,193"/>
+    <rect class="d-box" x="484" y="158" width="224" height="62" rx="10"/>
+    <text class="d-label sm" x="596" y="184" text-anchor="middle">필요한 쪽을 읽고 답한다</text>
+    <text class="d-sub" x="596" y="205" text-anchor="middle">정리 때 빠진 사실은 답에 없음</text>
+</svg>
+<div class="d-cap">색칠한 칸이 품이 가장 많이 드는 단계다. RAG는 질문할 때마다, 위키는 자료를 넣을 때 일한다.</div>
+</div>
+<p>위키가 좋아 보이는 이유는 두 가지다. 여러 문서에 흩어진 내용을 미리 이어 둘 수 있고, 한번 정리하면 질문할 때는 싸게 먹힐 것 같다. 2026년에 나온 연구들이 이 두 기대를 직접 시험했다.</p>
+
+<h3>네 연구가 내놓은 답</h3>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>연구</th><th>무엇으로 시험했나</th><th>답의 품질</th><th>질문당 토큰</th></tr></thead>
+    <tbody>
+        <tr><td><a href="https://arxiv.org/abs/2605.18490" target="_blank" rel="noopener">논문 24편 비교</a><br>비영리단체 AI for Altruism</td><td>논문 24편, 질문 13개. Claude Opus 4.7이 답하고 다른 AI 둘이 이름을 가린 채 채점. 분석 방법을 미리 등록</td><td>논문 사이를 잇는 능력은 위키가 크게 앞섬. 단일 사실 질문은 RAG가 대등하거나 조금 나음</td><td>위키가 <strong>21배 많음</strong></td></tr>
+        <tr><td><a href="https://arxiv.org/abs/2612.35420" target="_blank" rel="noopener">사내 문서 비교</a><br>Amazon</td><td>회사 문서를 본뜬 자료 150~600건. 한 문서로 답하는 질문 100개와 여러 문서가 필요한 질문 62개</td><td>뚜렷한 위키 우위 없음. 여러 문서가 필요한 질문에서도 차이가 통계로 확인되지 않음</td><td>위키가 <strong>절반 수준</strong></td></tr>
+        <tr><td><a href="https://arxiv.org/abs/2612.02851" target="_blank" rel="noopener">대학 강의 비교</a><br>버지니아대학교</td><td>머신러닝 강의 자료 81건, 질문 100개. Claude Opus 5가 답함</td><td>여러 주제를 잇는 질문은 위키(9.96 대 9.49점). 한 주제 질문은 RAG가 앞서지만(9.93 대 9.73점) 오차 범위 안</td><td>거의 같음(위키가 7% 많음)</td></tr>
+        <tr><td><a href="https://arxiv.org/abs/2605.07068" target="_blank" rel="noopener">위키 통째로 읽히기</a><br>Zinnia</td><td>17개 분야, 질문 6,800개. 작은 모델(Llama 3.1 8B)에 위키 전체를 넣음</td><td>한 번에 정리한 위키는 RAG에 크게 뒤짐(5점 만점에 2.14~2.32 대 3.64점)</td><td>위키 전체를 미리 읽혀 저장해 두므로 직접 비교 어려움</td></tr>
+    </tbody>
+</table>
+</div>
+<p>강의 자료 연구가 이유를 잘 보여 준다. 여러 주제를 잇는 질문에서 답에 필요한 사실이 모두 AI 앞에 놓인 비율은 위키가 87%, RAG가 53%였다. RAG는 질문 전체와 비슷한 조각을 찾기 때문에, 질문이 두 주제에 걸치면 말이 더 많이 나온 쪽 조각만 모이기 쉽다. 위키는 목차를 보고 주제마다 한 쪽씩 펼칠 수 있다. 자료를 통째로 읽힌 조건에서는 두 방식의 차이가 사라졌다. 위키의 힘은 내용이 더 좋아서가 아니라 <strong>필요한 곳을 잘 골라 읽게 해 주는 데</strong> 있었다는 뜻이다.</p>
+
+<h3>비용은 왜 정반대로 나왔나</h3>
+<div class="diagram">
+<svg viewBox="0 0 720 192" role="img" aria-label="세 연구의 질문당 토큰. 논문 비교는 RAG 6,007 대 위키 127,027로 위키가 21배. 사내 문서 비교는 원문 탐색 139,474 대 위키 65,945로 위키가 절반. 강의 비교는 RAG 18,847 대 위키 20,186으로 비슷">
+    <rect class="d-box soft" x="8" y="8" width="228" height="176" rx="10"/>
+    <text class="d-label sm" x="122" y="32" text-anchor="middle">논문 24편</text>
+    <text class="d-sub" x="122" y="50" text-anchor="middle">검색 한 번 대 위키 탐색</text>
+    <text class="d-sub" x="20" y="74" text-anchor="start">RAG 6,007</text>
+    <rect class="d-box" x="20" y="80" width="10" height="13" rx="3"/>
+    <text class="d-sub" x="20" y="116" text-anchor="start">위키 127,027</text>
+    <rect class="d-box accent" x="20" y="122" width="204" height="13" rx="3"/>
+    <text class="d-label sm" x="122" y="170" text-anchor="middle">위키가 21배</text>
+    <rect class="d-box soft" x="246" y="8" width="228" height="176" rx="10"/>
+    <text class="d-label sm" x="360" y="32" text-anchor="middle">사내 문서 239건</text>
+    <text class="d-sub" x="360" y="50" text-anchor="middle">원문 탐색 대 위키 탐색</text>
+    <text class="d-sub" x="258" y="74" text-anchor="start">원문 139,474</text>
+    <rect class="d-box" x="258" y="80" width="204" height="13" rx="3"/>
+    <text class="d-sub" x="258" y="116" text-anchor="start">위키 65,945</text>
+    <rect class="d-box accent" x="258" y="122" width="96" height="13" rx="3"/>
+    <text class="d-label sm" x="360" y="170" text-anchor="middle">위키가 절반</text>
+    <rect class="d-box soft" x="484" y="8" width="228" height="176" rx="10"/>
+    <text class="d-label sm" x="598" y="32" text-anchor="middle">강의 자료 81건</text>
+    <text class="d-sub" x="598" y="50" text-anchor="middle">검색 한 번 대 분량 제한</text>
+    <text class="d-sub" x="496" y="74" text-anchor="start">RAG 18,847</text>
+    <rect class="d-box" x="496" y="80" width="190" height="13" rx="3"/>
+    <text class="d-sub" x="496" y="116" text-anchor="start">위키 20,186</text>
+    <rect class="d-box accent" x="496" y="122" width="204" height="13" rx="3"/>
+    <text class="d-label sm" x="598" y="170" text-anchor="middle">거의 같음</text>
+</svg>
+<div class="d-cap">질문 하나에 쓴 평균 토큰. 막대 길이는 같은 칸 안에서만 비교한다. 사내 문서는 여러 문서가 필요한 질문 62개 기준.</div>
+</div>
+<p>세 연구의 위키는 비슷한데 비교 상대와 읽는 규칙이 다르다.</p>
+<ul>
+    <li><strong>논문 비교</strong>에서 RAG는 한 번 검색해 조각 다섯 개만 읽었다. 위키 쪽은 에이전트가 최대 30번까지 쪽을 넘겨 가며 읽었다. 가볍게 한 번 찾는 상대와 견주니 위키가 비싸 보인다.</li>
+    <li><strong>사내 문서 비교</strong>에서는 양쪽 모두 에이전트가 파일을 뒤졌다. 같은 방식으로 뒤지면 정리된 쪽이 빨리 끝난다. 문서를 평균 10.5건 여는 대신 위키 쪽 6.1개로 끝났다.</li>
+    <li><strong>강의 비교</strong>에서는 읽을 분량에 같은 상한을 두었다. 그러자 비용은 비슷해지고 품질 차이만 남았다.</li>
+</ul>
+<p>따라서 "위키는 비싸다"도 "위키는 싸다"도 틀린 말이다. <strong>몇 번 넘겨 보게 할지, 얼마까지 읽게 할지</strong>를 정하는 규칙이 비용을 가른다.</p>
+
+<h3>RAG도 질문을 쪼개면 따라온다</h3>
+<p>논문 비교 연구에는 뒷이야기가 있다. 연구자는 RAG가 질문을 2~5개의 작은 질문으로 나눈 뒤 각각 검색하게 해 봤다. 미리 등록한 본 실험이 아니라 나중에 더한 탐색 실험이다.</p>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th></th><th>한 번 검색하는 RAG</th><th>질문을 쪼개는 RAG</th><th>LLM 위키</th></tr></thead>
+    <tbody>
+        <tr><td>논문 사이를 잇는 점수(10점 만점)</td><td>3.25</td><td>9.50</td><td><strong>9.88</strong></td></tr>
+        <tr><td>질문 13개에 쓴 토큰</td><td><strong>7.8만</strong></td><td>49.1만</td><td>165.1만</td></tr>
+        <tr><td>인용이 실제로 주장을 뒷받침한 비율(자동 채점)</td><td><strong>53.8%</strong></td><td>32.4%</td><td>41.5%</td></tr>
+    </tbody>
+</table>
+</div>
+<p>질문만 쪼개도 위키와의 점수 차이가 약 94% 줄었고 토큰은 위키의 3분의 1 이하였다. 대신 인용의 정확도는 셋 중 가장 낮았다. 이어 붙이는 솜씨와 근거를 정확히 대는 능력은 서로 다르다는 뜻이다. 인용 비율은 자동 채점기가 사람과 65~69%만 일치해 참고로만 봐야 한다. 사람이 직접 확인한 표본에서는 RAG가 78%, 위키가 78% 또는 86%여서 우열을 가릴 수 없었다.</p>
+
+<h3>정리할 때 사라지는 것</h3>
+<p>위키의 약점은 읽을 때가 아니라 <strong>만들 때</strong> 생긴다. 강의 연구에서 가장 낮은 점수가 나온 질문은 GUIDE라는 알고리즘에 관한 것이었다. 원문에는 설명이 있었지만 위키 어디에도 그 이름이 없었다. 원문을 읽은 쪽은 모두 10점을 받았다.</p>
+<ul>
+    <li><strong>한 번에 줄이면 크게 잃는다.</strong> 위키를 통째로 읽힌 연구에서 AI는 목표보다 2~3배 더 줄여 썼고, 질문의 53~60%가 심각한 오답이 됐다. 시험 질문으로 빠진 사실을 찾아 다시 넣는 과정을 한두 번 거치자 잃은 품질의 80%가 돌아왔다.</li>
+    <li><strong>정리하는 모델의 그릇이 중요하다.</strong> 사내 문서 연구에서 Claude Sonnet 4.6이 정리할 때 잃은 사실은 3~4%였다. 한 번에 읽을 수 있는 양이 작은 Qwen3-32B는 문서 150건에서 17%, 600건에서 53%를 잃었다. 600건에서 잃은 것은 대부분 읽을 양이 한도를 넘어 문서를 통째로 건너뛴 탓이다.</li>
+    <li><strong>커질수록 만드는 값이 가파르게 오른다.</strong> 같은 연구에서 문서가 150건에서 600건으로 4배가 되자 읽은 토큰은 약 2,000만에서 2억으로 10배가 됐고, 걸린 시간은 4.6시간에서 17.1시간으로 늘었다. 새 문서마다 목차 전체를 다시 읽기 때문이다.</li>
+</ul>
+
+<h3>대화를 기억하는 일에서도 같았다</h3>
+<p>에이전트가 지난 대화를 기억하게 만드는 "메모리"도 같은 고민을 한다. 원문을 두고 찾을 것인가, 미리 뽑아 정리해 둘 것인가. 연구 두 편이 단순한 쪽의 손을 들어 주면서 한계도 함께 짚었다.</p>
+<ul>
+    <li><a href="https://arxiv.org/abs/2610.30755" target="_blank" rel="noopener">Raw-RAG 연구</a>는 대화 원문을 그대로 두고 검색과 재정렬만 했다. 그런데 비교한 일곱 조건 가운데 여섯에서 복잡한 메모리 시스템들을 앞섰다. 정리된 기억을 전부 보여 줘도 원문을 볼 때보다 정확도가 낮았다.</li>
+    <li><a href="https://arxiv.org/abs/2611.22179" target="_blank" rel="noopener">시카고대학교 연구</a>의 Bridge는 대화 묶음마다 짧은 메모를 붙이고 원문을 곁에 둔 단순한 방식이다. 표준 시험 셋에서 복잡한 시스템과 대등하거나 앞섰다. 하지만 기억을 <strong>스스로 떠올려 써먹어야</strong> 하는 과제에서는 방식마다 잘하는 일이 갈렸다.</li>
+</ul>
+<div class="tbl-wrap">
+<table>
+    <thead><tr><th>과제(통과율)</th><th>사실을 하나씩 뽑아 저장(LangMem)</th><th>메모와 원문을 함께 저장(Bridge)</th></tr></thead>
+    <tbody>
+        <tr><td>사용자가 한 번 말한 규칙 적용하기</td><td><strong>80%</strong></td><td>35%</td></tr>
+        <tr><td>금지한 방법 피하기</td><td><strong>90%</strong></td><td>55%</td></tr>
+        <tr><td>보여 주기만 한 코딩 스타일 따르기</td><td>47%</td><td><strong>81%</strong></td></tr>
+        <tr><td>보여 주기만 한 작업 순서 따르기</td><td>55%</td><td><strong>88%</strong></td></tr>
+    </tbody>
+</table>
+</div>
+<p>말로 못 박은 규칙은 한 줄씩 뽑아 두는 편이 낫고, 본보기로만 보여 준 습관은 원문 맥락이 남아 있어야 한다. 더 눈여겨볼 결과가 있다. Bridge는 규칙을 <strong>찾아 놓고도 쓰지 않았다</strong>. 같은 내용을 그대로 두고 "늘 지킬 규칙" 목록을 맨 위에 올려 주기만 하자 통과율이 53%에서 95%로 뛰었다. 규칙을 검색에 맡기지 않고 <code>CLAUDE.md</code>처럼 매번 읽는 자리에 적는 까닭과 통한다.</p>
+
+<h3>고르는 기준</h3>
+<p>아래 기준은 여섯 연구를 읽고 이 위키가 정리한 제안이다. 어느 논문이 그대로 권한 것은 아니다.</p>
+<div class="diagram">
+<svg viewBox="0 0 720 266" role="img" aria-label="답이 어디에 있는지에 따른 선택. 한 문서에 있으면 원문 검색 RAG, 여러 문서에 흩어져 있으면 위키 또는 질문을 쪼개는 RAG, 늘 지켜야 할 규칙이면 매번 읽는 파일. 공통으로 원문을 보관하고 쪽마다 출처를 단다">
+    <rect class="d-box accent" x="210" y="10" width="300" height="40" rx="10"/>
+    <text class="d-label" x="360" y="35" text-anchor="middle">답이 어디에 있나?</text>
+    <path class="d-edge" d="M360,50 L360,62 L122,62 L122,72"/>
+    <polygon class="d-arrow" points="118,71 122,78 126,71"/>
+    <rect class="d-box" x="8" y="78" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="122" y="101" text-anchor="middle">문서 한 곳에 있다</text>
+    <text class="d-sub" x="122" y="121" text-anchor="middle">규정 조항, 날짜, 금액</text>
+    <line class="d-edge" x1="122" y1="134" x2="122" y2="146"/>
+    <polygon class="d-arrow" points="118,145 122,152 126,145"/>
+    <rect class="d-box accent" x="8" y="152" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="122" y="175" text-anchor="middle">원문을 검색하는 RAG</text>
+    <text class="d-sub" x="122" y="195" text-anchor="middle">빠르고 세부가 안 빠짐</text>
+    <path class="d-edge" d="M360,50 L360,62 L360,62 L360,72"/>
+    <polygon class="d-arrow" points="356,71 360,78 364,71"/>
+    <rect class="d-box" x="246" y="78" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="360" y="101" text-anchor="middle">여러 문서에 흩어져 있다</text>
+    <text class="d-sub" x="360" y="121" text-anchor="middle">경위, 비교, 흐름</text>
+    <line class="d-edge" x1="360" y1="134" x2="360" y2="146"/>
+    <polygon class="d-arrow" points="356,145 360,152 364,145"/>
+    <rect class="d-box accent" x="246" y="152" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="360" y="175" text-anchor="middle">LLM 위키</text>
+    <text class="d-sub" x="360" y="195" text-anchor="middle">또는 질문을 쪼개는 RAG</text>
+    <path class="d-edge" d="M360,50 L360,62 L598,62 L598,72"/>
+    <polygon class="d-arrow" points="594,71 598,78 602,71"/>
+    <rect class="d-box" x="484" y="78" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="598" y="101" text-anchor="middle">늘 지켜야 할 규칙이다</text>
+    <text class="d-sub" x="598" y="121" text-anchor="middle">금지 사항, 작업 약속</text>
+    <line class="d-edge" x1="598" y1="134" x2="598" y2="146"/>
+    <polygon class="d-arrow" points="594,145 598,152 602,145"/>
+    <rect class="d-box accent" x="484" y="152" width="228" height="56" rx="10"/>
+    <text class="d-label sm" x="598" y="175" text-anchor="middle">매번 읽는 파일에 적기</text>
+    <text class="d-sub" x="598" y="195" text-anchor="middle">CLAUDE.md 같은 자리</text>
+    <rect class="d-box soft" x="8" y="222" width="704" height="36" rx="10"/>
+    <text class="d-sub" x="360" y="244" text-anchor="middle">공통: 원문은 지우지 않고, 위키 쪽마다 출처를 달아 원문으로 돌아갈 길을 남긴다</text>
+</svg>
+<div class="d-cap">자료의 종류보다 질문의 모양을 먼저 본다. 한 조직 안에서도 셋을 함께 쓰는 것이 자연스럽다.</div>
+</div>
+<ul>
+    <li><strong>자료가 자주 바뀌는가.</strong> 바뀔 때마다 위키를 다시 정리해야 한다. 하루에도 여러 번 바뀌는 자료는 원문 검색이 편하다.</li>
+    <li><strong>같은 질문이 되풀이되는가.</strong> 정리하는 데 든 품은 여러 번 읽혀야 값을 한다. 어쩌다 한 번 찾는 자료까지 위키로 만들 필요는 없다.</li>
+    <li><strong>사람도 읽는가.</strong> 연구들은 AI의 답만 쟀다. 사람이 읽고 고칠 수 있는 문서가 남는다는 이점은 이 숫자들에 들어 있지 않다.</li>
+</ul>
+
+<h3>실무에 옮기면</h3>
+<ul>
+    <li><strong>위키에서 막히면 원문으로 내려가게 한다.</strong> 강의 연구가 제안한 방식이다. 쪽마다 출처를 달아 두면 에이전트가 빠진 세부를 원문에서 채울 수 있다.</li>
+    <li><strong>위키를 만든 뒤 시험을 본다.</strong> 자주 나올 질문을 미리 적어 두고 답이 나오는지 확인한다. 못 맞힌 질문이 빠진 사실을 알려 준다. 이 위키가 스스로를 잰 기록은 <a href="#!kgs-accuracy">이 위키는 얼마나 맞히는가</a>에 있다.</li>
+    <li><strong>목차를 작게 유지한다.</strong> 한 덩어리로 키우면 새 문서를 넣을 때마다 목차를 읽는 값이 불어난다. 주제별로 나누면 만드는 비용과 찾는 비용이 함께 준다.</li>
+    <li><strong>읽는 횟수에 상한을 둔다.</strong> 21배와 절반의 차이가 여기서 났다. 에이전트가 펼칠 쪽 수나 읽을 분량을 정해 두고 품질이 떨어지는지 본다.</li>
+</ul>
+
+<h3>사실검증 노트</h3>
+<p class="scn-sub">여섯 편 모두 2026년 12월 30일에 arXiv 원문(HTML)에서 초록과 본문의 해당 결과를 직접 읽고 수치를 옮겼다. 부록까지 전부 읽은 것은 아니다. 모두 규모가 작거나 특정 모델에 한정된 실험이고, 대부분 AI가 채점했다. 논문 비교의 품질 차이는 질문 13개 중 4개에서 나온 것이며, 같은 논문의 첫 버전은 인용 정확도에서 위키가 낫다고 했다가 채점 오류를 고친 뒤 그 주장을 거두었다. 질문당 토큰 6,007과 127,027은 논문의 합계(78,093과 1,651,357)를 질문 수 13으로 나눈 값이다. 사내 문서 비교의 상대는 벡터 검색이 아니라 원문 파일을 뒤지는 에이전트다. 강의 비교의 토큰은 여러 번 호출한 합계 기준이다. 메모리 과제의 통과율은 과제마다 상황 20개로 잰 값이고, 53%에서 95%로 오른 결과는 같은 과제를 따로 다시 잰 실험이라 표의 35%와 출발점이 다르다. 이 수치들은 저자들이 공개한 <a href="https://github.com/Jingyu6/rag-in-a-trenchcoat" target="_blank" rel="noopener">코드 저장소</a>의 표와도 맞춰 보았다.</p>
